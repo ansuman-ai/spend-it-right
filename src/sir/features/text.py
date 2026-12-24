@@ -82,6 +82,11 @@ def _caps_ratio(text: str) -> float:
     return sum(c.isupper() for c in letters) / len(letters) if letters else 0.0
 
 
+def _flag(series: pd.Series) -> pd.Series:
+    """0/1 column that may arrive as object dtype with NULLs from SQLite."""
+    return pd.to_numeric(series, errors="coerce").fillna(0).astype(int)
+
+
 def video_text_features(
     v: pd.DataFrame, max_short_s: int = 180, always_short_below_s: int = 61
 ) -> pd.DataFrame:
@@ -94,7 +99,7 @@ def video_text_features(
     shorts_tag = both.str.contains(SHORTS_RE)
     is_short = (duration < always_short_below_s) | ((duration <= max_short_s) & shorts_tag)
     sponsored_text = both.str.contains(SPONSOR_RE)
-    sponsored_api = v["has_paid_placement"].fillna(0).astype(int) == 1
+    sponsored_api = _flag(v["has_paid_placement"]) == 1
 
     scripts = script_shares(title + " " + tags.map(" ".join))
     out = pd.DataFrame(index=v.index)
@@ -120,8 +125,8 @@ def video_text_features(
     for name in SCRIPTS:
         out[f"script_{name}"] = scripts[name]
     out["dominant_script"] = scripts.idxmax(axis=1).where(scripts.sum(axis=1) > 0, "none")
-    out["caption"] = v["caption"].fillna(0).astype(int)
+    out["caption"] = _flag(v["caption"])
     out["hd"] = (v["definition"] == "hd").astype(int)
-    out["made_for_kids"] = v["made_for_kids"].fillna(0).astype(int)
-    out["was_live"] = v["was_live"].fillna(0).astype(int)
+    out["made_for_kids"] = _flag(v["made_for_kids"])
+    out["was_live"] = _flag(v["was_live"])
     return out
