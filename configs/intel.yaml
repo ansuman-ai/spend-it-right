@@ -70,4 +70,5 @@ text_model:
   max_len: 64
   batch_size: 32
   lr: 2.0e-5
+  precision: bf16               # bf16 | fp32 (use fp32 if training reports NaN)
   save_models: true             # fold models in fp16 (~0.55 GB each) for planning-time use

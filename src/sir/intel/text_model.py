@@ -73,9 +73,9 @@ class HFRegressor:
     name = "mdeberta"
 
     def __init__(self, model_name: str, max_len: int = 64, batch_size: int = 32,
-                 epochs: int = 2, lr: float = 2e-5, seed: int = 42):
+                 epochs: int = 2, lr: float = 2e-5, seed: int = 42, precision: str = "bf16"):
         self.model_name, self.max_len, self.batch_size = model_name, max_len, batch_size
-        self.epochs, self.lr, self.seed = epochs, lr, seed
+        self.epochs, self.lr, self.seed, self.precision = epochs, lr, seed, precision
 
     def _encode(self, texts):
         enc = self.tok(list(texts), truncation=True, max_length=self.max_len,
@@ -95,7 +95,9 @@ class HFRegressor:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         if self.device == "cpu":
             log.warning("no GPU found: fine-tuning on CPU will be very slow")
-        self.bf16 = self.device == "cuda" and torch.cuda.is_bf16_supported()
+        self.bf16 = (self.precision == "bf16" and self.device == "cuda"
+                     and torch.cuda.is_bf16_supported())
+        log.info("text model precision: %s", "bf16" if self.bf16 else "fp32")
         try:
             self.tok = AutoTokenizer.from_pretrained(self.model_name)
         except Exception as e:
@@ -103,8 +105,14 @@ class HFRegressor:
                 f"could not load the {self.model_name} tokenizer ({str(e).splitlines()[0][:120]}). "
                 "If the log mentions 'incompatible Protobuf Gencode/Runtime versions', run: "
                 'uv pip install -U "protobuf>=7.36"') from e
-        self.model = AutoModelForSequenceClassification.from_pretrained(
-            self.model_name, num_labels=1).to(self.device)
+        try:  # plain PyTorch layers: downloaded hub kernels are not needed and may not
+            # support every GPU generation
+            self.model = AutoModelForSequenceClassification.from_pretrained(
+                self.model_name, num_labels=1, use_kernels=False)
+        except TypeError:
+            self.model = AutoModelForSequenceClassification.from_pretrained(
+                self.model_name, num_labels=1)
+        self.model = self.model.float().to(self.device)
         y = np.asarray(y, dtype=np.float32)
         self.mu, self.sd = float(y.mean()), float(y.std() or 1.0)
         w = np.ones_like(y) if sample_weight is None else np.asarray(sample_weight, np.float32)
@@ -125,13 +133,17 @@ class HFRegressor:
                     out = self.model(input_ids=b_ids, attention_mask=b_mask).logits.squeeze(-1)
                 loss = (torch.nn.functional.huber_loss(out.float(), b_y, reduction="none")
                         * b_w).sum() / b_w.sum()
+                if not torch.isfinite(loss):
+                    raise ValueError(
+                        f"text model loss became {loss.item()} at step {step + 1}/{steps} "
+                        f"(precision {'bf16' if self.bf16 else 'fp32'}); retry with --fp32")
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
                 opt.step()
                 sched.step()
                 opt.zero_grad(set_to_none=True)
                 step += 1
-                if step % 200 == 0:
+                if step % max(1, min(200, steps // 10)) == 0:
                     rate = step / (time.time() - t0)
                     log.info("epoch %d step %d/%d loss %.4f (%.1f steps/s, ~%.0f min left)",
                              epoch + 1, step, steps, loss.item(), rate,
@@ -152,7 +164,12 @@ class HFRegressor:
                                     enabled=self.bf16):
                     logits = self.model(input_ids=b_ids, attention_mask=b_mask).logits
                 out.append(logits.squeeze(-1).float().cpu().numpy())
-        return np.concatenate(out) * self.sd + self.mu
+        pred = np.concatenate(out) * self.sd + self.mu
+        bad = ~np.isfinite(pred)
+        if bad.any():
+            raise ValueError(f"text model produced {int(bad.sum())} non-finite predictions "
+                             f"of {len(pred)}; retry with --fp32")
+        return pred
 
     def save(self, path: Path) -> None:
         path.mkdir(parents=True, exist_ok=True)
@@ -172,7 +189,7 @@ def make_learner(cfg: dict):
         return TfidfRidge()
     if cfg["learner"] == "mdeberta":
         return HFRegressor(cfg["model_name"], cfg["max_len"], cfg["batch_size"],
-                           cfg["epochs"], cfg["lr"])
+                           cfg["epochs"], cfg["lr"], precision=cfg.get("precision", "bf16"))
     raise ValueError(f"unknown text learner {cfg['learner']!r}")
 
 
@@ -209,6 +226,8 @@ def run_text_model(df: pd.DataFrame, cfg: dict, out_dir: Path, learner_factory=N
     pd.DataFrame({"video_id": df["video_id"].to_numpy(), "text_pred": pred.to_numpy()}
                  ).to_parquet(out_dir / "text_pred.parquet", index=False)
     oof = train["y_lift"].to_numpy(), pred[train.index].to_numpy()
+    if not np.isfinite(oof[1]).all():
+        raise ValueError("text model left non-finite out-of-fold predictions")
     from scipy.stats import spearmanr
 
     summary = {"learner": cfg["learner"], "train_posts": len(train), "folds": cfg["folds"],

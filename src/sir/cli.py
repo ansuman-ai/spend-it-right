@@ -166,6 +166,8 @@ def cmd_text_model(args, settings, con) -> dict:
     for key in ("learner", "folds", "epochs", "batch_size"):
         if getattr(args, key) is not None:
             cfg[key] = getattr(args, key)
+    if args.fp32:
+        cfg["precision"] = "fp32"
     df, _ = load_frame(_features_dir(settings), use_topics=False)
     df = df.drop(columns=["text_pred"], errors="ignore")
     return run_text_model(df, cfg, _models_dir(settings) / "text_v1",
@@ -290,6 +292,7 @@ def build_parser() -> argparse.ArgumentParser:
     tm.add_argument("--epochs", type=int, default=None)
     tm.add_argument("--batch-size", type=int, default=None)
     tm.add_argument("--max-train-rows", type=int, default=None)
+    tm.add_argument("--fp32", action="store_true", help="full precision (slower, safest)")
     sub.add_parser("train-creator", help="creator-level 30-day forecast (what a brand buys)")
     lb = sub.add_parser("llm-baseline",
                         help="baseline B2: Claude guesses test-post views (paid API, capped)")
