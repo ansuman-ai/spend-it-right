@@ -22,7 +22,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 |---|---|---|
 | 1 | Repo, data warehouse, YouTube ingestion, snapshots, Wikipedia trends | ✅ |
 | 2 | Point-in-time features, leakage tests, embeddings, topic clustering | ✅ |
-| 3–4 | Influencer Intel models, baselines, calibration | 🚧 day 3 done: quantile LightGBM, ranker, conformal ranges, baselines, eval |
+| 3–4 | Influencer Intel: quantile LightGBM, ranker, conformal ranges, baselines, growth-curve labels, creator forecast, mDeBERTa text model, SHAP explanations | ✅ |
 | 5 | Trend Scout, Campaign Auditor | ⏳ |
 | 6 | Arbitration, optimizer, counterfactuals | ⏳ |
 | 7–8 | LLM orchestration, API, web app | ⏳ |
@@ -78,6 +78,20 @@ make evaluate       # again, to add the LLM to the comparison
 
 The LLM baseline needs a Claude API key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
 Method and metrics: [`docs/intel.md`](docs/intel.md).
+
+## Day 4: better labels, creator forecast, text model, explanations
+
+```bash
+make features       # labels now on a "views at 30 days" footing (growth curves)
+make text-smoke     # 2-minute GPU check of the mDeBERTa pipeline
+make text-model     # fine-tuned mDeBERTa, out-of-fold by creator (hours on full data)
+make train          # post-level model, now also uses the text model's prediction
+make train-creator  # creator-level 30-day forecast (what the plan buys)
+make evaluate
+```
+
+`make text-quick` runs a CPU TF-IDF text model in seconds with the same rules.
+Details: [`docs/intel.md`](docs/intel.md), growth curves in [`docs/features.md`](docs/features.md).
 
 ### Snapshots every 6 hours
 

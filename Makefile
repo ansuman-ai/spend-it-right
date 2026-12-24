@@ -62,3 +62,19 @@ evaluate:
 	$(PY) -m sir.cli evaluate
 
 day3: train evaluate
+
+# ---- day 4: growth-curve labels, creator forecast, text model, explanations ----
+.PHONY: text-smoke text-quick text-model train-creator day4
+text-smoke:       ## 2-minute GPU check of the mDeBERTa pipeline on 2,000 posts
+	$(PY) -m sir.cli text-model --max-train-rows 2000 --epochs 1
+
+text-quick:       ## CPU, seconds: TF-IDF text model (same out-of-fold rules)
+	$(PY) -m sir.cli text-model --learner tfidf
+
+text-model:       ## GPU, hours on full data: fine-tuned mDeBERTa, out-of-fold by creator
+	$(PY) -m sir.cli text-model
+
+train-creator:    ## creator-level 30-day forecast
+	$(PY) -m sir.cli train-creator
+
+day4: features text-model train train-creator evaluate

@@ -175,3 +175,24 @@ class IntelModel:
             for q in ("p10", "p50", "p90"):
                 out[f"views_{q}"] = np.expm1(df["baseline"] + out[f"lift_{q}"])
         return out
+
+    def _planning_matrix(self, df: pd.DataFrame) -> pd.DataFrame:
+        df = df.copy()
+        df["log_age_at_fetch"] = np.log1p(self.horizon)
+        return matrix(df, self.fs)
+
+    def explain(self, df: pd.DataFrame, k: int = 5) -> list[list[dict]]:
+        """Top k drivers of each row's P50 lift (exact TreeSHAP contributions)."""
+        from sir.intel.explain import contributions, top_drivers
+
+        X = self._planning_matrix(df)
+        c = contributions(self.models[0.5], X)
+        return [top_drivers(c.loc[i], X.loc[i], k) for i in X.index]
+
+    def compare(self, a: pd.Series, b: pd.Series, k: int = 5) -> dict:
+        """"Why A and not B": features whose contributions differ most."""
+        from sir.intel.explain import contributions, why_not
+
+        X = self._planning_matrix(pd.DataFrame([a, b]).reset_index(drop=True))
+        c = contributions(self.models[0.5], X)
+        return why_not(c.iloc[0], c.iloc[1], X.iloc[0], X.iloc[1], k)

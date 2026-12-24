@@ -57,3 +57,29 @@ publish time; the 28-day gap keeps this small. See `docs/features.md`.
 `sir train --drop topic` (or any feature names) retrains without those features; the
 dropped list is saved in `metrics.json`. Training warns when a quantile model stops in under
 30 trees, which means it barely moved from a constant prediction.
+
+## Creator-level forecast (`make train-creator`)
+
+A brand buys a creator's next few posts, not one post. One row per creator every 14 days
+(anchor T): features of their first post at or after T (all point-in-time), target = median
+30-day log views of their posts in [T, T+30 days) minus the baseline. Windows are clipped at
+the end of their split. Same LightGBM quantiles + conformal ranges; baseline `C0` = "the
+creator keeps doing what they do". Cold-start creators get their niche's training
+distribution as a prior. An average over several posts is much more predictable than one
+post, which is why the optimizer works at this level.
+
+## Text model (`make text-model`)
+
+Fine-tuned `microsoft/mdeberta-v3-base` (multilingual) predicts lift from
+`niche | format | content type | title | tags`. Folds are grouped by creator: a training
+post's prediction comes from models that never saw that creator, so LightGBM cannot learn
+to trust a memorised value (tested with a memorising learner). Val/test posts get the
+average of the fold models. The result joins the post-level model as `text_pred`.
+`make text-quick` does the same with a character TF-IDF ridge on the CPU.
+
+## Explanations
+
+`IntelModel.explain()` and `IntelModel.compare(a, b)` use LightGBM's exact TreeSHAP
+contributions: a post's P50 lift equals the sum of its feature contributions plus a bias, so
+"why this creator" and "why not that one" come from the model's own numbers. The LLM only
+words them.

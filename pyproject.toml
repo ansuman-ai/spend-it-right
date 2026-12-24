@@ -26,7 +26,8 @@ dependencies = [
 # (see README), so they are not listed here.
 ml = [
     "polars", "duckdb", "xgboost", "catboost", "optuna", "shap",
-    "transformers", "datasets", "accelerate", "sentence-transformers",
+    "transformers", "datasets", "accelerate", "sentence-transformers", "sentencepiece",
+    "protobuf",
     "open_clip_torch", "bertopic", "umap-learn", "hdbscan",
     "statsforecast", "mlflow", "matplotlib", "tqdm",
 ]

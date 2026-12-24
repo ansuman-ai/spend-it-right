@@ -50,3 +50,24 @@ llm_baseline:
   price_per_mtok: {input: 4.0, output: 20.0}
   include_titles: true
   seed: 7
+
+# Creator-level forecast: median log views (30-day footing) of a creator's posts in the
+# next `horizon_days`, relative to their baseline. This is what a brand buys, and an
+# average over several posts is far more predictable than one post.
+creator:
+  horizon_days: 30
+  step_days: 14                 # one training row per creator every two weeks
+  min_posts: 2                  # labelled posts needed in a window
+
+# Text model: predicts lift from niche + format + content type + title + tags.
+# Out-of-fold by creator: a training post's prediction comes from models that never
+# saw that creator; val/test/new posts get the average of the fold models.
+text_model:
+  learner: mdeberta             # mdeberta (GPU, hours on full data) | tfidf (CPU, seconds)
+  model_name: microsoft/mdeberta-v3-base
+  folds: 3
+  epochs: 2
+  max_len: 64
+  batch_size: 32
+  lr: 2.0e-5
+  save_models: true             # fold models in fp16 (~0.55 GB each) for planning-time use

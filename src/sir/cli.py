@@ -143,6 +143,35 @@ def cmd_train(args, settings, con) -> dict:
             **{k: report[k] for k in keep}}
 
 
+def cmd_train_creator(args, settings, con) -> dict:
+    from sir.intel.creator import CREATOR_VERSION, run_creator_training
+    from sir.intel.data import load_frame
+
+    cfg = load_yaml("intel.yaml")
+    df, spec = load_frame(_features_dir(settings), cfg["features"]["use_topics"])
+    r = run_creator_training(df, spec, cfg, _models_dir(settings) / CREATOR_VERSION)
+    short = {m: {k: round(v, 4) for k, v in s.items()
+                 if k in ("mae", "spearman", "top10_precision", "coverage", "width")}
+             for m, s in r["overall"].items()}
+    return {"windows": r["windows"], "trees": r["trees"], "overall": short,
+            "within_niche_week_spearman": r["within_niche_week_spearman"],
+            "by_size": r["by_size"]}
+
+
+def cmd_text_model(args, settings, con) -> dict:
+    from sir.intel.data import load_frame
+    from sir.intel.text_model import run_text_model
+
+    cfg = load_yaml("intel.yaml")["text_model"]
+    for key in ("learner", "folds", "epochs", "batch_size"):
+        if getattr(args, key) is not None:
+            cfg[key] = getattr(args, key)
+    df, _ = load_frame(_features_dir(settings), use_topics=False)
+    df = df.drop(columns=["text_pred"], errors="ignore")
+    return run_text_model(df, cfg, _models_dir(settings) / "text_v1",
+                          max_train_rows=args.max_train_rows)
+
+
 def _test_rows(settings):
     from sir.intel.data import load_frame, model_rows
 
@@ -255,6 +284,13 @@ def build_parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("train", help="train Influencer Intel (quantile LightGBM + ranker + CQR)")
     tr.add_argument("--drop", nargs="+", default=None, metavar="FEATURE",
                     help="leave these features out (ablation), e.g. --drop topic")
+    tm = sub.add_parser("text-model", help="out-of-fold text model (mDeBERTa on GPU, or tfidf)")
+    tm.add_argument("--learner", choices=["mdeberta", "tfidf"], default=None)
+    tm.add_argument("--folds", type=int, default=None)
+    tm.add_argument("--epochs", type=int, default=None)
+    tm.add_argument("--batch-size", type=int, default=None)
+    tm.add_argument("--max-train-rows", type=int, default=None)
+    sub.add_parser("train-creator", help="creator-level 30-day forecast (what a brand buys)")
     lb = sub.add_parser("llm-baseline",
                         help="baseline B2: Claude guesses test-post views (paid API, capped)")
     lb.add_argument("--n", type=int, default=None, help="test posts to ask about")
@@ -269,7 +305,7 @@ COMMANDS = {
     "init": cmd_init, "discover": cmd_discover, "select": cmd_select, "ingest": cmd_ingest,
     "snapshot": cmd_snapshot, "wiki": cmd_wiki, "status": cmd_status,
     "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
-    "train": cmd_train, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
+    "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
 }
 
 

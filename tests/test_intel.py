@@ -117,6 +117,20 @@ def test_train_predict_evaluate(data_dir):
     assert (p["lift_p10"] <= p["lift_p50"]).all() and (p["lift_p50"] <= p["lift_p90"]).all()
     assert (p["views_p50"] > 0).all()
 
+    # explanations: contributions add up to the P50 prediction exactly
+    from sir.intel.explain import contributions
+
+    X = model._planning_matrix(test)
+    c = contributions(model.models[0.5], X)
+    raw_p50 = model.models[0.5].predict(X)
+    np.testing.assert_allclose(c.sum(axis=1), raw_p50, atol=1e-6)
+    drivers = model.explain(test.head(3), k=3)
+    assert len(drivers) == 3 and all(len(d) <= 3 for d in drivers)
+    assert all({"label", "effect_log", "effect_pct_views"} <= set(d[0]) for d in drivers if d)
+    cmp = model.compare(test.iloc[0], test.iloc[1])
+    assert cmp["gap_log"] == pytest.approx(
+        float(c.iloc[0].drop("bias").sum() - c.iloc[1].drop("bias").sum()), abs=1e-3)
+
 
 def test_load_frame_reads_topics_file(data_dir, tmp_path):
     """The file written by `sir topics` (column topic_id) must be picked up."""
@@ -259,3 +273,91 @@ def test_as_lift_converts_views_to_lift():
                         "llm_views_p90": [2000.0]})
     m = as_lift(llm, pred)
     assert len(m) == 1 and m["B2_llm_p50"].iloc[0] == pytest.approx(0)
+
+
+# ---------------------------------------------------------------- creator-level forecast
+def test_creator_windows_respect_splits(data_dir):
+    from sir.intel.creator import creator_windows
+    from sir.intel.data import load_frame
+
+    df, spec = load_frame(data_dir / "features")
+    b = {k: pd.Timestamp(v) for k, v in spec["split_boundaries"].items()}
+    w = creator_windows(df, spec["split_boundaries"], 30, 14, 2)
+    assert len(w) > 0 and set(w["split"]) <= {"train", "val", "test"}
+    assert (w["window_labelled"] >= 2).all()
+    # every window's posts stay inside its own split: check against the raw rows
+    for _, r in w.sample(min(40, len(w)), random_state=0).iterrows():
+        end = {"train": b["train_end"], "val": b["val_end"]}.get(r["split"])
+        posts = df[(df["channel_id"] == r["channel_id"])
+                   & (df["published_at"] >= r["anchor_time"])
+                   & (df["published_at"] < r["anchor_time"] + pd.Timedelta(days=30))]
+        if end is not None:
+            posts = posts[posts["published_at"] < end]
+        assert r["c_lift"] == pytest.approx(posts["y_log_views"].median() - r["baseline"])
+
+
+def test_creator_training_end_to_end(data_dir):
+    from sir.intel.creator import run_creator_training
+    from sir.intel.data import load_frame
+
+    cfg = intel_cfg()
+    cfg["creator"]["step_days"] = 7
+    df, spec = load_frame(data_dir / "features")
+    out = data_dir / "models" / "creator_v1"
+    r = run_creator_training(df, spec, cfg, out)
+    assert {"C1_lgbm_cqr", "C0_recent_median"} <= set(r["overall"])
+    assert r["windows"]["test"] >= 20 and "__all__" in r["niche_prior"]
+    assert (out / "quantile_0.50.txt").exists() and (out / "metrics.json").exists()
+
+
+# ---------------------------------------------------------------- text model (OOF)
+class Memoriser:
+    """Returns the training label for any text it has seen, else the mean: a perfect
+    leak detector. Out-of-fold predictions must never be a memorised label."""
+
+    def fit(self, texts, y, sample_weight=None):
+        self.seen = dict(zip(texts, y, strict=True))
+        self.mean = float(np.mean(y))
+        return self
+
+    def predict(self, texts):
+        return np.array([self.seen.get(t, self.mean) for t in texts])
+
+
+def test_text_oof_never_sees_own_creator(data_dir, tmp_path):
+    from sir.intel.data import load_frame
+    from sir.intel.text_model import post_text, run_text_model
+
+    df, _ = load_frame(data_dir / "features", use_topics=False)
+    # make every title unique and tied to its creator, so memorising would be detectable
+    df = df.copy()
+    df["title"] = df["channel_id"] + " " + df["video_id"]
+    cfg = {"learner": "x", "folds": 3}
+    s = run_text_model(df, cfg, tmp_path / "text", learner_factory=Memoriser)
+    out = pd.read_parquet(tmp_path / "text" / "text_pred.parquet").set_index("video_id")
+    train = df[(df["split"] == "train") & df["y_lift"].notna()]
+    oof = out.loc[train["video_id"], "text_pred"].to_numpy()
+    # no OOF value equals the post's own label (it was never seen)
+    assert not np.isclose(oof, train["y_lift"].to_numpy()).any()
+    # OOF values are fold means: one distinct value per fold
+    assert len(np.unique(oof.round(8))) == 3
+    assert out["text_pred"].notna().all() and s["train_posts"] == len(train)
+    assert "Short" in post_text(df.head(50)).str.cat() or "long video" in post_text(
+        df.head(50)).str.cat()
+
+
+def test_text_tfidf_learner_runs_and_feeds_training(data_dir, tmp_path):
+    import shutil
+
+    from sir.intel.data import feature_set, load_frame
+    from sir.intel.text_model import run_text_model
+
+    root = tmp_path / "root"
+    shutil.copytree(data_dir / "features", root / "features")
+    df, _ = load_frame(root / "features", use_topics=False)
+    s = run_text_model(df, {"learner": "tfidf", "folds": 3, "save_models": True},
+                       root / "models" / "text_v1")
+    assert s["learner"] == "tfidf" and np.isfinite(s["oof_spearman"])
+    assert (root / "models" / "text_v1" / "fold_0" / "tfidf.joblib").exists()
+    df2, spec2 = load_frame(root / "features", use_topics=False)
+    assert "text_pred" in feature_set(df2, spec2).numeric

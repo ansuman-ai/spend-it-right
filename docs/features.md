@@ -19,6 +19,21 @@ Exact-age labels (`y_lift_d1`, `y_lift_d3`, `y_lift_d7`) are interpolated from t
 snapshots for videos published while collection runs. They are the cleanest test of
 short-horizon predictions and feed the growth curves behind the plan's kill criteria.
 
+### Growth curves: every label at 30 days (`target.mode: age_adjusted`)
+
+Views at collection depend on how old the video was. Per-format growth curves
+(`src/sir/features/growth.py`) convert every label to **log views at 30 days**:
+
+- posts aged **3–27 days** are scaled up ("adjusted" labels, weight 0.5 → 1 as they age),
+  so recent posts, the ones closest to the test period, can be trained on;
+- posts aged **28–400 days** ("matured") are scaled down to remove views gathered after
+  month one.
+
+The curve comes from the same video seen at two ages (snapshots, interpolated in log age
+only between nearby observations), with a monotone cross-sectional fit where snapshots
+do not reach yet. Each age interval records its source in `spec_v1.json`, and the dataset
+falls back to matured-only labels if less than 60% of the curve has data behind it.
+
 ## Leakage policy
 
 Every feature must be known at the moment the post goes live.

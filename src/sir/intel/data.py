@@ -44,6 +44,9 @@ def load_frame(features_dir: Path, use_topics: bool = True) -> tuple[pd.DataFram
         t = t[["video_id", col]].rename(columns={col: "topic"})
         t["topic"] = t["topic"].where(t["topic"] >= 0)  # -1 = unassigned
         df = df.merge(t, on="video_id", how="left")
+    text = features_dir.parent / "models" / "text_v1" / "text_pred.parquet"
+    if text.exists():
+        df = df.merge(pd.read_parquet(text), on="video_id", how="left")
     return df, spec
 
 
@@ -52,7 +55,9 @@ def feature_set(df: pd.DataFrame, spec: dict, drop=()) -> FeatureSet:
     unknown = drop - set(df.columns)
     if unknown:
         raise ValueError(f"cannot drop unknown features {sorted(unknown)}")
-    numeric = [c for c in [*spec["numeric"], *spec["measurement"]] if c in df and c not in drop]
+    extra = ["text_pred"] if "text_pred" in df else []
+    numeric = [c for c in [*spec["numeric"], *spec["measurement"], *extra]
+               if c in df and c not in drop]
     categorical = [c for c in spec["categorical"] if c in df and c not in drop]
     if "topic" in df and "topic" not in drop:
         categorical.append("topic")
