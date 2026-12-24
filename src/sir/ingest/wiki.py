@@ -16,6 +16,7 @@ import httpx
 log = logging.getLogger(__name__)
 
 API = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article"
+PAUSE_S = 1.0
 
 
 def iter_topics(cfg: dict[str, Any]):
@@ -27,6 +28,19 @@ def iter_topics(cfg: dict[str, Any]):
                 yield niche, item.get("project", "en.wikipedia"), item["article"]
 
 
+def _get_with_backoff(http: httpx.Client, url: str, max_retries: int = 6) -> httpx.Response:
+    """GET that waits out 429/5xx, honouring Retry-After when the server sends it."""
+    for attempt in range(max_retries):
+        resp = http.get(url)
+        if resp.status_code != 429 and resp.status_code < 500:
+            return resp
+        retry_after = resp.headers.get("Retry-After", "")
+        delay = float(retry_after) if retry_after.isdigit() else min(60.0, 2.0 * 2**attempt)
+        log.info("HTTP %d from Wikimedia, waiting %.0fs", resp.status_code, delay)
+        time.sleep(delay)
+    return resp
+
+
 def fetch_article(
     http: httpx.Client, project: str, article: str, start: date, end: date
 ) -> list[tuple[str, int]]:
@@ -35,7 +49,7 @@ def fetch_article(
         f"{API}/{project}/all-access/user/{title}/daily/"
         f"{start.strftime('%Y%m%d')}00/{end.strftime('%Y%m%d')}00"
     )
-    resp = http.get(url)
+    resp = _get_with_backoff(http, url)
     if resp.status_code == 404:
         log.warning("no pageview data for %s:%s (check the article title)", project, article)
         return []
@@ -74,5 +88,5 @@ def run_wiki(
             con.commit()
             articles += 1
             rows += len(data)
-            time.sleep(0.1)  # stay well under Wikimedia's rate limits
+            time.sleep(PAUSE_S)  # stay well under Wikimedia's rate limits
     return {"articles": articles, "rows": rows}
