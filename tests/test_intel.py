@@ -136,6 +136,16 @@ def test_load_frame_reads_topics_file(data_dir, tmp_path):
     assert df["topic"].notna().sum() == len(ds) - 1
 
 
+def test_drop_removes_features_and_rejects_unknown(data_dir):
+    from sir.intel.data import feature_set, load_frame
+
+    df, spec = load_frame(data_dir / "features")
+    fs = feature_set(df, spec, drop=["hist_trend", "niche"])
+    assert "hist_trend" not in fs.columns and "niche" not in fs.columns
+    with pytest.raises(ValueError):
+        feature_set(df, spec, drop=["no_such_feature"])
+
+
 def test_split_validation_refuses_tiny_val():
     from sir.intel.train import split_validation
 
@@ -151,7 +161,9 @@ def test_cli_train_and_evaluate(data_dir, monkeypatch):
     fast = intel_cfg()
     monkeypatch.setattr(cli, "load_yaml", lambda name: fast if name == "intel.yaml"
                         else load_yaml(name))
-    assert cli.main(["train"]) == 0
+    assert cli.main(["train", "--drop", "hist_trend"]) == 0
+    m = json.loads((data_dir / "models" / "intel_v1" / "metrics.json").read_text())
+    assert m["features"]["dropped"] == ["hist_trend"]
     assert cli.main(["evaluate"]) == 0
     ev = json.loads((data_dir / "models" / "intel_v1" / "evaluation.json").read_text())
     assert "all_test" in ev and "llm_subset" not in ev

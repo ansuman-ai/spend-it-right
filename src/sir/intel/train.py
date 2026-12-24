@@ -28,6 +28,14 @@ log = logging.getLogger(__name__)
 MODEL_VERSION = "intel_v1"
 
 
+def _cal_group(part: pd.DataFrame, ccfg: dict) -> pd.Series:
+    g = part[ccfg["group_by"]].astype(str) if ccfg.get("group_by") else pd.Series(
+        "all", index=part.index)
+    if ccfg.get("extra_group") == "size_band":
+        g = g + "|" + size_band(part["baseline"])
+    return g
+
+
 def split_validation(val: pd.DataFrame, es_fraction: float) -> tuple[pd.DataFrame, pd.DataFrame]:
     val = val.sort_values("published_at")
     cut = int(len(val) * es_fraction)
@@ -41,12 +49,14 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
                  fingerprint: str = "") -> dict:
     qs = sorted(cfg["quantiles"])
     lcfg, ccfg = cfg["lgbm"], cfg["calibration"]
-    train, val, test = (model_rows(df, s) for s in ("train", "val", "test"))
+    train, val, test = (model_rows(df, s).copy() for s in ("train", "val", "test"))
     es, cal = split_validation(val, ccfg["es_fraction"])
+    es, cal = es.copy(), cal.copy()
     log.info("rows: train %d, early-stop %d, calibration %d, test %d",
              len(train), len(es), len(cal), len(test))
 
-    fs = fit_categories(feature_set(df, spec), train)
+    drop = cfg["features"].get("drop") or []
+    fs = fit_categories(feature_set(df, spec, drop), train)
     X_tr, X_es, X_cal, X_te = (matrix(p, fs) for p in (train, es, cal, test))
     y_tr, y_es = train[TARGET], es[TARGET]
 
@@ -56,6 +66,9 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
         log.info("quantile %.2f: %d trees", a, models[a].best_iteration)
 
     gcol = ccfg.get("group_by")
+    for part in (cal, test):
+        part["cal_group"] = _cal_group(part, ccfg)
+    gcol = "cal_group" if gcol else None
     cal_raw = gbm.predict_quantiles(models, X_cal)
     offsets = conformal.fit_cqr(cal[TARGET].to_numpy(), cal_raw[:, 0], cal_raw[:, -1],
                                 cfg["nominal_coverage"],
@@ -99,7 +112,11 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
         "calibration_coverage_raw": float(np.mean(
             (cal[TARGET] >= cal_raw[:, 0]) & (cal[TARGET] <= cal_raw[:, -1]))),
         "importance_p50": gbm.importance(models[0.5]) if 0.5 in models else [],
-        "features": {"numeric": len(fs.numeric), "categorical": fs.categorical},
+        "features": {"numeric": len(fs.numeric), "categorical": fs.categorical,
+                     "dropped": drop},
+        "warnings": [f"quantile {a} stopped at {m.best_iteration} trees: barely moved from "
+                     "a constant, likely overfitting from the first rounds"
+                     for a, m in models.items() if m.best_iteration < 30],
     })
     save_model(out_dir, models, ranker, fs, offsets, cfg, report, pred)
     return report
@@ -112,7 +129,7 @@ def save_model(out_dir, models, ranker, fs: FeatureSet, offsets, cfg, report, pr
     ranker.save_model(str(out_dir / "ranker.txt"), num_iteration=ranker.best_iteration)
     (out_dir / "features.json").write_text(json.dumps(fs.to_json(), indent=1))
     (out_dir / "conformal.json").write_text(json.dumps(
-        {"offsets": offsets, "group_by": cfg["calibration"].get("group_by"),
+        {"offsets": offsets, "calibration": cfg["calibration"],
          "quantiles": sorted(models), "horizon_days": cfg["features"]["measurement_horizon_days"]},
         indent=1))
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2, default=str))
@@ -131,7 +148,7 @@ class IntelModel:
     def __init__(self, model_dir: Path):
         meta = json.loads((model_dir / "conformal.json").read_text())
         self.fs = FeatureSet.from_json(json.loads((model_dir / "features.json").read_text()))
-        self.offsets, self.group_by = meta["offsets"], meta["group_by"]
+        self.offsets, self.ccfg = meta["offsets"], meta["calibration"]
         self.horizon = meta["horizon_days"]
         self.models = {a: lgb.Booster(model_file=str(model_dir / f"quantile_{a:.2f}.txt"))
                        for a in meta["quantiles"]}
@@ -144,8 +161,8 @@ class IntelModel:
         X = matrix(df, self.fs)
         raw = np.sort(np.column_stack([self.models[a].predict(X) for a in sorted(self.models)]),
                       axis=1)
-        lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], self.offsets,
-                                     df[self.group_by] if self.group_by else None)
+        groups = _cal_group(df, self.ccfg) if self.ccfg.get("group_by") else None
+        lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], self.offsets, groups)
         out = pd.DataFrame({"lift_p10": lo, "lift_p50": raw[:, 1], "lift_p90": hi,
                             "rank_score": self.ranker.predict(X)}, index=df.index)
         if "baseline" in df:

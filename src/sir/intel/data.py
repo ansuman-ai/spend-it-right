@@ -47,10 +47,14 @@ def load_frame(features_dir: Path, use_topics: bool = True) -> tuple[pd.DataFram
     return df, spec
 
 
-def feature_set(df: pd.DataFrame, spec: dict) -> FeatureSet:
-    numeric = [c for c in [*spec["numeric"], *spec["measurement"]] if c in df]
-    categorical = [c for c in spec["categorical"] if c in df]
-    if "topic" in df:
+def feature_set(df: pd.DataFrame, spec: dict, drop=()) -> FeatureSet:
+    drop = set(drop)
+    unknown = drop - set(df.columns)
+    if unknown:
+        raise ValueError(f"cannot drop unknown features {sorted(unknown)}")
+    numeric = [c for c in [*spec["numeric"], *spec["measurement"]] if c in df and c not in drop]
+    categorical = [c for c in spec["categorical"] if c in df and c not in drop]
+    if "topic" in df and "topic" not in drop:
         categorical.append("topic")
     return FeatureSet(numeric, categorical)
 

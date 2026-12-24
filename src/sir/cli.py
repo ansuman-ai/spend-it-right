@@ -130,11 +130,17 @@ def cmd_train(args, settings, con) -> dict:
     from sir.intel.train import MODEL_VERSION, run_training
 
     cfg = load_yaml("intel.yaml")
+    if args.drop:
+        cfg["features"]["drop"] = args.drop
     df, spec = load_frame(_features_dir(settings), cfg["features"]["use_topics"])
     report = run_training(df, spec, cfg, _models_dir(settings) / MODEL_VERSION,
                           _fingerprint(settings))
-    return {k: report[k] for k in ("rows", "trees", "overall", "within_group_spearman",
-                                   "calibration_coverage_raw")}
+    keep = ("rows", "trees", "warnings", "within_group_spearman", "calibration_coverage_raw")
+    short = {m: {k: round(v, 4) for k, v in s.items()
+                 if k in ("mae", "spearman", "top10_precision", "coverage", "width")}
+             for m, s in report["overall"].items()}
+    return {"dropped": cfg["features"].get("drop") or [], "overall": short,
+            **{k: report[k] for k in keep}}
 
 
 def _test_rows(settings):
@@ -246,7 +252,9 @@ def build_parser() -> argparse.ArgumentParser:
     t = sub.add_parser("topics", help="topic clusters fitted on the training split")
     t.add_argument("--k", type=int, default=None)
 
-    sub.add_parser("train", help="train Influencer Intel (quantile LightGBM + ranker + CQR)")
+    tr = sub.add_parser("train", help="train Influencer Intel (quantile LightGBM + ranker + CQR)")
+    tr.add_argument("--drop", nargs="+", default=None, metavar="FEATURE",
+                    help="leave these features out (ablation), e.g. --drop topic")
     lb = sub.add_parser("llm-baseline",
                         help="baseline B2: Claude guesses test-post views (paid API, capped)")
     lb.add_argument("--n", type=int, default=None, help="test posts to ask about")

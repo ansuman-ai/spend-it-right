@@ -9,7 +9,7 @@ to views with the creator's baseline.
 | Name | What it is |
 |---|---|
 | `M1_lgbm_raw` | Three LightGBM quantile regressors (α = 0.1, 0.5, 0.9) on the point-in-time features of `docs/features.md`, plus the topic cluster. Predictions sorted per row so P10 ≤ P50 ≤ P90. |
-| `M2_lgbm_cqr` | M1 with **conformalised quantile regression**: the P10–P90 range is widened or narrowed by the finite-sample quantile of the misses on a calibration set, separately for Shorts and long videos. This is the model the app uses. |
+| `M2_lgbm_cqr` | M1 with **conformalised quantile regression**: the P10–P90 range is widened or narrowed by the finite-sample quantile of the misses on a calibration set, separately for each format (Short / long) × creator size group (typical views < 10k, 10k–100k, > 100k). This is the model the app uses. |
 | `ranker` | LightGBM **LambdaRank**: orders posts of the same niche published in the same week (relevance = lift quintile inside the group). Used to order candidates in the plan. |
 | `B1_recent_median` | **Brief's baseline 1**: the creator's recent median, i.e. lift = 0. Range = training spread of lifts. |
 | `B1b_recent_mean`, `B1c_creator_spread` | Stronger simple variants: recent mean; median ± the creator's own spread. |
@@ -51,3 +51,9 @@ are saved after every request, so a re-run only asks about posts not answered ye
 
 Printed in every metrics file: history views are read at collection time, not at the post's
 publish time; the 28-day gap keeps this small. See `docs/features.md`.
+
+## Ablations
+
+`sir train --drop topic` (or any feature names) retrains without those features; the
+dropped list is saved in `metrics.json`. Training warns when a quantile model stops in under
+30 trees, which means it barely moved from a constant prediction.
