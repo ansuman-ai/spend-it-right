@@ -27,7 +27,7 @@ dependencies = [
 ml = [
     "polars", "duckdb", "xgboost", "catboost", "optuna", "shap",
     "transformers", "datasets", "accelerate", "sentence-transformers", "sentencepiece",
-    "protobuf",
+    "protobuf>=7.36",
     "open_clip_torch", "bertopic", "umap-learn", "hdbscan",
     "statsforecast", "mlflow", "matplotlib", "tqdm",
 ]

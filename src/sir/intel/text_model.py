@@ -98,10 +98,11 @@ class HFRegressor:
         self.bf16 = self.device == "cuda" and torch.cuda.is_bf16_supported()
         try:
             self.tok = AutoTokenizer.from_pretrained(self.model_name)
-        except Exception as e:  # noqa: BLE001 - e.g. protobuf too old to convert spm.model
-            log.warning("fast tokenizer failed (%s); using the slow sentencepiece tokenizer",
-                        str(e).splitlines()[0][:160])
-            self.tok = AutoTokenizer.from_pretrained(self.model_name, use_fast=False)
+        except Exception as e:
+            raise ValueError(
+                f"could not load the {self.model_name} tokenizer ({str(e).splitlines()[0][:120]}). "
+                "If the log mentions 'incompatible Protobuf Gencode/Runtime versions', run: "
+                'uv pip install -U "protobuf>=7.36"') from e
         self.model = AutoModelForSequenceClassification.from_pretrained(
             self.model_name, num_labels=1).to(self.device)
         y = np.asarray(y, dtype=np.float32)
