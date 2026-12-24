@@ -46,3 +46,19 @@ topics:
 	$(PY) -m sir.cli topics
 
 day2: features embed topics
+
+# ---- day 3: Influencer Intel ----
+.PHONY: train llm-estimate llm-baseline evaluate day3
+train:            ## quantile LightGBM (P10/P50/P90) + LambdaRank + conformal ranges
+	$(PY) -m sir.cli train
+
+llm-estimate:     ## free: prints how much the LLM baseline would cost
+	$(PY) -m sir.cli llm-baseline --dry-run
+
+llm-baseline:     ## paid (Claude API), stops at max_usd in configs/intel.yaml
+	$(PY) -m sir.cli llm-baseline
+
+evaluate:
+	$(PY) -m sir.cli evaluate
+
+day3: train evaluate

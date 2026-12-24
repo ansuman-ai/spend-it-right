@@ -17,13 +17,15 @@ dependencies = [
     "pandas",
     "pyarrow",
     "scikit-learn",
+    "scipy",
+    "lightgbm",
 ]
 
 [project.optional-dependencies]
 # torch / torchvision are installed separately from the CUDA wheel index
 # (see README), so they are not listed here.
 ml = [
-    "polars", "duckdb", "lightgbm", "xgboost", "catboost", "optuna", "shap",
+    "polars", "duckdb", "xgboost", "catboost", "optuna", "shap",
     "transformers", "datasets", "accelerate", "sentence-transformers",
     "open_clip_torch", "bertopic", "umap-learn", "hdbscan",
     "statsforecast", "mlflow", "matplotlib", "tqdm",

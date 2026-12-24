@@ -116,6 +116,73 @@ def cmd_topics(args, settings, con) -> dict:
                       cfg["top_terms"])
 
 
+def _models_dir(settings):
+    return settings.data_dir / "models"
+
+
+def _fingerprint(settings) -> str:
+    spec = _features_dir(settings) / "spec_v1.json"
+    return json.loads(spec.read_text()).get("fingerprint", "") if spec.exists() else ""
+
+
+def cmd_train(args, settings, con) -> dict:
+    from sir.intel.data import load_frame
+    from sir.intel.train import MODEL_VERSION, run_training
+
+    cfg = load_yaml("intel.yaml")
+    df, spec = load_frame(_features_dir(settings), cfg["features"]["use_topics"])
+    report = run_training(df, spec, cfg, _models_dir(settings) / MODEL_VERSION,
+                          _fingerprint(settings))
+    return {k: report[k] for k in ("rows", "trees", "overall", "within_group_spearman",
+                                   "calibration_coverage_raw")}
+
+
+def _test_rows(settings):
+    from sir.intel.data import load_frame, model_rows
+
+    df, _ = load_frame(_features_dir(settings), use_topics=False)
+    return model_rows(df, "test")
+
+
+def cmd_llm_baseline(args, settings, con) -> dict:
+    from sir.intel.llm_baseline import run_llm_baseline
+
+    cfg = load_yaml("intel.yaml")["llm_baseline"]
+    if args.no_titles:
+        cfg["include_titles"] = False
+    out = _models_dir(settings) / "llm_baseline_v1.parquet"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return run_llm_baseline(_test_rows(settings), cfg, out, n_posts=args.n,
+                            max_usd=args.max_usd, dry_run=args.dry_run)
+
+
+def cmd_evaluate(args, settings, con) -> dict:
+    import pandas as pd
+
+    from sir.intel.evaluate import evaluate_frame, markdown_table
+    from sir.intel.llm_baseline import as_lift
+    from sir.intel.train import MODEL_VERSION
+
+    mdir = _models_dir(settings) / MODEL_VERSION
+    pred_path = mdir / "test_predictions.parquet"
+    if not pred_path.exists():
+        raise ValueError(f"{pred_path} not found: run `sir train` first")
+    pred = pd.read_parquet(pred_path)
+    report = {"all_test": evaluate_frame(pred)}
+    llm_path = _models_dir(settings) / "llm_baseline_v1.parquet"
+    if llm_path.exists():
+        # every model scored on the same posts the LLM answered: a fair comparison
+        report["llm_subset"] = evaluate_frame(as_lift(pd.read_parquet(llm_path), pred))
+    md = ["## All test posts", markdown_table(report["all_test"])]
+    if "llm_subset" in report:
+        md += ["", f"## Posts the LLM answered (n={report['llm_subset']['n_test']})",
+               markdown_table(report["llm_subset"])]
+    (mdir / "evaluation.json").write_text(json.dumps(report, indent=2, default=str))
+    (mdir / "evaluation.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+    return {"written": [str(mdir / "evaluation.json"), str(mdir / "evaluation.md")]}
+
+
 def cmd_status(args, settings, con) -> dict:
     q = lambda sql: con.execute(sql).fetchone()[0]
     quota = QuotaTracker(con, settings.daily_quota, settings.quota_reserve)
@@ -178,6 +245,15 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--batch-size", type=int, default=None)
     t = sub.add_parser("topics", help="topic clusters fitted on the training split")
     t.add_argument("--k", type=int, default=None)
+
+    sub.add_parser("train", help="train Influencer Intel (quantile LightGBM + ranker + CQR)")
+    lb = sub.add_parser("llm-baseline",
+                        help="baseline B2: Claude guesses test-post views (paid API, capped)")
+    lb.add_argument("--n", type=int, default=None, help="test posts to ask about")
+    lb.add_argument("--max-usd", type=float, default=None, help="hard cost cap for this run")
+    lb.add_argument("--dry-run", action="store_true", help="only print the cost estimate")
+    lb.add_argument("--no-titles", action="store_true")
+    sub.add_parser("evaluate", help="compare the model with all baselines on the test split")
     return p
 
 
@@ -185,6 +261,7 @@ COMMANDS = {
     "init": cmd_init, "discover": cmd_discover, "select": cmd_select, "ingest": cmd_ingest,
     "snapshot": cmd_snapshot, "wiki": cmd_wiki, "status": cmd_status,
     "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
+    "train": cmd_train, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
 }
 
 

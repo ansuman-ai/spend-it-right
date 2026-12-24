@@ -1,0 +1,44 @@
+# Influencer Intel v1: per-post performance model (lift over the creator's own baseline).
+
+quantiles: [0.1, 0.5, 0.9]      # P10 / P50 / P90 -> the 80% range shown in the plan
+nominal_coverage: 0.80
+
+features:
+  use_topics: true              # topic cluster id from `sir topics`, as a categorical
+  measurement_horizon_days: 30  # log_age_at_fetch is set to this when planning new posts
+
+lgbm:
+  learning_rate: 0.03
+  num_leaves: 63
+  min_data_in_leaf: 40
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 1
+  lambda_l2: 1.0
+  max_bin: 255
+  num_boost_round: 4000
+  early_stopping_rounds: 200
+  num_threads: 0                # 0 = all cores
+
+# Validation split is cut in time: the earlier half for early stopping, the later
+# half to calibrate the ranges (conformalised quantile regression), so neither
+# step sees the test period and calibration is not done on the early-stopping data.
+calibration:
+  es_fraction: 0.5
+  group_by: format_group        # separate range widening for Shorts and long videos
+  min_group_size: 50
+
+ranker:
+  group: niche_week             # compare posts of the same niche published in the same week
+  relevance_levels: 5           # lift quintiles inside each group
+  eval_at: [5, 10]
+
+llm_baseline:
+  model: claude-opus-5-6
+  effort: low
+  n_posts: 300                  # test posts to ask about (same sample every run)
+  batch_size: 20                # posts per request
+  max_usd: 3.0                  # hard stop when the running cost reaches this
+  price_per_mtok: {input: 4.0, output: 20.0}
+  include_titles: true
+  seed: 7

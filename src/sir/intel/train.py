@@ -1,0 +1,154 @@
+"""Train Influencer Intel v1 and evaluate it against the baselines on the test split."""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import UTC, datetime
+from pathlib import Path
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+
+from sir.intel import baselines, conformal, gbm
+from sir.intel.data import (
+    TARGET,
+    FeatureSet,
+    feature_set,
+    fit_categories,
+    matrix,
+    model_rows,
+    size_band,
+)
+from sir.intel.evaluate import evaluate_frame, markdown_table
+
+log = logging.getLogger(__name__)
+
+MODEL_VERSION = "intel_v1"
+
+
+def split_validation(val: pd.DataFrame, es_fraction: float) -> tuple[pd.DataFrame, pd.DataFrame]:
+    val = val.sort_values("published_at")
+    cut = int(len(val) * es_fraction)
+    if cut < 20 or len(val) - cut < 20:
+        raise ValueError(f"validation split too small ({len(val)} rows) for early stopping "
+                         "and calibration")
+    return val.iloc[:cut], val.iloc[cut:]
+
+
+def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
+                 fingerprint: str = "") -> dict:
+    qs = sorted(cfg["quantiles"])
+    lcfg, ccfg = cfg["lgbm"], cfg["calibration"]
+    train, val, test = (model_rows(df, s) for s in ("train", "val", "test"))
+    es, cal = split_validation(val, ccfg["es_fraction"])
+    log.info("rows: train %d, early-stop %d, calibration %d, test %d",
+             len(train), len(es), len(cal), len(test))
+
+    fs = fit_categories(feature_set(df, spec), train)
+    X_tr, X_es, X_cal, X_te = (matrix(p, fs) for p in (train, es, cal, test))
+    y_tr, y_es = train[TARGET], es[TARGET]
+
+    models = {}
+    for a in qs:
+        models[a] = gbm.train_quantile(X_tr, y_tr, X_es, y_es, a, lcfg)
+        log.info("quantile %.2f: %d trees", a, models[a].best_iteration)
+
+    gcol = ccfg.get("group_by")
+    cal_raw = gbm.predict_quantiles(models, X_cal)
+    offsets = conformal.fit_cqr(cal[TARGET].to_numpy(), cal_raw[:, 0], cal_raw[:, -1],
+                                cfg["nominal_coverage"],
+                                cal[gcol] if gcol else None, ccfg["min_group_size"])
+    te_raw = gbm.predict_quantiles(models, X_te)
+    lo, hi = conformal.apply_cqr(te_raw[:, 0], te_raw[:, -1], offsets,
+                                 test[gcol] if gcol else None)
+
+    rcfg = cfg["ranker"]
+    g_tr, g_es, g_te = (gbm.rank_groups(p, rcfg["group"]) for p in (train, es, test))
+    ranker = gbm.train_ranker(X_tr, y_tr, g_tr, X_es, y_es, g_es, lcfg, rcfg)
+
+    pred = pd.DataFrame({
+        "video_id": test["video_id"].to_numpy(), "anon_id": test["anon_id"].to_numpy(),
+        "niche": test["niche"].to_numpy(), "published_at": test["published_at"].to_numpy(),
+        "format_group": test["format_group"].to_numpy(),
+        "size_band": size_band(test["baseline"]).to_numpy(),
+        "rank_group": g_te.to_numpy(), "baseline": test["baseline"].to_numpy(),
+        "y": test[TARGET].to_numpy(),
+    })
+    for name, arr in (("M1_lgbm_raw", te_raw),
+                      ("M2_lgbm_cqr", np.column_stack([lo, te_raw[:, 1], hi]))):
+        for i, q in enumerate(("p10", "p50", "p90")):
+            pred[f"{name}_{q}"] = arr[:, i]
+    for name, fn in baselines.BASELINES.items():
+        arr = fn(test, y_tr, qs)
+        for i, q in enumerate(("p10", "p50", "p90")):
+            pred[f"{name}_{q}"] = arr[:, i]
+    pred["ranker_score"] = ranker.predict(X_te, num_iteration=ranker.best_iteration)
+
+    report = evaluate_frame(pred, tuple(qs))
+    report.update({
+        "model_version": MODEL_VERSION, "dataset_fingerprint": fingerprint,
+        "trained_at": datetime.now(UTC).isoformat(),
+        "rows": {"train": len(train), "early_stop": len(es), "calibration": len(cal),
+                 "test": len(test)},
+        "test_period": [str(test["published_at"].min()), str(test["published_at"].max())],
+        "trees": {str(a): models[a].best_iteration for a in qs} | {
+            "ranker": ranker.best_iteration},
+        "conformal": offsets,
+        "calibration_coverage_raw": float(np.mean(
+            (cal[TARGET] >= cal_raw[:, 0]) & (cal[TARGET] <= cal_raw[:, -1]))),
+        "importance_p50": gbm.importance(models[0.5]) if 0.5 in models else [],
+        "features": {"numeric": len(fs.numeric), "categorical": fs.categorical},
+    })
+    save_model(out_dir, models, ranker, fs, offsets, cfg, report, pred)
+    return report
+
+
+def save_model(out_dir, models, ranker, fs: FeatureSet, offsets, cfg, report, pred) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for a, m in models.items():
+        m.save_model(str(out_dir / f"quantile_{a:.2f}.txt"), num_iteration=m.best_iteration)
+    ranker.save_model(str(out_dir / "ranker.txt"), num_iteration=ranker.best_iteration)
+    (out_dir / "features.json").write_text(json.dumps(fs.to_json(), indent=1))
+    (out_dir / "conformal.json").write_text(json.dumps(
+        {"offsets": offsets, "group_by": cfg["calibration"].get("group_by"),
+         "quantiles": sorted(models), "horizon_days": cfg["features"]["measurement_horizon_days"]},
+        indent=1))
+    (out_dir / "metrics.json").write_text(json.dumps(report, indent=2, default=str))
+    (out_dir / "metrics.md").write_text(markdown_table(report) + "\n")
+    pred.to_parquet(out_dir / "test_predictions.parquet", index=False)
+    with open(out_dir.parent / "runs.jsonl", "a") as f:
+        f.write(json.dumps({
+            "model_version": MODEL_VERSION, "trained_at": report["trained_at"],
+            "dataset_fingerprint": report["dataset_fingerprint"], "rows": report["rows"],
+            "overall": report["overall"]}, default=str) + "\n")
+
+
+class IntelModel:
+    """Load a trained model and predict calibrated lift ranges for new posts."""
+
+    def __init__(self, model_dir: Path):
+        meta = json.loads((model_dir / "conformal.json").read_text())
+        self.fs = FeatureSet.from_json(json.loads((model_dir / "features.json").read_text()))
+        self.offsets, self.group_by = meta["offsets"], meta["group_by"]
+        self.horizon = meta["horizon_days"]
+        self.models = {a: lgb.Booster(model_file=str(model_dir / f"quantile_{a:.2f}.txt"))
+                       for a in meta["quantiles"]}
+        self.ranker = lgb.Booster(model_file=str(model_dir / "ranker.txt"))
+
+    def predict(self, df: pd.DataFrame, planning: bool = True) -> pd.DataFrame:
+        df = df.copy()
+        if planning:  # views measured at the planning horizon, not at collection age
+            df["log_age_at_fetch"] = np.log1p(self.horizon)
+        X = matrix(df, self.fs)
+        raw = np.sort(np.column_stack([self.models[a].predict(X) for a in sorted(self.models)]),
+                      axis=1)
+        lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], self.offsets,
+                                     df[self.group_by] if self.group_by else None)
+        out = pd.DataFrame({"lift_p10": lo, "lift_p50": raw[:, 1], "lift_p90": hi,
+                            "rank_score": self.ranker.predict(X)}, index=df.index)
+        if "baseline" in df:
+            for q in ("p10", "p50", "p90"):
+                out[f"views_{q}"] = np.expm1(df["baseline"] + out[f"lift_{q}"])
+        return out

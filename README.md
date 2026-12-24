@@ -22,7 +22,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 |---|---|---|
 | 1 | Repo, data warehouse, YouTube ingestion, snapshots, Wikipedia trends | ✅ |
 | 2 | Point-in-time features, leakage tests, embeddings, topic clustering | ✅ |
-| 3–4 | Influencer Intel models, baselines, calibration | ⏳ |
+| 3–4 | Influencer Intel models, baselines, calibration | 🚧 day 3 done: quantile LightGBM, ranker, conformal ranges, baselines, eval |
 | 5 | Trend Scout, Campaign Auditor | ⏳ |
 | 6 | Arbitration, optimizer, counterfactuals | ⏳ |
 | 7–8 | LLM orchestration, API, web app | ⏳ |
@@ -66,6 +66,19 @@ make topics      # topic clusters fitted on the training split
 Re-run `make features` whenever ingestion has added data. Details and the leakage policy:
 [`docs/features.md`](docs/features.md).
 
+## Day 3: Influencer Intel v1
+
+```bash
+make train          # quantile LightGBM (P10/P50/P90) + LambdaRank + conformal ranges
+make evaluate       # model vs baselines on the test split -> data/models/intel_v1/evaluation.md
+make llm-estimate   # free: what the LLM baseline would cost
+make llm-baseline   # paid Claude API call, stops at max_usd (configs/intel.yaml)
+make evaluate       # again, to add the LLM to the comparison
+```
+
+The LLM baseline needs a Claude API key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
+Method and metrics: [`docs/intel.md`](docs/intel.md).
+
 ### Snapshots every 6 hours
 
 Snapshots record how views grow with video age. They need the laptop on, plugged in and not asleep. Register the scheduled task once, from **PowerShell in Windows**:
@@ -90,6 +103,7 @@ src/sir/
   youtube/          quota-aware API client, quota tracker, parsers
   ingest/           discovery & selection, video ingest, RSS, snapshots, Wikipedia
   features/         point-in-time history, text, trend features; labels; splits; embeddings
+  intel/            Influencer Intel: LightGBM quantiles, ranker, conformal ranges, baselines, eval
   cli.py            `python -m sir.cli <command>`
 scripts/            snapshot runner + Windows scheduled task
 tests/              unit and end-to-end tests against a fake API
