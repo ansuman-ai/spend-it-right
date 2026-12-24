@@ -232,3 +232,22 @@ def test_cli_features_end_to_end(tmp_path, monkeypatch):
     report = json.loads((tmp_path / "features" / "report_v1.json").read_text())
     assert report["eligible_rows"] > 0 and report["creators"] == 4
     assert (tmp_path / "features" / "dataset_v1.parquet").exists()
+
+
+def test_split_survives_recent_heavy_data():
+    """Most posts in the last 2 months (daily posters): every split must be non-empty,
+    ordered, separated by the embargo, with test ~= its share of eligible rows."""
+    from sir.features.splits import assign_split
+
+    rng = np.random.default_rng(0)
+    now = pd.Timestamp("2026-12-01", tz="UTC")
+    old = now - pd.to_timedelta(rng.uniform(60, 900, 2000), unit="D")
+    recent = now - pd.to_timedelta(rng.uniform(0, 60, 8000), unit="D")
+    pub = pd.Series(np.concatenate([old, recent]))
+    eligible = pd.Series(True, index=pub.index)
+    split, _ = assign_split(pub, eligible, [0.70, 0.15, 0.15], 28)
+    emb = pd.Timedelta(days=28)
+    tr, va, te = (pub[split == s] for s in ("train", "val", "test"))
+    assert len(tr) and len(va) and len(te)
+    assert tr.max() + emb <= va.min() and va.max() + emb <= te.min()
+    assert abs(len(te) / len(pub) - 0.15) < 0.01

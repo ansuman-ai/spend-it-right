@@ -3,6 +3,12 @@
 Posts are split by publish date. Between consecutive splits an embargo of
 embargo_days is dropped, so no training label (which needs ~28 days to
 mature) overlaps the period the model is evaluated on.
+
+Boundaries are carved backwards from the newest post: test takes the last
+`f_test` share of eligible posts, then val takes its share of what is left
+*after* the test embargo, then train is everything before the val embargo.
+This keeps every split non-empty even when most posts are recent (creators
+who post daily), where forward quantiles would leave val inside an embargo.
 """
 
 from __future__ import annotations
@@ -12,10 +18,27 @@ import pandas as pd
 DAY = pd.Timedelta(days=1)
 
 
-def split_boundaries(published: pd.Series, fractions: list[float]) -> tuple[pd.Timestamp, ...]:
-    q1 = fractions[0]
-    q2 = fractions[0] + fractions[1]
-    return published.quantile(q1), published.quantile(q2)
+class SplitError(ValueError):
+    pass
+
+
+def split_boundaries(
+    published_ok: pd.Series, fractions: list[float], embargo_days: int
+) -> dict[str, pd.Timestamp]:
+    f_train, f_val, f_test = fractions
+    emb = embargo_days * DAY
+    test_start = published_ok.quantile(1 - f_test)
+    before_test = published_ok[published_ok < test_start - emb]
+    if before_test.empty:
+        raise SplitError("not enough history before the test period for train/val")
+    val_start = before_test.quantile(1 - f_val / (f_train + f_val))
+    return {
+        "train_end": val_start - emb,      # exclusive
+        "val_start": val_start,
+        "val_end": test_start - emb,       # exclusive
+        "test_start": test_start,
+        "test_end": published_ok.max(),
+    }
 
 
 def assign_split(
@@ -25,15 +48,14 @@ def assign_split(
     pub_ok = published[eligible]
     if pub_ok.empty:
         return pd.Series("excluded", index=published.index), {}
-    t1, t2 = split_boundaries(pub_ok, fractions)
-    emb = embargo_days * DAY
+    b = split_boundaries(pub_ok, fractions, embargo_days)
     split = pd.Series("gap", index=published.index, dtype=object)
-    split[published < t1 - emb] = "train"
-    split[(published >= t1) & (published < t2 - emb)] = "val"
-    split[published >= t2] = "test"
+    split[published < b["train_end"]] = "train"
+    split[(published >= b["val_start"]) & (published < b["val_end"])] = "val"
+    split[published >= b["test_start"]] = "test"
     split[~eligible] = "excluded"
-    bounds = {
-        "train_end": str(t1 - emb), "val_start": str(t1), "val_end": str(t2 - emb),
-        "test_start": str(t2), "test_end": str(pub_ok.max()),
-    }
-    return split, bounds
+    counts = split.value_counts()
+    missing = [s for s in ("train", "val", "test") if counts.get(s, 0) == 0]
+    if missing:
+        raise SplitError(f"empty split(s) {missing}; boundaries {b}")
+    return split, {k: str(v) for k, v in b.items()}
