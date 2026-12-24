@@ -293,6 +293,7 @@ def test_creator_windows_respect_splits(data_dir):
                    & (df["published_at"] < r["anchor_time"] + pd.Timedelta(days=30))]
         if end is not None:
             posts = posts[posts["published_at"] < end]
+        posts = posts[posts["label_source"] == "matured"]
         assert r["c_lift"] == pytest.approx(posts["y_log_views"].median() - r["baseline"])
 
 

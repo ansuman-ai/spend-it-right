@@ -111,8 +111,11 @@ def build_dataset(tables: Tables, cfg: dict) -> tuple[pd.DataFrame, dict]:
 
     min_hist = cfg["history"]["min_history"]
     df["eligible"] = df["y_lift"].notna() & (df["hist_n"] >= min_hist)
+    # boundaries from measured (matured) labels only, so the test split is judged on real
+    # view counts; growth-curve labels in the test period are kept as 'test_recent'
     df["split"], bounds = assign_split(
-        df["published_at"], df["eligible"], cfg["split"]["fractions"], cfg["split"]["embargo_days"]
+        df["published_at"], df["eligible"], cfg["split"]["fractions"],
+        cfg["split"]["embargo_days"], bound_on=df["label_source"] == "matured",
     )
 
     spec = {**FEATURE_SPEC, "exact_age_targets": exact_cols, "config": cfg,

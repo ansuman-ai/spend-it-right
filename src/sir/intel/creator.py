@@ -52,7 +52,11 @@ def creator_windows(df: pd.DataFrame, bounds: dict, horizon_days: int = 30,
             if split is not None:
                 end = min(t + h, split_end)
                 win = g[(pub >= t) & (pub < end)]
-                lab = win["y_log_views"].dropna()
+                # measured labels only: growth-curve labels exist only in the newest
+                # weeks and would make the test windows judge estimates, not counts
+                measured = (win["label_source"] == "matured") if "label_source" in win \
+                    else pd.Series(True, index=win.index)
+                lab = win.loc[measured, "y_log_views"].dropna()
                 if len(win) and len(lab) >= min_posts:
                     anchor = win.iloc[0]
                     row = anchor.to_dict()

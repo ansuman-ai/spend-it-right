@@ -42,10 +42,17 @@ def split_boundaries(
 
 
 def assign_split(
-    published: pd.Series, eligible: pd.Series, fractions: list[float], embargo_days: int
+    published: pd.Series, eligible: pd.Series, fractions: list[float], embargo_days: int,
+    bound_on: pd.Series | None = None,
 ) -> tuple[pd.Series, dict[str, str]]:
-    """Return a split label per row ('train'/'val'/'test'/'gap'/'excluded') and the boundaries."""
-    pub_ok = published[eligible]
+    """Return a split label per row ('train'/'val'/'test'/'gap'/'excluded') and the boundaries.
+
+    bound_on: rows whose publish dates define the boundaries (default: all eligible rows).
+    Eligible rows outside bound_on that fall in the test period become 'test_recent'
+    (e.g. labels estimated with growth curves, reported separately from measured ones).
+    """
+    base = eligible if bound_on is None else (eligible & bound_on)
+    pub_ok = published[base]
     if pub_ok.empty:
         return pd.Series("excluded", index=published.index), {}
     b = split_boundaries(pub_ok, fractions, embargo_days)
@@ -54,6 +61,8 @@ def assign_split(
     split[(published >= b["val_start"]) & (published < b["val_end"])] = "val"
     split[published >= b["test_start"]] = "test"
     split[~eligible] = "excluded"
+    if bound_on is not None:
+        split[eligible & ~bound_on & (published >= b["test_start"])] = "test_recent"
     counts = split.value_counts()
     missing = [s for s in ("train", "val", "test") if counts.get(s, 0) == 0]
     if missing:

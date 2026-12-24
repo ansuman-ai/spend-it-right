@@ -337,3 +337,16 @@ def test_adjusted_labels_only_where_curve_has_data():
     assert pd.isna(out["label_source"].iloc[0])
     assert out["label_source"].iloc[1:].tolist() == ["adjusted", "matured"]
     assert np.isnan(out["y_lift"].iloc[0]) and out["y_lift"].iloc[1:].notna().all()
+
+
+def test_split_boundaries_come_from_measured_labels():
+    from sir.features.splits import assign_split
+
+    pub = pd.Series(pd.date_range("2025-01-01", periods=400, freq="D", tz="UTC"))
+    eligible = pd.Series(True, index=pub.index)
+    measured = pd.Series(True, index=pub.index)
+    measured.iloc[-30:] = False          # newest month: growth-curve labels only
+    split, b = assign_split(pub, eligible, [0.7, 0.15, 0.15], 28, bound_on=measured)
+    assert (split.iloc[-30:] == "test_recent").all()
+    assert (split[measured] != "test_recent").all()
+    assert pd.Timestamp(b["test_end"]) < pub.iloc[-30]  # boundaries ignore the newest month

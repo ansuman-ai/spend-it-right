@@ -50,6 +50,7 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
     qs = sorted(cfg["quantiles"])
     lcfg, ccfg = cfg["lgbm"], cfg["calibration"]
     train, val, test = (model_rows(df, s).copy() for s in ("train", "val", "test"))
+    recent = model_rows(df, "test_recent").copy()
     es, cal = split_validation(val, ccfg["es_fraction"])
     es, cal = es.copy(), cal.copy()
     log.info("rows: train %d, early-stop %d, calibration %d, test %d",
@@ -57,7 +58,7 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
 
     drop = cfg["features"].get("drop") or []
     fs = fit_categories(feature_set(df, spec, drop), train)
-    X_tr, X_es, X_cal, X_te = (matrix(p, fs) for p in (train, es, cal, test))
+    X_tr, X_es, X_cal = (matrix(p, fs) for p in (train, es, cal))
     y_tr, y_es = train[TARGET], es[TARGET]
 
     def weights(part):
@@ -70,47 +71,57 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
         log.info("quantile %.2f: %d trees", a, models[a].best_iteration)
 
     gcol = ccfg.get("group_by")
-    for part in (cal, test):
+    for part in (cal, test, recent):
         part["cal_group"] = _cal_group(part, ccfg)
     gcol = "cal_group" if gcol else None
     cal_raw = gbm.predict_quantiles(models, X_cal)
     offsets = conformal.fit_cqr(cal[TARGET].to_numpy(), cal_raw[:, 0], cal_raw[:, -1],
                                 cfg["nominal_coverage"],
                                 cal[gcol] if gcol else None, ccfg["min_group_size"])
-    te_raw = gbm.predict_quantiles(models, X_te)
-    lo, hi = conformal.apply_cqr(te_raw[:, 0], te_raw[:, -1], offsets,
-                                 test[gcol] if gcol else None)
-
     rcfg = cfg["ranker"]
-    g_tr, g_es, g_te = (gbm.rank_groups(p, rcfg["group"]) for p in (train, es, test))
+    g_tr, g_es = (gbm.rank_groups(p, rcfg["group"]) for p in (train, es))
     ranker = gbm.train_ranker(X_tr, y_tr, g_tr, X_es, y_es, g_es, lcfg, rcfg)
 
-    pred = pd.DataFrame({
-        "video_id": test["video_id"].to_numpy(), "anon_id": test["anon_id"].to_numpy(),
-        "niche": test["niche"].to_numpy(), "published_at": test["published_at"].to_numpy(),
-        "format_group": test["format_group"].to_numpy(),
-        "size_band": size_band(test["baseline"]).to_numpy(),
-        "rank_group": g_te.to_numpy(), "baseline": test["baseline"].to_numpy(),
-        "y": test[TARGET].to_numpy(),
-        "label_source": (test["label_source"] if "label_source" in test
-                         else pd.Series("matured", index=test.index)).to_numpy(),
-    })
-    for name, arr in (("M1_lgbm_raw", te_raw),
-                      ("M2_lgbm_cqr", np.column_stack([lo, te_raw[:, 1], hi]))):
-        for i, q in enumerate(("p10", "p50", "p90")):
-            pred[f"{name}_{q}"] = arr[:, i]
-    for name, fn in baselines.BASELINES.items():
-        arr = fn(test, y_tr, qs)
-        for i, q in enumerate(("p10", "p50", "p90")):
-            pred[f"{name}_{q}"] = arr[:, i]
-    pred["ranker_score"] = ranker.predict(X_te, num_iteration=ranker.best_iteration)
+    def predict_frame(part: pd.DataFrame) -> pd.DataFrame:
+        X = matrix(part, fs)
+        raw = gbm.predict_quantiles(models, X)
+        lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], offsets,
+                                     part[gcol] if gcol else None)
+        f = pd.DataFrame({
+            "video_id": part["video_id"].to_numpy(), "anon_id": part["anon_id"].to_numpy(),
+            "niche": part["niche"].to_numpy(), "published_at": part["published_at"].to_numpy(),
+            "format_group": part["format_group"].to_numpy(),
+            "size_band": size_band(part["baseline"]).to_numpy(),
+            "rank_group": gbm.rank_groups(part, rcfg["group"]).to_numpy(),
+            "baseline": part["baseline"].to_numpy(), "y": part[TARGET].to_numpy(),
+            "label_source": (part["label_source"] if "label_source" in part
+                             else pd.Series("matured", index=part.index)).to_numpy(),
+        })
+        for name, arr in (("M1_lgbm_raw", raw),
+                          ("M2_lgbm_cqr", np.column_stack([lo, raw[:, 1], hi]))):
+            for i, q in enumerate(("p10", "p50", "p90")):
+                f[f"{name}_{q}"] = arr[:, i]
+        for name, fn in baselines.BASELINES.items():
+            arr = fn(part, y_tr, qs)
+            for i, q in enumerate(("p10", "p50", "p90")):
+                f[f"{name}_{q}"] = arr[:, i]
+        f["ranker_score"] = ranker.predict(X, num_iteration=ranker.best_iteration)
+        return f
+
+    pred = predict_frame(test)
+    recent_report = None
+    if len(recent) >= 30:
+        recent_report = evaluate_frame(predict_frame(recent), tuple(qs))
+        recent_report["note"] = ("posts newer than the test split whose labels were scaled "
+                                 "with growth curves; less reliable than the main test")
 
     report = evaluate_frame(pred, tuple(qs))
     report.update({
         "model_version": MODEL_VERSION, "dataset_fingerprint": fingerprint,
         "trained_at": datetime.now(UTC).isoformat(),
         "rows": {"train": len(train), "early_stop": len(es), "calibration": len(cal),
-                 "test": len(test)},
+                 "test": len(test), "test_recent": len(recent)},
+        "test_recent": recent_report,
         "test_period": [str(test["published_at"].min()), str(test["published_at"].max())],
         "trees": {str(a): models[a].best_iteration for a in qs} | {
             "ranker": ranker.best_iteration},
