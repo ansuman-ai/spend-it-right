@@ -39,7 +39,10 @@ def load_frame(features_dir: Path, use_topics: bool = True) -> tuple[pd.DataFram
     spec = json.loads((features_dir / "spec_v1.json").read_text())
     topics = features_dir / "topics_v1.parquet"
     if use_topics and topics.exists():
-        t = pd.read_parquet(topics)[["video_id", "topic"]]
+        t = pd.read_parquet(topics)
+        col = "topic_id" if "topic_id" in t else "topic"
+        t = t[["video_id", col]].rename(columns={col: "topic"})
+        t["topic"] = t["topic"].where(t["topic"] >= 0)  # -1 = unassigned
         df = df.merge(t, on="video_id", how="left")
     return df, spec
 

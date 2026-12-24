@@ -118,6 +118,24 @@ def test_train_predict_evaluate(data_dir):
     assert (p["views_p50"] > 0).all()
 
 
+def test_load_frame_reads_topics_file(data_dir, tmp_path):
+    """The file written by `sir topics` (column topic_id) must be picked up."""
+    import shutil
+
+    from sir.intel.data import feature_set, load_frame
+
+    fdir = tmp_path / "features"
+    shutil.copytree(data_dir / "features", fdir)
+    ds = pd.read_parquet(fdir / "dataset_v1.parquet")
+    labels = np.arange(len(ds)) % 7
+    labels[0] = -1
+    pd.DataFrame({"video_id": ds["video_id"], "topic_id": labels}).to_parquet(
+        fdir / "topics_v1.parquet", index=False)
+    df, spec = load_frame(fdir)
+    assert "topic" in feature_set(df, spec).categorical
+    assert df["topic"].notna().sum() == len(ds) - 1
+
+
 def test_split_validation_refuses_tiny_val():
     from sir.intel.train import split_validation
 
