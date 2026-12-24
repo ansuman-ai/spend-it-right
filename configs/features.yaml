@@ -15,6 +15,13 @@ target:
   # Training label: log1p(views at collection) for videos old enough to have levelled off.
   min_age_days: 28
   max_age_days: 400
+  # age_adjusted: every label is "log views at 30 days": posts aged 3-27 days are
+  # scaled up and older posts scaled down with growth curves (src/sir/features/growth.py).
+  # Falls back to matured-only labels if the curve has too little data behind it.
+  mode: age_adjusted
+  min_adjust_age_days: 3
+  growth_min_n: 30            # videos needed per curve interval
+  min_curve_coverage: 0.6     # share of curve intervals up to max_age with data
   # Exact-age labels from snapshots (views interpolated at these ages).
   exact_ages_days: [1, 3, 7]
 

@@ -20,14 +20,26 @@ import pandas as pd
 DAY = 86400.0
 
 
-def primary_labels(v: pd.DataFrame, baseline: pd.Series, cfg: dict) -> pd.DataFrame:
+def primary_labels(v: pd.DataFrame, baseline: pd.Series, cfg: dict, curve=None) -> pd.DataFrame:
+    """Labels; with a growth curve, every label is put on a "views at 30 days" footing."""
     age = (v["stats_fetched_at"] - v["published_at"]).dt.total_seconds() / DAY
-    y = np.log1p(v["view_count"].astype(float))
-    in_window = (age >= cfg["min_age_days"]) & (age <= cfg["max_age_days"]) & y.notna()
+    lv = np.log1p(v["view_count"].astype(float))
+    matured = (age >= cfg["min_age_days"]) & (age <= cfg["max_age_days"]) & lv.notna()
     out = pd.DataFrame(index=v.index)
     out["age_at_fetch_days"] = age
     out["log_age_at_fetch"] = np.log(age.clip(lower=1 / 24))
-    out["y_log_views"] = y.where(in_window)
+    out["y_log_views_fetch"] = lv.where(matured)
+    if curve is None:
+        out["y_log_views"] = lv.where(matured)
+        out["label_source"] = np.where(matured, "matured", None)
+        out["label_weight"] = matured.astype(float)
+    else:
+        lo = cfg["min_adjust_age_days"]
+        adj = (age >= lo) & (age <= cfg["max_age_days"]) & lv.notna()
+        out["y_log_views"] = (lv - curve.offset(age, v["format_group"])).where(adj)
+        out["label_source"] = np.select([matured, adj], ["matured", "adjusted"], None)
+        ramp = 0.5 + 0.5 * ((age - lo) / (cfg["min_age_days"] - lo)).clip(0, 1)
+        out["label_weight"] = np.where(matured, 1.0, np.where(adj, ramp, 0.0))
     out["baseline"] = baseline
     out["y_lift"] = out["y_log_views"] - baseline
     return out

@@ -15,10 +15,11 @@ def _params(cfg: dict, **extra) -> dict:
     return p
 
 
-def train_quantile(X_tr, y_tr, X_es, y_es, alpha: float, cfg: dict) -> lgb.Booster:
+def train_quantile(X_tr, y_tr, X_es, y_es, alpha: float, cfg: dict,
+                   w_tr=None, w_es=None) -> lgb.Booster:
     params = _params(cfg, objective="quantile", alpha=alpha, metric="quantile")
-    dtr = lgb.Dataset(X_tr, y_tr, free_raw_data=False)
-    des = lgb.Dataset(X_es, y_es, reference=dtr, free_raw_data=False)
+    dtr = lgb.Dataset(X_tr, y_tr, weight=w_tr, free_raw_data=False)
+    des = lgb.Dataset(X_es, y_es, weight=w_es, reference=dtr, free_raw_data=False)
     return lgb.train(
         params, dtr, num_boost_round=cfg["num_boost_round"], valid_sets=[des],
         callbacks=[lgb.early_stopping(cfg["early_stopping_rounds"], verbose=False)],

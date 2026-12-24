@@ -150,11 +150,78 @@ def test_splits_are_ordered_with_embargo(dataset):
 
 
 def test_labels(dataset):
-    df, _ = dataset
+    df, spec = dataset
     el = df[df["eligible"]]
-    assert (el["age_at_fetch_days"] >= CFG["target"]["min_age_days"]).all()
+    t = CFG["target"]
+    lo = t["min_adjust_age_days"] if spec["label_mode"] == "age_adjusted" else t["min_age_days"]
+    assert (el["age_at_fetch_days"] >= lo).all()
     np.testing.assert_allclose(el["y_lift"], el["y_log_views"] - el["baseline"])
+    assert set(el["label_source"]) <= {"matured", "adjusted"}
+    mat = el["label_source"] == "matured"
+    assert (el.loc[mat, "age_at_fetch_days"] >= t["min_age_days"]).all()
+    assert (el.loc[mat, "label_weight"] == 1).all()
     assert df["y_log_views_d3"].notna().sum() > 0
+
+
+def test_matured_mode_keeps_old_labels(tables):
+    cfg = {**CFG, "target": {**CFG["target"], "mode": "matured"}}
+    df, spec = build_dataset(tables, cfg)
+    el = df[df["eligible"]]
+    assert spec["label_mode"] == "matured"
+    assert (el["age_at_fetch_days"] >= CFG["target"]["min_age_days"]).all()
+
+
+# ---------------------------------------------------------------- growth curves
+def _growth_fixture(n=400, seed=0):
+    """Videos whose log views grow as 0.5*log(age+1); snapshots at several ages."""
+    rng = np.random.default_rng(seed)
+    t0 = pd.Timestamp("2026-10-01", tz="UTC")
+    vids, snaps = [], []
+    for i in range(n):
+        pub = t0 + pd.Timedelta(days=float(rng.uniform(0, 60)))
+        fmt = "short" if i % 2 else "long"
+        k = 0.8 if fmt == "short" else 0.5
+        base = rng.normal(9, 1)
+        for a in (0.3, 1.2, 2.5, 4, 6, 9, 13, 20):
+            snaps.append((f"v{i}", pub + pd.Timedelta(days=a), np.expm1(base + k * np.log1p(a))))
+        fetch = pub + pd.Timedelta(days=float(np.exp(rng.uniform(np.log(3), np.log(400)))))
+        age = (fetch - pub).days
+        vids.append((f"v{i}", pub, fetch, fmt, np.expm1(base + k * np.log1p(age)), base))
+    v = pd.DataFrame(vids, columns=["video_id", "published_at", "stats_fetched_at",
+                                    "format_group", "view_count", "base"])
+    s = pd.DataFrame(snaps, columns=["video_id", "captured_at", "view_count"])
+    # like the real code: log views minus the creator's baseline, plus post-level noise
+    rel = pd.Series(np.log1p(v["view_count"]) - v["base"] + rng.normal(0, 0.3, len(v)),
+                    index=v.index)
+    return v, s, rel
+
+
+def test_growth_curve_recovers_shape_from_snapshots():
+    from sir.features.growth import fit_growth_curve
+
+    v, s, rel = _growth_fixture(n=1000)
+    curve = fit_growth_curve(s, v, rel, min_n=20)
+    for fmt, k in (("short", 0.8), ("long", 0.5)):
+        ages = [3.0, 10.0, 100.0, 200.0]  # the far end of the range is the noisiest
+        got = curve.offset(ages, [fmt] * 4)
+        want = k * (np.log1p(ages) - np.log1p(30))
+        np.testing.assert_allclose(got, want, atol=0.1)
+        assert curve.sources[fmt][3] == "snapshots"  # 2-3 days: within-video data
+    assert curve.offset([30.0], ["short"])[0] == pytest.approx(0)
+
+
+def test_growth_curve_is_monotone_and_roundtrips():
+    from sir.features.growth import GrowthCurve, fit_growth_curve
+
+    v, s, rel = _growth_fixture(seed=1)
+    curve = fit_growth_curve(s, v, rel, min_n=20)
+    ages = np.geomspace(0.5, 400, 60)
+    for fmt in ("short", "long"):
+        off = curve.offset(ages, [fmt] * len(ages))
+        assert (np.diff(off) >= -1e-9).all()
+    again = GrowthCurve.from_json(curve.to_json())
+    np.testing.assert_allclose(again.offset(ages, ["long"] * 60),
+                               curve.offset(ages, ["long"] * 60), atol=1e-3)
 
 
 def test_views_at_age_interpolates():

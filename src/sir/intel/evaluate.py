@@ -7,14 +7,16 @@ import pandas as pd
 
 from sir.intel.metrics import grouped_spearman, score_model
 
-SLICES = ["format_group", "size_band", "niche"]
+SLICES = ["label_source", "format_group", "size_band", "niche"]
 
 LEAKAGE_NOTE = (
     "Test posts are the latest 15% by publish date, after a 28-day embargo; every feature "
     "uses only the creator's posts published 28+ days earlier. Disclosed leak: views of "
     "history posts were read at collection time, not at the post's publish time (mitigated "
-    "by the 28-day gap: by then most of a video's views have arrived). Labels are views at "
-    "collection for videos aged 28-400 days, with log age as a control."
+    "by the 28-day gap: by then most of a video's views have arrived). Labels are log views "
+    "at 30 days: measured for videos aged 28-400 days ('matured') or scaled from younger "
+    "videos (3-27 days, 'adjusted') with growth curves fitted on all collected data, "
+    "including the test period; results are reported for both label sources."
 )
 
 

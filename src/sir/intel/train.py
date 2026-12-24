@@ -60,9 +60,13 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
     X_tr, X_es, X_cal, X_te = (matrix(p, fs) for p in (train, es, cal, test))
     y_tr, y_es = train[TARGET], es[TARGET]
 
+    def weights(part):
+        return part["label_weight"].to_numpy() if "label_weight" in part else None
+
     models = {}
     for a in qs:
-        models[a] = gbm.train_quantile(X_tr, y_tr, X_es, y_es, a, lcfg)
+        models[a] = gbm.train_quantile(X_tr, y_tr, X_es, y_es, a, lcfg,
+                                       weights(train), weights(es))
         log.info("quantile %.2f: %d trees", a, models[a].best_iteration)
 
     gcol = ccfg.get("group_by")
@@ -88,6 +92,8 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
         "size_band": size_band(test["baseline"]).to_numpy(),
         "rank_group": g_te.to_numpy(), "baseline": test["baseline"].to_numpy(),
         "y": test[TARGET].to_numpy(),
+        "label_source": (test["label_source"] if "label_source" in test
+                         else pd.Series("matured", index=test.index)).to_numpy(),
     })
     for name, arr in (("M1_lgbm_raw", te_raw),
                       ("M2_lgbm_cqr", np.column_stack([lo, te_raw[:, 1], hi]))):

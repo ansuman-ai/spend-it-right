@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from sir.features.growth import curve_coverage, fit_growth_curve
 from sir.features.history import CADENCE_COLUMNS, HISTORY_COLUMNS, history_features
 from sir.features.io import Tables
 from sir.features.labels import primary_labels, views_at_age
@@ -78,7 +79,19 @@ def build_dataset(tables: Tables, cfg: dict) -> tuple[pd.DataFrame, dict]:
     )
 
     trend = trend_features(v, tables.wiki)
-    labels = primary_labels(v, hist["hist_median"], cfg["target"])
+    tcfg = cfg["target"]
+    curve, label_mode = None, "matured"
+    if tcfg.get("mode") == "age_adjusted":
+        enough = hist["hist_n"] >= cfg["history"]["min_history"]
+        rel = (v["log_views"] - hist["hist_median"]).where(enough)
+        fitted = fit_growth_curve(tables.snapshots, v, rel, tcfg.get("growth_min_n", 30))
+        cov = curve_coverage(fitted, tcfg["max_age_days"])
+        if cov >= tcfg.get("min_curve_coverage", 0.6):
+            curve, label_mode = fitted, "age_adjusted"
+        else:
+            log.warning("growth curve covers only %.0f%% of ages; using matured labels",
+                        cov * 100)
+    labels = primary_labels(v, hist["hist_median"], tcfg, curve)
 
     df = pd.concat(
         [v[KEY_COLUMNS + ["content_type", "format_group", "dominant_script", "category_id",
@@ -103,6 +116,9 @@ def build_dataset(tables: Tables, cfg: dict) -> tuple[pd.DataFrame, dict]:
     )
 
     spec = {**FEATURE_SPEC, "exact_age_targets": exact_cols, "config": cfg,
+            "label_mode": label_mode,
+            "growth_curve": (curve or fitted).to_json() if tcfg.get("mode") == "age_adjusted"
+            else None,
             "split_boundaries": bounds, "version": DATASET_VERSION}
     return df, spec
 
@@ -135,6 +151,12 @@ def dataset_report(df: pd.DataFrame, spec: dict) -> dict:
         "target_y_lift": desc(el["y_lift"]),
         "baseline": desc(el["baseline"]),
         "exact_age_labels": {c: int(df[c].notna().sum()) for c in spec["exact_age_targets"]},
+        "label_mode": spec.get("label_mode"),
+        "label_source": el["label_source"].value_counts().to_dict(),
+        "growth_curve_sources": (
+            {f: pd.Series(s).value_counts().to_dict()
+             for f, s in spec["growth_curve"]["sources"].items()}
+            if spec.get("growth_curve") else None),
         "sponsored_share": round(float(df["sponsored"].mean()), 4),
         "sponsored_api_share": round(float(df["sponsored_api"].mean()), 4),
         "shorts_share": round(float(df["is_short"].mean()), 4),
