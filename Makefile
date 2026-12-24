@@ -33,3 +33,16 @@ status:
 	$(PY) -m sir.cli status
 
 day1: init discover select ingest wiki status
+
+# ---- day 2: dataset ----
+.PHONY: features embed topics day2
+features:         ## point-in-time features, labels, time split -> data/features/
+	$(PY) -m sir.cli features
+
+embed:            ## GPU: multilingual-e5 title embeddings (incremental)
+	$(PY) -m sir.cli embed
+
+topics:
+	$(PY) -m sir.cli topics
+
+day2: features embed topics

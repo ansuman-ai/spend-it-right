@@ -75,6 +75,47 @@ def cmd_wiki(args, settings, con) -> dict:
                     date.fromisoformat(args.start))
 
 
+def _features_dir(settings):
+    return settings.data_dir / "features"
+
+
+def cmd_features(args, settings, con) -> dict:
+    from sir.features.build import build_dataset, save_dataset
+    from sir.features.io import load_tables
+
+    tables = load_tables(con)
+    df, spec = build_dataset(tables, load_yaml("features.yaml"))
+    return save_dataset(df, spec, _features_dir(settings))
+
+
+def _load_dataset(settings):
+    import pandas as pd
+
+    path = _features_dir(settings) / "dataset_v1.parquet"
+    if not path.exists():
+        raise ValueError(f"{path} not found: run `sir features` first")
+    return pd.read_parquet(path)
+
+
+def cmd_embed(args, settings, con) -> dict:
+    from sir.features.embed import run_embed
+
+    cfg = load_yaml("features.yaml")["embedding"]
+    return run_embed(_load_dataset(settings), _features_dir(settings) / "embeddings_v1.parquet",
+                     args.model or cfg["model"], args.batch_size or cfg["batch_size"])
+
+
+def cmd_topics(args, settings, con) -> dict:
+    from sir.features.embed import load_embeddings
+    from sir.features.topics import run_topics
+
+    cfg = load_yaml("features.yaml")["topics"]
+    ds = _load_dataset(settings)
+    emb = load_embeddings(_features_dir(settings) / "embeddings_v1.parquet", ds["video_id"])
+    return run_topics(ds, emb, _features_dir(settings), args.k or cfg["n_clusters"],
+                      cfg["top_terms"])
+
+
 def cmd_status(args, settings, con) -> dict:
     q = lambda sql: con.execute(sql).fetchone()[0]
     quota = QuotaTracker(con, settings.daily_quota, settings.quota_reserve)
@@ -130,12 +171,20 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("--start", default="2022-01-01")
 
     sub.add_parser("status", help="show collection progress and today's quota")
+
+    sub.add_parser("features", help="build the point-in-time modelling dataset (v1)")
+    e = sub.add_parser("embed", help="multilingual title embeddings on the GPU (incremental)")
+    e.add_argument("--model", default=None)
+    e.add_argument("--batch-size", type=int, default=None)
+    t = sub.add_parser("topics", help="topic clusters fitted on the training split")
+    t.add_argument("--k", type=int, default=None)
     return p
 
 
 COMMANDS = {
     "init": cmd_init, "discover": cmd_discover, "select": cmd_select, "ingest": cmd_ingest,
     "snapshot": cmd_snapshot, "wiki": cmd_wiki, "status": cmd_status,
+    "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
 }
 
 

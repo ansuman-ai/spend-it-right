@@ -21,7 +21,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | Day | Scope | State |
 |---|---|---|
 | 1 | Repo, data warehouse, YouTube ingestion, snapshots, Wikipedia trends | ✅ |
-| 2 | Point-in-time features, leakage tests, topic clustering | ⏳ |
+| 2 | Point-in-time features, leakage tests, embeddings, topic clustering | ✅ |
 | 3–4 | Influencer Intel models, baselines, calibration | ⏳ |
 | 5 | Trend Scout, Campaign Auditor | ⏳ |
 | 6 | Arbitration, optimizer, counterfactuals | ⏳ |
@@ -55,6 +55,17 @@ make status
 
 YouTube allows 10,000 units a day, reset at midnight Pacific (13:30 IST). `make ingest` is resumable: run it once a day until `status` shows every selected channel ingested (about 3–4 days for ~2,400 channels). Data collected so far is usable for modelling from day 2.
 
+## Day 2: build the dataset
+
+```bash
+make features    # point-in-time features, labels, time split -> data/features/ (+ report)
+make embed       # GPU: multilingual title embeddings (re-run after more ingest; incremental)
+make topics      # topic clusters fitted on the training split
+```
+
+Re-run `make features` whenever ingestion has added data. Details and the leakage policy:
+[`docs/features.md`](docs/features.md).
+
 ### Snapshots every 6 hours
 
 Snapshots record how views grow with video age. They need the laptop on, plugged in and not asleep. Register the scheduled task once, from **PowerShell in Windows**:
@@ -78,6 +89,7 @@ configs/            niches & queries, trend topics
 src/sir/
   youtube/          quota-aware API client, quota tracker, parsers
   ingest/           discovery & selection, video ingest, RSS, snapshots, Wikipedia
+  features/         point-in-time history, text, trend features; labels; splits; embeddings
   cli.py            `python -m sir.cli <command>`
 scripts/            snapshot runner + Windows scheduled task
 tests/              unit and end-to-end tests against a fake API

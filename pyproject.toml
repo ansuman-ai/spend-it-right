@@ -13,14 +13,17 @@ dependencies = [
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
     "tzdata",
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "scikit-learn",
 ]
 
 [project.optional-dependencies]
 # torch / torchvision are installed separately from the CUDA wheel index
 # (see README), so they are not listed here.
 ml = [
-    "numpy", "pandas", "polars", "pyarrow", "duckdb",
-    "scikit-learn", "lightgbm", "xgboost", "catboost", "optuna", "shap",
+    "polars", "duckdb", "lightgbm", "xgboost", "catboost", "optuna", "shap",
     "transformers", "datasets", "accelerate", "sentence-transformers",
     "open_clip_torch", "bertopic", "umap-learn", "hdbscan",
     "statsforecast", "mlflow", "matplotlib", "tqdm",
