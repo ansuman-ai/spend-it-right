@@ -96,7 +96,12 @@ class HFRegressor:
         if self.device == "cpu":
             log.warning("no GPU found: fine-tuning on CPU will be very slow")
         self.bf16 = self.device == "cuda" and torch.cuda.is_bf16_supported()
-        self.tok = AutoTokenizer.from_pretrained(self.model_name)
+        try:
+            self.tok = AutoTokenizer.from_pretrained(self.model_name)
+        except Exception as e:  # noqa: BLE001 - e.g. protobuf too old to convert spm.model
+            log.warning("fast tokenizer failed (%s); using the slow sentencepiece tokenizer",
+                        str(e).splitlines()[0][:160])
+            self.tok = AutoTokenizer.from_pretrained(self.model_name, use_fast=False)
         self.model = AutoModelForSequenceClassification.from_pretrained(
             self.model_name, num_labels=1).to(self.device)
         y = np.asarray(y, dtype=np.float32)

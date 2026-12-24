@@ -35,7 +35,11 @@ def primary_labels(v: pd.DataFrame, baseline: pd.Series, cfg: dict, curve=None) 
         out["label_weight"] = matured.astype(float)
     else:
         lo = cfg["min_adjust_age_days"]
-        adj = (age >= lo) & (age <= cfg["max_age_days"]) & lv.notna()
+        # only scale ages the curve actually covers up to 30 days (per format)
+        start = v["format_group"].map(lambda f: max(lo, curve.valid_from(f))).astype(float)
+        adj = (age >= start) & (age <= cfg["max_age_days"]) & lv.notna()
+        out["y_log_views"] = (lv - curve.offset(age, v["format_group"])).where(adj)
+        adj = adj | matured
         out["y_log_views"] = (lv - curve.offset(age, v["format_group"])).where(adj)
         out["label_source"] = np.select([matured, adj], ["matured", "adjusted"], None)
         ramp = 0.5 + 0.5 * ((age - lo) / (cfg["min_age_days"] - lo)).clip(0, 1)

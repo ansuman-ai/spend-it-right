@@ -47,8 +47,21 @@ class GrowthCurve:
                 out[m] = np.interp(la[m], le, lev) - ref
         return out
 
+    def valid_from(self, fmt: str) -> float:
+        """Youngest age from which every interval up to 30 days has a data source;
+        labels of younger posts cannot be scaled honestly (inf if none)."""
+        src = self.sources.get(fmt)
+        if not src:
+            return float(np.inf) if self.sources else float(self.edges[0])
+        k_ref = int(np.searchsorted(self.edges, REF_AGE))
+        k = k_ref
+        while k > 0 and src[k - 1] != "none":
+            k -= 1
+        return float(self.edges[k]) if k < k_ref else float(np.inf)
+
     def to_json(self) -> dict:
         return {"edges": self.edges.tolist(), "ref_age": REF_AGE,
+                "valid_from_days": {f: self.valid_from(f) for f in self.levels},
                 "levels": {f: np.round(v, 4).tolist() for f, v in self.levels.items()},
                 "sources": self.sources, "support": self.support}
 

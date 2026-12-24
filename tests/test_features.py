@@ -318,3 +318,22 @@ def test_split_survives_recent_heavy_data():
     assert len(tr) and len(va) and len(te)
     assert tr.max() + emb <= va.min() and va.max() + emb <= te.min()
     assert abs(len(te) / len(pub) - 0.15) < 0.01
+
+
+def test_adjusted_labels_only_where_curve_has_data():
+    from sir.features.growth import EDGES, GrowthCurve
+    from sir.features.labels import primary_labels
+
+    n = len(EDGES) - 1
+    src = ["none"] * 5 + ["cross_section"] * (n - 5)   # nothing below EDGES[5] = 5 days
+    curve = GrowthCurve(EDGES, {"long": np.linspace(0, 3, len(EDGES))}, {"long": src})
+    assert curve.valid_from("long") == 5.0
+    t0 = pd.Timestamp("2026-12-01", tz="UTC")
+    ages = [3.5, 6.0, 40.0]
+    v = pd.DataFrame({"published_at": [t0] * 3,
+                      "stats_fetched_at": [t0 + pd.Timedelta(days=a) for a in ages],
+                      "view_count": [1000, 1000, 1000], "format_group": ["long"] * 3})
+    out = primary_labels(v, pd.Series([5.0] * 3), CFG["target"], curve)
+    assert pd.isna(out["label_source"].iloc[0])
+    assert out["label_source"].iloc[1:].tolist() == ["adjusted", "matured"]
+    assert np.isnan(out["y_lift"].iloc[0]) and out["y_lift"].iloc[1:].notna().all()
