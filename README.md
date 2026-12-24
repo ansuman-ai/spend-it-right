@@ -1,1 +1,85 @@
-# spend-it-right
+# Spend It Right
+
+An AI-native co-pilot for planning creator campaigns, built for **EnCode (Udgam '27, E-Cell IIT Guwahati) x Live2.ai**.
+
+A brand manager writes a goal and a budget in plain words ("We are launching a sunscreen for college students and we have ₹10 lakh"). The system works out which creators to back, how much to spend on each and what result to expect, explains why, and re-plans when the manager pushes back.
+
+Three agents work behind one experience:
+
+| Agent | Works out | Model |
+|---|---|---|
+| **Trend Scout** | which topics will grow in the coming weeks | time-series forecasting |
+| **Influencer Intel** | how a creator's next (sponsored) post will do vs their usual posts, as a calibrated range | fine-tuned text encoder + gradient boosting + hierarchical Bayes, conformal intervals |
+| **Campaign Auditor** | whether a creator's numbers can be trusted and suit the brand | anomaly detection + content classification |
+
+A portfolio optimizer turns their outputs into a budget plan. A language model handles understanding and conversation only; every number comes from the models, the data or the manager.
+
+See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`docs/data_card.md`](docs/data_card.md) for data sources and known limits.
+
+## Status
+
+| Day | Scope | State |
+|---|---|---|
+| 1 | Repo, data warehouse, YouTube ingestion, snapshots, Wikipedia trends | ✅ |
+| 2 | Point-in-time features, leakage tests, topic clustering | ⏳ |
+| 3–4 | Influencer Intel models, baselines, calibration | ⏳ |
+| 5 | Trend Scout, Campaign Auditor | ⏳ |
+| 6 | Arbitration, optimizer, counterfactuals | ⏳ |
+| 7–8 | LLM orchestration, API, web app | ⏳ |
+| 9–10 | Evaluation report, deployment, demo | ⏳ |
+
+## Setup (Windows + WSL2 Ubuntu 24.04, NVIDIA GPU)
+
+Everything runs inside WSL. Keep the repo in the Linux home folder (`~/`), not under `/mnt/c`.
+
+```bash
+cd ~/spend-it-right
+uv venv --python 3.11 && source .venv/bin/activate
+# CUDA build of PyTorch first (cu128+ is required for RTX 50-series / Blackwell)
+uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+uv pip install -e ".[dev]"
+cp .env.example .env   # then put your YOUTUBE_API_KEY in .env
+make test
+```
+
+## Day 1: collect data
+
+```bash
+make init        # creates data/warehouse.sqlite and the anonymisation salt
+make discover    # 80 searches = ~8,000 quota units: candidate creators in 16 niches
+make select      # channel details + balanced micro/mid/macro selection (~50 units)
+make ingest      # latest 250 videos per channel, 10 units each; stops before the daily cap
+make wiki        # Wikipedia daily pageviews for trend topics (no quota)
+make status
+```
+
+YouTube allows 10,000 units a day, reset at midnight Pacific (13:30 IST). `make ingest` is resumable: run it once a day until `status` shows every selected channel ingested (about 3–4 days for ~2,400 channels). Data collected so far is usable for modelling from day 2.
+
+### Snapshots every 6 hours
+
+Snapshots record how views grow with video age. They need the laptop on, plugged in and not asleep. Register the scheduled task once, from **PowerShell in Windows**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu-24.04\home\<user>\spend-it-right\scripts\register_snapshot_task.ps1
+```
+
+Logs go to `data/logs/`. 800 units a day are reserved for this job, so bulk ingest never starves it.
+
+## Data and privacy
+
+- Only public data from official APIs and feeds (YouTube Data API v3, YouTube channel RSS feeds, Wikimedia pageviews API).
+- Creators are referred to by salted pseudonyms (`cr_…`) everywhere outside the local warehouse. Raw data, the salt and `.env` are git-ignored.
+- No creator is contacted. Unusual numbers are flagged for checking, never presented as an accusation.
+
+## Repository layout
+
+```
+configs/            niches & queries, trend topics
+src/sir/
+  youtube/          quota-aware API client, quota tracker, parsers
+  ingest/           discovery & selection, video ingest, RSS, snapshots, Wikipedia
+  cli.py            `python -m sir.cli <command>`
+scripts/            snapshot runner + Windows scheduled task
+tests/              unit and end-to-end tests against a fake API
+docs/               system design, data card
+```

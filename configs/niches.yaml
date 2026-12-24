@@ -1,0 +1,150 @@
+# Creator discovery configuration.
+# 16 niches x 5 queries = 80 search calls = 8,000 quota units for one page each.
+# `lang` is sent as relevanceLanguage; all searches use regionCode=IN.
+
+search:
+  region_code: IN
+  published_within_days: 365
+  pages_per_query: 1
+
+selection:
+  min_subscribers: 10000
+  max_subscribers: 30000000
+  min_video_count: 40
+  require_country: IN
+  # Many Indian creators leave country blank; accept those found by an Indic-language query.
+  allow_missing_country_for_langs: [hi, ta, te, bn, mr]
+  per_niche_tier_caps:
+    micro: 60    # 10k - 100k subscribers
+    mid: 60      # 100k - 1M
+    macro: 30    # 1M+
+
+niches:
+  beauty_skincare:
+    label: Beauty & skincare
+    queries:
+      - {q: "skincare routine india", lang: en}
+      - {q: "sunscreen review india", lang: en}
+      - {q: "skin care tips hindi", lang: hi}
+      - {q: "makeup tutorial hindi", lang: hi}
+      - {q: "skincare routine tamil", lang: ta}
+  fashion:
+    label: Fashion
+    queries:
+      - {q: "fashion haul india", lang: en}
+      - {q: "college outfit ideas india", lang: en}
+      - {q: "styling tips hindi", lang: hi}
+      - {q: "kurti haul hindi", lang: hi}
+      - {q: "saree styling telugu", lang: te}
+  fitness:
+    label: Fitness
+    queries:
+      - {q: "home workout india", lang: en}
+      - {q: "gym diet plan india", lang: en}
+      - {q: "fat loss workout hindi", lang: hi}
+      - {q: "yoga for beginners hindi", lang: hi}
+      - {q: "fitness tips marathi", lang: mr}
+  food_cooking:
+    label: Food & cooking
+    queries:
+      - {q: "easy indian recipe", lang: en}
+      - {q: "street food india", lang: en}
+      - {q: "recipe in hindi", lang: hi}
+      - {q: "hostel cooking hindi", lang: hi}
+      - {q: "bengali recipe", lang: bn}
+  tech_gadgets:
+    label: Tech & gadgets
+    queries:
+      - {q: "smartphone review india", lang: en}
+      - {q: "best phone under 20000", lang: en}
+      - {q: "tech unboxing hindi", lang: hi}
+      - {q: "laptop review hindi", lang: hi}
+      - {q: "mobile review tamil", lang: ta}
+  personal_finance:
+    label: Personal finance
+    queries:
+      - {q: "personal finance india", lang: en}
+      - {q: "stock market for beginners india", lang: en}
+      - {q: "mutual fund hindi", lang: hi}
+      - {q: "share market hindi", lang: hi}
+      - {q: "investment tips telugu", lang: te}
+  gaming:
+    label: Gaming
+    queries:
+      - {q: "bgmi gameplay", lang: en}
+      - {q: "gta 5 india gameplay", lang: en}
+      - {q: "gaming live hindi", lang: hi}
+      - {q: "free fire hindi", lang: hi}
+      - {q: "minecraft tamil", lang: ta}
+  education_college:
+    label: Education & college life
+    queries:
+      - {q: "college life vlog india", lang: en}
+      - {q: "study tips for students india", lang: en}
+      - {q: "upsc preparation hindi", lang: hi}
+      - {q: "jee preparation strategy hindi", lang: hi}
+      - {q: "college hostel life telugu", lang: te}
+  travel:
+    label: Travel
+    queries:
+      - {q: "travel vlog india", lang: en}
+      - {q: "budget trip india", lang: en}
+      - {q: "travel vlog hindi", lang: hi}
+      - {q: "ladakh bike trip hindi", lang: hi}
+      - {q: "travel vlog bengali", lang: bn}
+  lifestyle_vlogs:
+    label: Lifestyle & vlogs
+    queries:
+      - {q: "day in my life india", lang: en}
+      - {q: "family vlog india", lang: en}
+      - {q: "daily vlog hindi", lang: hi}
+      - {q: "village life vlog hindi", lang: hi}
+      - {q: "daily vlog marathi", lang: mr}
+  health_wellness:
+    label: Health & wellness
+    queries:
+      - {q: "healthy lifestyle tips india", lang: en}
+      - {q: "doctor explains india", lang: en}
+      - {q: "health tips hindi", lang: hi}
+      - {q: "ayurveda tips hindi", lang: hi}
+      - {q: "health tips tamil", lang: ta}
+  parenting:
+    label: Parenting
+    queries:
+      - {q: "parenting tips india", lang: en}
+      - {q: "baby care india", lang: en}
+      - {q: "parenting tips hindi", lang: hi}
+      - {q: "pregnancy tips hindi", lang: hi}
+      - {q: "baby food recipe telugu", lang: te}
+  auto:
+    label: Auto
+    queries:
+      - {q: "car review india", lang: en}
+      - {q: "bike review india", lang: en}
+      - {q: "car review hindi", lang: hi}
+      - {q: "electric scooter review hindi", lang: hi}
+      - {q: "bike review tamil", lang: ta}
+  home_decor_diy:
+    label: Home decor & DIY
+    queries:
+      - {q: "home decor ideas india", lang: en}
+      - {q: "diy room decor india", lang: en}
+      - {q: "home organization hindi", lang: hi}
+      - {q: "diy craft hindi", lang: hi}
+      - {q: "home tour marathi", lang: mr}
+  comedy_entertainment:
+    label: Comedy & entertainment
+    queries:
+      - {q: "comedy sketch india", lang: en}
+      - {q: "stand up comedy india", lang: en}
+      - {q: "comedy video hindi", lang: hi}
+      - {q: "funny video hindi", lang: hi}
+      - {q: "comedy video bengali", lang: bn}
+  sports:
+    label: Sports
+    queries:
+      - {q: "cricket analysis india", lang: en}
+      - {q: "football india", lang: en}
+      - {q: "cricket news hindi", lang: hi}
+      - {q: "kabaddi hindi", lang: hi}
+      - {q: "cricket analysis tamil", lang: ta}

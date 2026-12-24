@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "id": "vid_aaa",
+      "snippet": {
+        "publishedAt": "2026-10-01T12:30:00Z",
+        "channelId": "UC_test_1",
+        "title": "Sunscreen review for oily skin | #ad",
+        "description": "Use code SUN10 for 10% off. Paid partnership.",
+        "tags": ["sunscreen", "skincare"],
+        "categoryId": "26",
+        "defaultAudioLanguage": "hi",
+        "liveBroadcastContent": "none",
+        "thumbnails": {"high": {"url": "https://i.ytimg.com/vi/vid_aaa/hqdefault.jpg"},
+                       "maxres": {"url": "https://i.ytimg.com/vi/vid_aaa/maxresdefault.jpg"}}
+      },
+      "contentDetails": {"duration": "PT12M5S", "definition": "hd", "caption": "false",
+                         "licensedContent": true},
+      "status": {"madeForKids": false},
+      "statistics": {"viewCount": "152340", "likeCount": "8120", "commentCount": "430"},
+      "topicDetails": {"topicCategories": ["https://en.wikipedia.org/wiki/Physical_attractiveness"]},
+      "paidProductPlacementDetails": {"hasPaidProductPlacement": true}
+    },
+    {
+      "id": "vid_bbb",
+      "snippet": {
+        "publishedAt": "2026-10-03T08:00:00Z",
+        "channelId": "UC_test_1",
+        "title": "60 second routine",
+        "thumbnails": {"default": {"url": "https://i.ytimg.com/vi/vid_bbb/default.jpg"}}
+      },
+      "contentDetails": {"duration": "PT58S"},
+      "statistics": {"viewCount": "9000"},
+      "liveStreamingDetails": {"actualStartTime": "2026-10-03T08:00:00Z"}
+    }
+  ]
+}

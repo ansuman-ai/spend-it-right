@@ -1,0 +1,19 @@
+# Wikipedia articles whose daily pageviews act as a public interest signal per niche.
+# Plain strings mean en.wikipedia. Titles that do not exist are logged and skipped.
+topics:
+  beauty_skincare: [Sunscreen, Retinol, Niacinamide, Hyaluronic acid, Skin care, Cosmetics, Lipstick]
+  fashion: [Sari, Kurta, Streetwear, Sneakers, Fast fashion]
+  fitness: [Intermittent fasting, Creatine, Whey protein, Calisthenics, Yoga]
+  food_cooking: [Biryani, Millet, Air fryer, Momo (food), Veganism]
+  tech_gadgets: [iPhone, Samsung Galaxy, Smartwatch, ChatGPT, Foldable smartphone]
+  personal_finance: [Mutual fund, Stock market, Cryptocurrency, Unified Payments Interface, Initial public offering]
+  gaming: [Battlegrounds Mobile India, Grand Theft Auto V, Minecraft, Free Fire (video game), Valorant]
+  education_college: [Joint Entrance Examination, Civil Services Examination (India), Common Admission Test, Internship]
+  travel: [Ladakh, Goa, Manali, Kedarnath Temple, Backpacking (travel)]
+  lifestyle_vlogs: [Minimalism, Vlog, Diwali, Holi]
+  health_wellness: [Ayurveda, Polycystic ovary syndrome, Diabetes, Mental health, Meditation]
+  parenting: [Parenting, Breastfeeding, Infant formula]
+  auto: [Electric vehicle, Royal Enfield, Tata Nexon, Electric motorcycles and scooters]
+  home_decor_diy: [Interior design, Houseplant, Do it yourself]
+  comedy_entertainment: [Stand-up comedy, Internet meme, Web series]
+  sports: [Indian Premier League, Pro Kabaddi League, Indian Super League, Cricket]
