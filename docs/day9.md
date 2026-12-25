@@ -35,7 +35,25 @@ calls an API:
 
 Sections whose inputs are missing name the make target that produces them.
 
-## 3. Live prototype
+## 3. Content classification (Campaign Auditor)
+
+Title keywords alone left 101 of 125 creators as "other". `make content` trains a classifier:
+
+| Part | What |
+|---|---|
+| Input | the multilingual e5 embeddings of title and tags (GPU, `make embed`), plus format and YouTube category |
+| Weak labels | high-precision rules on title, then tags (17 types: tutorial, review, recipe, unboxing/haul, comparison, vlog, gameplay, podcast/interview, explainer, comedy, music/dance, reaction, listicle, news, challenge, motivation, shopping deals); YouTube category for Gaming, Music, Comedy, News |
+| Gold labels (optional, paid) | `make content-estimate` (free) then `make content-gold`: an LLM labels a fixed sample of 600 videos, capped at $1. Adds the "other" class and the honest test |
+| Model | logistic regression, class-balanced; answers below the confidence that reaches 80% precision on validation stay "other" |
+| Test | 25% of creators held out (never trained on); rules vs model vs rules-then-model on gold labels; coverage |
+| Used label | the rule when one fires (transparent), else the model when confident, else "other" |
+
+The Auditor then uses these labels for each creator's content mix and main type.
+
+The planner backtest now starts a campaign every 7 days (was 14), at 5%, 10% and 25% of pool
+cost. Neighbouring campaigns share some posts, and the report says so.
+
+## 4. Live prototype
 
 The deployed app cannot ship the raw data (privacy, and size). `make export-demo` writes
 `deploy/bundle/`: the planner's candidates with **cr_ pseudonyms only**. The real channel ID

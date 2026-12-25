@@ -109,9 +109,19 @@ report:           ## reports/eval_report.md: every metric, baseline, backtest an
 export-demo:      ## pseudonymised planner bundle for the live demo -> deploy/bundle/
 	$(PY) -m sir.cli export-demo
 
-day9: plan-calibrate plan-backtest report export-demo
+content-estimate: ## free: what LLM gold labels for the content classifier would cost
+	$(PY) -m sir.cli content-gold --dry-run
 
-.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report export-demo day9
+content-gold:     ## paid (capped at gold_max_usd): LLM labels a fixed sample of videos
+	$(PY) -m sir.cli content-gold
+
+content:          ## train the content classifier (embeddings from `make embed`), then re-audit
+	$(PY) -m sir.cli content
+	$(PY) -m sir.cli audit
+
+day9: content plan-calibrate plan-backtest report export-demo
+
+.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report export-demo content-estimate content-gold content day9
 day6: train-creator plan plan-backtest
 
 api:              ## co-pilot + planner API on http://localhost:8000 (docs at /docs)

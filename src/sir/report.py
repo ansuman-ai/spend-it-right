@@ -100,6 +100,7 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
     calib = _j(models_dir / "plans" / "calibration.json")
     plan = (_j(models_dir / "plans" / "last_plan.json") or {}).get("plan")
     spec = _j(features_dir / "spec_v1.json")
+    content = _j(models_dir / "content_v1" / "metrics.json")
     audit_p = models_dir / "audit_v1" / "creator_audit.parquet"
     audit = pd.read_parquet(audit_p) if audit_p.exists() else None
 
@@ -249,6 +250,32 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
         if sig:
             md += ["Signals raised (creators): " + ", ".join(
                 f"{c.replace('_', ' ')} {int(audit[c].sum())}" for c in sig) + ".", ""]
+        if content:
+            md += ["### Content classification", "",
+                   ("A classifier on the multilingual e5 embeddings of title and tags "
+                    "(logistic regression, trained on rule labels"
+                    + (" and LLM gold labels" if content.get("test_gold") else "")
+                    + f"; {content['creators']['test']} creators held out, never trained on). "
+                    f"Answers below confidence {content['threshold']} stay “other”."), ""]
+            cov = content.get("test_coverage", {})
+            md += [("Held-out creators' videos with a content type: rules alone "
+                    f"{_pct(cov.get('rules'))}, rules then model "
+                    f"{_pct(cov.get('rules then model'))}."), ""]
+            if content.get("test_gold"):
+                md += [("Against gold labels on held-out creators (labels made by an LLM from "
+                        "title, tags and description; spot-check advised):"), "",
+                       "| Method | Accuracy | Macro F1 | Labelled (not other) |",
+                       "|---|---|---|---|"]
+                for k, v in content["test_gold"].items():
+                    md.append(f"| {k} | {_pct(v['accuracy'])} | {v['macro_f1']:.3f} | "
+                              f"{_pct(v['labelled_not_other'])} |")
+                md.append("")
+            if content.get("test_weak_labels"):
+                w = content["test_weak_labels"]
+                md += [(f"On rule-labelled videos of held-out creators the model agrees with "
+                        f"the rule {_pct(w['accuracy'])} of the time (macro F1 "
+                        f"{w['macro_f1']:.3f}): it learnt what the rules mean, not one "
+                        "channel's words."), ""]
         md += [
                ("Notes are reasons for a person to look closer before booking, never evidence "
                "of wrongdoing. There is no ground truth for unusual activity in public data, "

@@ -180,8 +180,12 @@ Everything except chat works without a Claude API key. The app supports light an
 ## Day 9: honest ranges, the report, the live prototype
 
 ```bash
-make day9          # plan-calibrate + plan-backtest + report + export-demo
+make content-estimate && make content-gold   # optional, paid (capped $1): gold labels
+make day9          # content + plan-calibrate + plan-backtest + report + export-demo
 ```
+
+- `make content` trains the Auditor's content classifier on the GPU-made title embeddings
+  and tests it on creators it never saw.
 
 - `make plan-calibrate` measures one post's spread around its creator (s_post) on **training**
   posts only, then checks on test posts how often single posts and whole plan totals land in

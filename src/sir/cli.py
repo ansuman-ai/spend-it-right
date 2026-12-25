@@ -182,12 +182,52 @@ def cmd_trend(args, settings, con) -> dict:
 
 
 def cmd_audit(args, settings, con) -> dict:
+    import pandas as pd
+
     from sir.audit.auditor import AUDIT_VERSION, load_audit_tables, run_audit
+    from sir.audit.content import CONTENT_VERSION
 
     cfg = load_yaml("scout.yaml")["audit"]
-    r = run_audit(load_audit_tables(con), cfg, _models_dir(settings) / AUDIT_VERSION)
-    return {k: r[k] for k in ("creators", "review", "signal_counts", "signal_coverage",
-                              "wording")}
+    cp = _models_dir(settings) / CONTENT_VERSION / "video_content.parquet"
+    content = pd.read_parquet(cp) if cp.exists() else None
+    r = run_audit(load_audit_tables(con), cfg, _models_dir(settings) / AUDIT_VERSION, content)
+    return {k: r[k] for k in ("creators", "review", "content_source", "main_content_types",
+                              "signal_counts", "signal_coverage", "wording")}
+
+
+def _content_inputs(settings, con):
+    from sir.audit.auditor import load_audit_tables
+    from sir.features.embed import load_embeddings
+
+    t = load_audit_tables(con)
+    v = t["videos"].merge(t["channels"][["channel_id", "niche"]], on="channel_id", how="left")
+    ep = _features_dir(settings) / "embeddings_v1.parquet"
+    if not ep.exists():
+        raise ValueError(f"{ep} not found: run `make embed` first (GPU)")
+    return v, load_embeddings(ep, v["video_id"])
+
+
+def cmd_content_gold(args, settings, con) -> dict:
+    from sir.audit.content import CONTENT_VERSION, run_gold
+
+    v, _ = _content_inputs(settings, con)
+    return run_gold(v, load_yaml("scout.yaml")["content"],
+                    _models_dir(settings) / CONTENT_VERSION / "gold_llm.parquet",
+                    n=args.n, max_usd=args.max_usd, dry_run=args.dry_run)
+
+
+def cmd_content(args, settings, con) -> dict:
+    import pandas as pd
+
+    from sir.audit.content import CONTENT_VERSION, run_content
+
+    v, emb = _content_inputs(settings, con)
+    out = _models_dir(settings) / CONTENT_VERSION
+    gp = out / "gold_llm.parquet"
+    gold = pd.read_parquet(gp) if gp.exists() else None
+    m = run_content(v, emb, load_yaml("scout.yaml")["content"], out, gold)
+    return {k: m[k] for k in ("threshold", "creators", "test_weak_labels", "test_gold",
+                              "test_coverage", "source_mix", "label_mix") if k in m}
 
 
 def cmd_realloc_backtest(args, settings, con) -> dict:
@@ -255,7 +295,7 @@ def cmd_plan_backtest(args, settings, con) -> dict:
         cfg["optimizer"]["rho"] = max(meta["residual_icc"], 0.05)
     b = cfg["backtest"]
     r = run_plan_backtest(pred, _subscribers(con), cfg, tuple(b["budget_fractions"]),
-                          b["min_candidates"])
+                          b["min_candidates"], window_days=b.get("window_days", 14))
     out = _models_dir(settings) / "plans"
     out.mkdir(parents=True, exist_ok=True)
     (out / "backtest.json").write_text(json.dumps(r, indent=2))
@@ -481,6 +521,11 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--full", action="store_true", help="print the whole allocation")
     sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
     sub.add_parser("report", help="reports/eval_report.md from every saved result")
+    cg = sub.add_parser("content-gold", help="LLM labels a fixed sample (paid, capped)")
+    cg.add_argument("--n", type=int, default=None)
+    cg.add_argument("--max-usd", type=float, default=None)
+    cg.add_argument("--dry-run", action="store_true")
+    sub.add_parser("content", help="train the content classifier and label every video")
     ex = sub.add_parser("export-demo", help="pseudonymised planner bundle for the live demo")
     ex.add_argument("--out", default="deploy/bundle")
     sub.add_parser("plan-calibrate", help="s_post from training posts; plan-range coverage")
@@ -497,7 +542,8 @@ COMMANDS = {
     "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
     "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
     "plan-calibrate": cmd_plan_calibrate, "report": cmd_report,
-    "export-demo": cmd_export_demo, "chat": cmd_chat,
+    "export-demo": cmd_export_demo,
+    "content-gold": cmd_content_gold, "content": cmd_content, "chat": cmd_chat,
 }
 
 

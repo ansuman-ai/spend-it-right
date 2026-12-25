@@ -26,8 +26,9 @@ optimizer:
   polish_top: 8                 # then try forcing in the 8 best creators left out
 
 backtest:
-  budget_fractions: [0.1, 0.25] # budget = share of the cost of buying every candidate
+  budget_fractions: [0.05, 0.1, 0.25] # budget = share of the cost of buying every candidate
   min_candidates: 10
+  window_days: 7                 # a campaign starts every 7 days in the test period
 
 copilot:
   model: claude-opus-5-6

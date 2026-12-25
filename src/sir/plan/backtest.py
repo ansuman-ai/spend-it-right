@@ -35,10 +35,10 @@ def _greedy(order: np.ndarray, cost: np.ndarray, budget: float) -> np.ndarray:
 
 def run_plan_backtest(pred: pd.DataFrame, subscribers: pd.DataFrame, cfg: dict,
                       budget_fractions=(0.1, 0.25), min_candidates: int = 10,
-                      random_orders: int = 50, seed: int = 0) -> dict:
+                      random_orders: int = 50, seed: int = 0, window_days: int = 14) -> dict:
     rng = np.random.default_rng(seed)
     p = pred.merge(subscribers[["channel_id", "subscriber_count"]], on="channel_id", how="left")
-    p["start"] = pd.to_datetime(p["anchor_time"]).dt.floor("14D")
+    p["start"] = pd.to_datetime(p["anchor_time"]).dt.floor(f"{window_days}D")
     p = p.sort_values("anchor_time").groupby(["start", "channel_id"]).head(1)
     ocfg = {**cfg, "optimizer": {**cfg["optimizer"], "max_posts_per_creator": 1,
                                  "max_budget_share": 1.0, "risk": 0.0}}
@@ -80,9 +80,12 @@ def run_plan_backtest(pred: pd.DataFrame, subscribers: pd.DataFrame, cfg: dict,
     if not rows:
         return {"campaigns": 0, "note": f"no start window with {min_candidates}+ candidates"}
     r = pd.DataFrame(rows)
-    out = {"campaigns": len(r), "starts": int(r["start"].nunique()),
+    out = {"campaigns": len(r), "starts": int(r["start"].nunique()), "window_days": window_days,
            "note": ("same rate-card prices for every strategy; subscriber counts are as of "
-                    "collection (slightly favours most_followed)")}
+                    "collection (slightly favours most_followed)"
+                    + ("; start windows are shorter than the 30-day outcome, so neighbouring "
+                       "campaigns share some posts and are not independent"
+                       if window_days < 30 else ""))}
     for frac, x in r.groupby("budget_fraction"):
         strat = ["planner", "most_followed", "most_viewed", "random", "oracle"]
         tot = {s: x[f"{s}_views"].sum() for s in strat}

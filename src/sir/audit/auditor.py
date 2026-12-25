@@ -208,10 +208,15 @@ def isolation_score(c: pd.DataFrame, seed: int = 42) -> pd.Series:
     return pd.Series(raw, index=c.index).rank(pct=True)
 
 
-def content_profile(videos: pd.DataFrame) -> pd.DataFrame:
-    """Per creator: format mix, content types, disclosed sponsorships, kids content."""
+def content_profile(videos: pd.DataFrame, content: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Per creator: format mix, content types, disclosed sponsorships, kids content.
+    `content` (from the content classifier) replaces the title-keyword content type."""
     v = videos.copy()
     text = video_text_features(v)
+    if content is not None:
+        m = v[["video_id"]].merge(content[["video_id", "content_type"]], on="video_id",
+                                  how="left")
+        text["content_type"] = m["content_type"].fillna(text["content_type"]).to_numpy()
     v = pd.concat([v[["channel_id"]], text[["is_short", "content_type", "sponsored",
                                              "sponsored_api", "affiliate", "made_for_kids"]]],
                   axis=1)
@@ -226,11 +231,16 @@ def content_profile(videos: pd.DataFrame) -> pd.DataFrame:
     mix = pd.crosstab(v["channel_id"], v["content_type"], normalize="index")
     prof["top_content_types"] = mix.apply(
         lambda r: {k: round(float(x), 2) for k, x in r.nlargest(3).items() if x > 0}, axis=1)
-    prof["main_content_type"] = mix.idxmax(axis=1)
+    known = mix.drop(columns=["other"], errors="ignore")
+    # main type ignores "other" unless the creator has nothing else
+    prof["main_content_type"] = known.idxmax(axis=1).where(known.max(axis=1) > 0, "other") \
+        if len(known.columns) else "other"
+    prof["main_content_share"] = known.max(axis=1).round(2) if len(known.columns) else 0.0
     return prof.reset_index()
 
 
-def run_audit(t: dict[str, pd.DataFrame], cfg: dict, out_dir: Path) -> dict:
+def run_audit(t: dict[str, pd.DataFrame], cfg: dict, out_dir: Path,
+              content: pd.DataFrame | None = None) -> dict:
     c = creator_signals(t, cfg)
     c["unusualness_pct"] = isolation_score(c)
     c["n_signals"] = c[SIGNALS].sum(axis=1).astype(int)
@@ -238,13 +248,13 @@ def run_audit(t: dict[str, pd.DataFrame], cfg: dict, out_dir: Path) -> dict:
     c["review"] = np.select(
         [c["n_signals"] >= 2, (c["n_signals"] == 1) | (c["unusualness_pct"] >= 0.97)],
         ["closer look advised", "minor note"], "no notes")
-    prof = content_profile(t["videos"])
+    prof = content_profile(t["videos"], content)
     c = c.merge(prof, on="channel_id", how="left")
     keep = ["anon_id", "niche", "size_band", "videos", "review", "n_signals", "notes",
             "unusualness_pct", "z_like_rate", "z_comment_like", "z_views_per_sub",
             "z_hit_dependence", "late_jump_share", "late_intervals", "sub_jump_z",
             *SIGNALS, "shorts_share", "sponsored_share", "disclosed_via_youtube_share",
-            "affiliate_share", "kids_share", "main_content_type", "top_content_types"]
+            "affiliate_share", "kids_share", "main_content_type", "main_content_share", "top_content_types"]
     out = c[keep].sort_values(["n_signals", "unusualness_pct"], ascending=False)
     out_dir.mkdir(parents=True, exist_ok=True)
     out.assign(notes=out["notes"].map(json.dumps),
@@ -254,6 +264,8 @@ def run_audit(t: dict[str, pd.DataFrame], cfg: dict, out_dir: Path) -> dict:
         "model_version": AUDIT_VERSION, "run_at": datetime.now(UTC).isoformat(),
         "creators": len(out),
         "review": out["review"].value_counts().to_dict(),
+        "content_source": "content classifier" if content is not None else "title keywords",
+        "main_content_types": out["main_content_type"].value_counts().to_dict(),
         "signal_counts": {s: int(out[s].sum()) for s in SIGNALS},
         "signal_coverage": {
             "late_view_jumps": int((out["late_intervals"].fillna(0)
