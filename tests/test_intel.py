@@ -313,9 +313,19 @@ def test_creator_training_end_to_end(data_dir):
     assert 0 <= r["residual_icc_niche_week"] <= 0.9
 
     # Day 6: the planner runs end to end on the saved creator model
+    # a text prediction file like the laptop's: the model trains on it, the planner
+    # must load it too
+    import shutil
+
     from sir.config import load_yaml
     from sir.plan.service import Planner
-
+    tdir = data_dir / "models" / "text_v1"
+    tdir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"video_id": df["video_id"], "text_pred": np.linspace(-1, 1, len(df))}) \
+        .to_parquet(tdir / "text_pred.parquet", index=False)
+    df2, spec2 = load_frame(data_dir / "features")
+    assert "text_pred" in df2
+    run_creator_training(df2, spec2, cfg, out)
     pl = Planner(data_dir, load_yaml("plan.yaml"))
     plan = pl.plan(200_000)
     assert 0 < plan["spent"] <= 200_000 and plan["creators"] >= 1
@@ -332,6 +342,7 @@ def test_creator_training_end_to_end(data_dir):
                      "--sensitivity"]) == 0
     assert (data_dir / "models" / "plans" / "last_plan.json").exists()
     assert cli.main(["plan-backtest"]) == 0
+    shutil.rmtree(tdir)
 
 
 # ---------------------------------------------------------------- text model (OOF)

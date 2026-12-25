@@ -24,7 +24,13 @@ class Planner:
                  quotes: pd.DataFrame | None = None):
         fdir, mdir = data_dir / "features", data_dir / "models"
         self.cfg = json.loads(json.dumps(cfg))
-        df = pd.read_parquet(fdir / "dataset_v1.parquet")
+        # same loader as training: adds topics and the out-of-fold text prediction,
+        # which the creator model uses as features
+        from sir.config import load_yaml
+        from sir.intel.data import load_frame
+
+        use_topics = load_yaml("intel.yaml")["features"]["use_topics"]
+        df, _ = load_frame(fdir, use_topics)
         self.now = df["published_at"].max()  # "today" = newest collected post
         model = CreatorModel(mdir / CREATOR_VERSION)
         audit_p = mdir / "audit_v1" / "creator_audit.parquet"
