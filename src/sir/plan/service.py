@@ -41,9 +41,14 @@ class Planner:
         icc = model.meta.get("residual_icc")
         if icc:
             self.cfg["optimizer"]["rho"] = float(max(icc, 0.05))
+        calib = _read_json(mdir / "plans" / "calibration.json")
+        if calib.get("recommended_s_post"):   # from `make plan-calibrate` (training posts)
+            self.cfg["optimizer"]["s_post"] = float(calib["recommended_s_post"])
         self.evidence = {
             "trend_creator_spearman": (trend.get("creator_lift_check") or {}).get("spearman"),
             "niche_correlation_rho": self.cfg["optimizer"]["rho"],
+            "s_post": self.cfg["optimizer"]["s_post"],
+            "s_post_source": "training posts" if calib.get("recommended_s_post") else "config",
             "audit_available": audit is not None, "trend_available": outlook is not None,
         }
         self.candidates = build_candidates(df, model, self.cfg, audit, outlook, subscribers,

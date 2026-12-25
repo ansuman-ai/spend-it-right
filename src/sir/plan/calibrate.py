@@ -1,0 +1,170 @@
+"""Check the plan's ranges against what really happened (Day 9).
+
+The optimizer simulates each post as
+
+    log views = m_j + tau_j * (sqrt(rho) * niche shock + sqrt(1 - rho) * creator shock)
+                + s_post * post noise
+
+where m_j and tau_j come from the creator forecast (calibrated on its own), rho from the
+residual correlation inside a niche, and s_post is how far one post strays from the
+creator's typical level in that window. This module:
+
+1. estimates s_post on the TRAINING split only, from pairs of posts by the same creator in
+   the same 30-day window (the difference of two posts has variance 2 * s_post^2; a robust
+   scale keeps viral outliers from dominating);
+2. checks on the TEST split how often single posts land in their 80% range;
+3. checks the number a brand sees, the plan total: many random portfolios of real test
+   creators, their real posts summed, against the simulated 80% range of that sum. Run with
+   the estimated rho and s_post, and with each switched off, to show both are needed.
+
+Nothing here is tuned on the test split: s_post comes from training data, rho from the
+creator model's validation residuals.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from sir.plan.candidates import Z90
+
+DAY = pd.Timedelta(days=1)
+MAD = 1.4826
+
+
+def _measured(df: pd.DataFrame) -> pd.DataFrame:
+    d = df[df["y_log_views"].notna()]
+    if "label_source" in d:
+        d = d[d["label_source"] == "matured"]
+    return d
+
+
+def estimate_s_post(df: pd.DataFrame, horizon_days: int = 30, max_pairs: int = 200,
+                    seed: int = 0) -> dict:
+    """Robust SD of one post around its creator's level, from same-window post pairs."""
+    rng = np.random.default_rng(seed)
+    d = _measured(df[df["split"] == "train"]).sort_values("published_at")
+    first = d.groupby("channel_id")["published_at"].transform("min")
+    d = d.assign(win=((d["published_at"] - first) / (horizon_days * DAY)).astype(int))
+    diffs, fmt = [], []
+    for _, g in d.groupby(["channel_id", "win"]):
+        y = g["y_log_views"].to_numpy()
+        if len(y) < 2:
+            continue
+        i, j = np.triu_indices(len(y), 1)
+        if len(i) > max_pairs:
+            k = rng.choice(len(i), max_pairs, replace=False)
+            i, j = i[k], j[k]
+        diffs.append(y[i] - y[j])
+        fmt.append(np.repeat(str(g["format_group"].iloc[0]) if "format_group" in g else "all",
+                             len(i)))
+    if not diffs:
+        return {"s_post": None, "pairs": 0}
+    dd, ff = np.concatenate(diffs), np.concatenate(fmt)
+    scale = lambda x: float(MAD * np.median(np.abs(x)) / np.sqrt(2))
+    return {"s_post": round(scale(dd), 3), "pairs": len(dd),
+            "by_format": {f: round(scale(dd[ff == f]), 3) for f in np.unique(ff)
+                          if (ff == f).sum() >= 50},
+            "sd_plain": round(float(np.std(dd) / np.sqrt(2)), 3)}
+
+
+def posts_with_forecast(df: pd.DataFrame, pred: pd.DataFrame, horizon_days: int = 30) -> pd.DataFrame:
+    """Each measured test post joined to the latest creator forecast made before it."""
+    d = _measured(df[df["split"] == "test"])[["channel_id", "published_at", "y_log_views"]]
+    p = pred.assign(anchor_time=pd.to_datetime(pred["anchor_time"]))
+    p = p.assign(m=p["baseline"] + p["lift_p50"],
+                 tau=np.maximum((p["lift_p90"] - p["lift_p10"]) / (2 * Z90), 1e-3))
+    d = d.assign(published_at=pd.to_datetime(d["published_at"])).sort_values("published_at")
+    p = p.sort_values("anchor_time")
+    j = pd.merge_asof(d, p[["channel_id", "anchor_time", "niche", "m", "tau"]],
+                      left_on="published_at", right_on="anchor_time", by="channel_id",
+                      direction="backward", tolerance=horizon_days * DAY)
+    return j.dropna(subset=["m"]).reset_index(drop=True)
+
+
+def single_post_coverage(posts: pd.DataFrame, s_values) -> dict:
+    out = {}
+    for s in s_values:
+        half = Z90 * np.sqrt(posts["tau"] ** 2 + s**2)
+        inside = (posts["y_log_views"] - posts["m"]).abs() <= half
+        out[f"{s:.2f}"] = round(float(inside.mean()), 3)
+    return out
+
+
+def s_for_coverage(posts: pd.DataFrame, target: float = 0.8) -> float:
+    grid = np.round(np.arange(0, 3.01, 0.05), 2)
+    cov = single_post_coverage(posts, grid)
+    ok = [s for s in grid if cov[f"{s:.2f}"] >= target]
+    return float(ok[0]) if ok else float(grid[-1])
+
+
+def _simulate_totals(m, tau, niche_idx, n_niches, rho, s_post, n_posts, scen, rng):
+    """Totals (views, not log) for each scenario: rows scenarios, one portfolio."""
+    zn = rng.standard_normal((scen, n_niches))
+    zc = rng.standard_normal((scen, len(m)))
+    c = m + tau * (np.sqrt(rho) * zn[:, niche_idx] + np.sqrt(1 - rho) * zc)
+    tot = np.zeros(scen)
+    for j, k in enumerate(n_posts):
+        e = rng.standard_normal((scen, k)) * s_post
+        tot += np.expm1(c[:, [j]] + e).sum(axis=1)
+    return tot
+
+
+def portfolio_coverage(posts: pd.DataFrame, settings: dict, size: int = 20,
+                       portfolios: int = 100, max_posts: int = 3, scenarios: int = 1000,
+                       min_creators: int = 10, seed: int = 0) -> dict:
+    """Random portfolios of real test creators within each 14-day start window."""
+    rng = np.random.default_rng(seed)
+    p = posts.assign(start=posts["anchor_time"].dt.floor("14D"))
+    res = {k: [] for k in settings}
+    width = {k: [] for k in settings}
+    windows = 0
+    for _, g in p.groupby("start"):
+        g = g.sort_values("published_at").groupby(["channel_id", "anchor_time"]).head(max_posts)
+        cr = g.groupby("channel_id").agg(m=("m", "first"), tau=("tau", "first"),
+                                         niche=("niche", "first"), n=("y_log_views", "size"),
+                                         actual=("y_log_views", lambda y: np.expm1(y).sum()))
+        if len(cr) < min_creators:
+            continue
+        windows += 1
+        niches = {n: i for i, n in enumerate(cr["niche"].unique())}
+        nidx = cr["niche"].map(niches).to_numpy()
+        k = min(size, len(cr))
+        for _ in range(portfolios):
+            pick = rng.choice(len(cr), k, replace=False)
+            x = cr.iloc[pick]
+            actual = x["actual"].sum()
+            for name, (rho, s) in settings.items():
+                tot = _simulate_totals(x["m"].to_numpy(), x["tau"].to_numpy(), nidx[pick],
+                                       len(niches), rho, s, x["n"].to_numpy(), scenarios, rng)
+                lo, mid, hi = np.quantile(tot, [0.1, 0.5, 0.9])
+                res[name].append(lo <= actual <= hi)
+                width[name].append((hi - lo) / mid)
+    if not windows:
+        return {"windows": 0, "note": f"no 14-day window with {min_creators}+ test creators"}
+    return {"windows": windows, "portfolios": windows * portfolios, "creators_each": size,
+            "coverage_80": {k: round(float(np.mean(v)), 3) for k, v in res.items()},
+            "range_width_vs_p50": {k: round(float(np.median(v)), 2) for k, v in width.items()}}
+
+
+def run_plan_calibration(df: pd.DataFrame, pred: pd.DataFrame, rho: float,
+                         s_post_config: float, horizon_days: int = 30, seed: int = 0) -> dict:
+    est = estimate_s_post(df, horizon_days, seed=seed)
+    posts = posts_with_forecast(df, pred, horizon_days)
+    s_est = est["s_post"] if est["s_post"] is not None else s_post_config
+    out = {"s_post_train_estimate": est, "s_post_config": s_post_config,
+           "rho": round(rho, 3), "test_posts": len(posts)}
+    if len(posts):
+        out["single_post_coverage_80"] = single_post_coverage(
+            posts, sorted({0.0, s_post_config, s_est}))
+        out["s_post_for_80pct_on_test"] = s_for_coverage(posts)
+        out["portfolio"] = portfolio_coverage(posts, {
+            "planner (rho, s_post from train)": (rho, s_est),
+            "posts independent (rho = 0)": (0.0, s_est),
+            "no post noise (s_post = 0)": (rho, 0.0),
+        }, seed=seed)
+    out["recommended_s_post"] = s_est
+    out["note"] = ("s_post is estimated on training posts only; the test split is used only "
+                   "to check coverage. s_post_for_80pct_on_test is shown for transparency "
+                   "and is not used.")
+    return out

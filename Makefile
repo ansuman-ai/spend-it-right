@@ -100,7 +100,15 @@ plan-backtest:    ## planner vs most-followed / most-viewed / random on the test
 plan-summary:     ## short summary of the last plan + backtest (paste into chat)
 	$(PY) scripts/plan_summary.py
 
-.PHONY: plan plan-backtest plan-summary day6
+plan-calibrate:   ## s_post from training posts + do plan ranges cover real test totals?
+	$(PY) -m sir.cli plan-calibrate
+
+report:           ## reports/eval_report.md: every metric, baseline, backtest and leakage note
+	$(PY) -m sir.cli report
+
+day9: plan-calibrate plan-backtest report
+
+.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report day9
 day6: train-creator plan plan-backtest
 
 api:              ## co-pilot + planner API on http://localhost:8000 (docs at /docs)

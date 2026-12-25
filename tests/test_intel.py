@@ -348,6 +348,16 @@ def test_creator_training_end_to_end(data_dir):
                      "--sensitivity"]) == 0
     assert (data_dir / "models" / "plans" / "last_plan.json").exists()
     assert cli.main(["plan-backtest"]) == 0
+    assert cli.main(["plan-calibrate"]) == 0
+    calib = json.loads((data_dir / "models" / "plans" / "calibration.json").read_text())
+    assert calib["recommended_s_post"] > 0
+    assert Planner(data_dir, load_yaml("plan.yaml")).evidence["s_post_source"] == "training posts"
+    assert cli.main(["report"]) == 0
+    rep = (data_dir.parent / "reports" / "eval_report.md").read_text()
+    for section in ("## Headline", "creator-level forecast", "Example plan", "Planner backtest",
+                    "Are the ranges honest?", "Leakage disclosure"):
+        assert section in rep
+    assert "None creators" not in rep
     shutil.rmtree(tdir)
 
 

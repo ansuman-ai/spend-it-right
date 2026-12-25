@@ -262,6 +262,33 @@ def cmd_plan_backtest(args, settings, con) -> dict:
     return r
 
 
+def cmd_plan_calibrate(args, settings, con) -> dict:
+    from sir.intel.creator import CREATOR_VERSION
+    from sir.intel.data import load_frame
+    from sir.plan.calibrate import run_plan_calibration
+
+    cfg = load_yaml("plan.yaml")
+    mdir = _models_dir(settings) / CREATOR_VERSION
+    pred = pd.read_parquet(mdir / "test_predictions.parquet")
+    meta = json.loads((mdir / "conformal.json").read_text())
+    rho = max(meta.get("residual_icc") or cfg["optimizer"]["rho"], 0.05)
+    df, _ = load_frame(_features_dir(settings), use_topics=False)
+    r = run_plan_calibration(df, pred, rho, cfg["optimizer"]["s_post"],
+                             meta.get("horizon_days", 30))
+    out = _models_dir(settings) / "plans"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "calibration.json").write_text(json.dumps(r, indent=2))
+    return r
+
+
+def cmd_report(args, settings, con) -> dict:
+    from sir.report import write_report
+
+    # reports/ sits next to data/ (the repo root in normal use)
+    return write_report(_models_dir(settings), _features_dir(settings),
+                        _models_dir(settings).parent.parent / "reports")
+
+
 def cmd_chat(args, settings, con) -> dict:
     import anthropic
 
@@ -440,6 +467,8 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--sensitivity", action="store_true", help="prices +-20%%")
     pp.add_argument("--full", action="store_true", help="print the whole allocation")
     sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
+    sub.add_parser("report", help="reports/eval_report.md from every saved result")
+    sub.add_parser("plan-calibrate", help="s_post from training posts; plan-range coverage")
     ch = sub.add_parser("chat", help="ask the co-pilot (Claude API, paid, capped per run)")
     ch.add_argument("question", nargs="+", help="one or more questions, asked in order")
     return p
@@ -451,7 +480,8 @@ COMMANDS = {
     "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
     "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
     "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
-    "plan": cmd_plan, "plan-backtest": cmd_plan_backtest, "chat": cmd_chat,
+    "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
+    "plan-calibrate": cmd_plan_calibrate, "report": cmd_report, "chat": cmd_chat,
 }
 
 

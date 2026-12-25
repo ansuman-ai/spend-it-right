@@ -1,0 +1,311 @@
+"""One evaluation report from every saved result (Day 9): `make report`.
+
+Reads only files under data/models (metrics, backtests, calibration) and writes
+reports/eval_report.md + reports/eval_report.json. It never retrains anything and never
+calls an API. Creators appear only as cr_ pseudonyms; the report holds no raw data.
+Sections whose inputs are missing say which make target produces them.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pandas as pd
+
+MODEL_NOTES = {
+    "M2_lgbm_cqr": "LightGBM quantiles + conformal ranges (the model the planner uses)",
+    "M1_lgbm_raw": "LightGBM quantiles, no conformal step",
+    "B1_recent_median": "baseline 1: the creator's recent typical (median) post",
+    "B1b_recent_mean": "baseline 1b: the creator's recent average post",
+    "B1c_creator_spread": "baseline 1c: recent median with the creator's own spread",
+    "B2_llm": "baseline 2: an LLM's guess from what a planner would see",
+    "C1_lgbm_cqr": "creator forecast: LightGBM quantiles + conformal ranges",
+    "C0_recent_median": "baseline: the creator keeps doing what they do",
+}
+
+
+def _j(path: Path) -> dict | None:
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def _missing(target: str) -> str:
+    return f"_Not available yet: run `make {target}`._"
+
+
+def _f(x, nd=3) -> str:
+    if x is None:
+        return "–"
+    if isinstance(x, float):
+        return f"{x:.{nd}f}"
+    return str(x)
+
+
+def _pct(x) -> str:
+    return "–" if x is None else f"{100 * x:.1f}%"
+
+
+def model_table(overall: dict) -> list[str]:
+    rows = [("| Model | MAE (log) | Spearman | Top-10% precision | 80% range coverage | "
+            "Range width | What it is |"), "|---|---|---|---|---|---|---|"]
+    for m, s in sorted(overall.items(), key=lambda kv: kv[1].get("mae", 9e9)):
+        rows.append(f"| {m} | {_f(s.get('mae'))} | {_f(s.get('spearman'))} | "
+                    f"{_f(s.get('top10_precision'))} | {_pct(s.get('coverage'))} | "
+                    f"{_f(s.get('width'), 2)} | {MODEL_NOTES.get(m, '')} |")
+    return rows
+
+
+def _gain(overall: dict, model: str, base: str) -> str | None:
+    """'12.3% lower' or '2.9% higher' error than the baseline."""
+    if model in overall and base in overall:
+        a, b = overall[model]["mae"], overall[base]["mae"]
+        d = 100 * (1 - a / b)
+        return f"{abs(d):.1f}% {'lower' if d >= 0 else 'higher'}"
+    return None
+
+
+def _coverage_words(c: float) -> str:
+    if c > 0.9:
+        return "wider than needed (cautious): real totals land inside more often than 80%"
+    if c < 0.7:
+        return "too narrow: real totals fall outside more often than promised"
+    return "about right for an 80% range"
+
+
+def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
+    intel = _j(models_dir / "intel_v1" / "metrics.json")
+    evaluation = _j(models_dir / "intel_v1" / "evaluation.json")
+    creator = _j(models_dir / "creator_v1" / "metrics.json")
+    text = _j(models_dir / "text_v1" / "metrics.json")
+    trend = _j(models_dir / "trend_v1" / "metrics.json")
+    realloc = _j(models_dir / "realloc_v1" / "backtest.json")
+    plan_bt = _j(models_dir / "plans" / "backtest.json")
+    calib = _j(models_dir / "plans" / "calibration.json")
+    plan = (_j(models_dir / "plans" / "last_plan.json") or {}).get("plan")
+    spec = _j(features_dir / "spec_v1.json")
+    audit_p = models_dir / "audit_v1" / "creator_audit.parquet"
+    audit = pd.read_parquet(audit_p) if audit_p.exists() else None
+
+    md: list[str] = ["# Spend It Right: evaluation report", "",
+                     (f"Generated {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')} by "
+                     "`make report` from saved results. Creators are cr_ pseudonyms."), ""]
+
+    # ---- headline
+    md += ["## Headline", ""]
+    head = []
+    if creator:
+        o = creator["overall"]
+        g = _gain(o, "C1_lgbm_cqr", "C0_recent_median")
+        c1 = o.get("C1_lgbm_cqr", {})
+        head.append(f"- **Creator forecast** (what the planner buys): MAE {_f(c1.get('mae'))} "
+                    f"vs {_f(o.get('C0_recent_median', {}).get('mae'))} for “recent typical "
+                    f"post” ({g} error); 80% ranges hold {_pct(c1.get('coverage'))} of "
+                    "test outcomes.")
+    if intel:
+        g = _gain(intel["overall"], "M2_lgbm_cqr", "B1_recent_median")
+        head.append(f"- **Single-post forecast**: {g} error than the creator's recent "
+                    f"median; ranges hold {_pct(intel['overall'].get('M2_lgbm_cqr', {}).get('coverage'))}.")
+    if evaluation and evaluation.get("llm_subset"):
+        o = evaluation["llm_subset"]["overall"]
+        head.append(f"- **vs an LLM guess** (same {evaluation['llm_subset']['n_test']} posts): "
+                    f"model MAE {_f(o.get('M2_lgbm_cqr', {}).get('mae'))}, LLM "
+                    f"{_f(o.get('B2_llm', {}).get('mae'))}.")
+    for k, v in (plan_bt or {}).items():
+        if k.startswith("budget_") and isinstance(v, dict):
+            head.append(f"- **Plan backtest ({k.replace('budget_', '').replace('pct', '% of pool cost')})**: "
+                        f"planner {v['planner_vs_most_followed_pct']:+.1f}% views vs most-followed, "
+                        f"{v['planner_vs_random_pct']:+.1f}% vs random, "
+                        f"{_pct(v['planner_share_of_oracle'])} of a hindsight pick "
+                        f"({v['campaigns']} campaigns).")
+    if calib and calib.get("portfolio", {}).get("coverage_80"):
+        cov = calib["portfolio"]["coverage_80"]
+        first = next(iter(cov))
+        head.append(f"- **Plan-total range**: the 80% range of a plan's total views held the "
+                    f"real total in {_pct(cov[first])} of {calib['portfolio']['portfolios']} "
+                    f"test portfolios: {_coverage_words(cov[first])}.")
+    md += head or ["_No results yet: run the day targets first._"]
+    md += [""]
+
+    # ---- data
+    md += ["## Data and split", ""]
+    if spec:
+        b = spec.get("split_boundaries", {})
+        md += [(f"- Time split with embargo: train before {b.get('train_end', '?')[:10]}, "
+               f"validation {b.get('val_start', '?')[:10]} to {b.get('val_end', '?')[:10]}, "
+               f"test from {b.get('test_start', '?')[:10]} to {b.get('test_end', '?')[:10]}."),
+               f"- Dataset fingerprint `{spec.get('fingerprint', '?')}`."]
+    else:
+        md += [_missing("features")]
+    if intel:
+        md += [f"- Rows: {json.dumps(intel.get('rows', {}))}"]
+    md += [""]
+
+    # ---- intel
+    md += ["## Influencer Intel: post-level forecast", ""]
+    if intel:
+        md += model_table(intel["overall"]) + [""]
+        if intel.get("test_recent"):
+            md += [(f"Newest posts (labels scaled by growth curves, less reliable; "
+                   f"n={intel['test_recent']['n_test']}):"), ""]
+            md += model_table(intel["test_recent"]["overall"]) + [""]
+    else:
+        md += [_missing("train"), ""]
+    md += ["### Baseline 2: LLM guess", ""]
+    if evaluation and evaluation.get("llm_subset"):
+        md += [(f"All models scored on the {evaluation['llm_subset']['n_test']} test posts the "
+               "LLM answered:"), ""] + model_table(evaluation["llm_subset"]["overall"]) + [""]
+    else:
+        md += [("_Not run yet (paid). `make llm-estimate` prints the cost, `make llm-baseline` "
+               "runs it with a hard cap, then `make evaluate`._"), ""]
+    if text:
+        md += [(f"Text model (titles, tags): out-of-fold Spearman "
+               f"{_f(text.get('oof_spearman'))}; used as one feature."), ""]
+
+    md += ["## Influencer Intel: creator-level forecast (the planner's input)", ""]
+    if creator:
+        md += model_table(creator["overall"]) + [""]
+        if creator.get("by_size"):
+            md += ["| Creator size | n | C1 MAE | C0 MAE | C1 coverage |", "|---|---|---|---|---|"]
+            for band, v in creator["by_size"].items():
+                c1, c0 = v.get("C1_lgbm_cqr", {}), v.get("C0_recent_median", {})
+                md.append(f"| {band} | {c1.get('n')} | {_f(c1.get('mae'))} | "
+                          f"{_f(c0.get('mae'))} | {_pct(c1.get('coverage'))} |")
+            md += [""]
+        md += [(f"Residual correlation of creators in the same niche and week (ICC): "
+               f"{_f(creator.get('residual_icc_niche_week'))}. The optimizer uses it so a plan "
+               "cannot hide risk by stacking one niche."), ""]
+    else:
+        md += [_missing("train-creator"), ""]
+
+    # ---- trend
+    md += ["## Trend Scout", ""]
+    if trend:
+        md += [("| Horizon (weeks) | n | MAE | Error vs random walk | vs seasonal naive | "
+               "Direction accuracy | 80% coverage |"), "|---|---|---|---|---|---|---|"]
+        for h, v in (trend.get("by_horizon") or {}).items():
+            t1 = v.get("T1_lgbm_cqr", {})
+            def rel(b, t1=t1, v=v):
+                if t1.get("mae") and v.get(b, {}).get("mae"):
+                    return f"{100 * (t1['mae'] / v[b]['mae'] - 1):+.1f}%"
+                return "–"
+            md.append(f"| {h} | {v.get('n')} | {_f(t1.get('mae'))} | {rel('T0_random_walk')} | "
+                      f"{rel('T0b_seasonal_naive')} | {_pct(v.get('direction_accuracy'))} | "
+                      f"{_pct(t1.get('coverage'))} |")
+        chk = trend.get("creator_lift_check") or {}
+        md += ["", (f"Link from niche trend to creator views: Spearman {_f(chk.get('spearman'))} "
+               f"(n={chk.get('n')}). Weak, so the planner uses trends only as a tie-breaker."),
+               "", f"_{trend.get('note', '')}_", ""]
+    else:
+        md += [_missing("trend"), ""]
+
+    # ---- audit
+    md += ["## Campaign Auditor", ""]
+    if audit is not None:
+        counts = audit["audit_review"].value_counts().to_dict() if "audit_review" in audit else {}
+        md += [f"{len(audit)} creators reviewed: " +
+               ", ".join(f"{v} {k}" for k, v in counts.items()) + ".",
+               ("Notes are reasons for a person to look closer before booking, never evidence "
+               "of wrongdoing. There is no ground truth for unusual activity in public data, "
+               "so this agent is reported by what it flags, not by accuracy."), ""]
+    else:
+        md += [_missing("audit"), ""]
+
+    # ---- planner
+    md += ["## Planner backtest", ""]
+    if plan_bt and plan_bt.get("campaigns"):
+        md += [(f"{plan_bt['campaigns']} campaigns from {plan_bt.get('starts')} start dates in the "
+               f"test period. {plan_bt.get('note', '')}. “Hindsight pick” knows the real "
+               "outcomes and picks greedily by views per rupee: a strong reference, not the "
+               "true optimum, so the planner can beat it."), "",
+               ("| Budget | Campaigns | Planner | Most followed | Most viewed | Random | "
+               "Hindsight pick | Planner vs most followed | Share of hindsight |"),
+               "|---|---|---|---|---|---|---|---|---|"]
+        for k, v in plan_bt.items():
+            if k.startswith("budget_") and isinstance(v, dict):
+                t = v["total_views"]
+                md.append(f"| {k.replace('budget_', '').replace('pct', '%')} | {v['campaigns']} | "
+                          f"{t['planner']:,} | {t['most_followed']:,} | {t['most_viewed']:,} | "
+                          f"{t['random']:,} | {t['oracle']:,} | "
+                          f"{v['planner_vs_most_followed_pct']:+.1f}% | "
+                          f"{_pct(v['planner_share_of_oracle'])} |")
+        if plan_bt["campaigns"] < 20:
+            md += ["", (f"_Only {plan_bt['campaigns']} campaigns: read as indicative, not "
+                   "significant. More collection days add campaigns._")]
+        md += [""]
+    else:
+        md += [_missing("plan-backtest"), ""]
+    md += ["### Mid-campaign reallocation backtest", ""]
+    if realloc and realloc.get("campaigns"):
+        md += [(f"{realloc['campaigns']} replayed campaigns: median gain "
+               f"{realloc.get('median_gain_pct')}%, mean {realloc.get('mean_gain_pct')}%, "
+               f"{_pct(realloc.get('share_campaigns_improved'))} improved, bad case (P10) "
+               f"{realloc.get('p10_gain_pct')}%."), ""]
+    else:
+        md += [_missing("realloc-backtest"), ""]
+
+    # ---- calibration
+    md += ["## Are the ranges honest?", ""]
+    if calib:
+        est = calib.get("s_post_train_estimate", {})
+        md += [(f"- Post-to-post noise around a creator's level (s_post), estimated on "
+               f"**training** posts from {est.get('pairs')} same-window pairs: "
+               f"{_f(est.get('s_post'))} (log scale; by format {json.dumps(est.get('by_format', {}))}). "
+               f"Config default was {calib.get('s_post_config')}; the planner now uses the estimate."),
+               (f"- Single test posts inside their 80% range, by s_post: "
+               f"{json.dumps(calib.get('single_post_coverage_80', {}))}. "
+               f"The s_post that would give exactly 80% on test is "
+               f"{calib.get('s_post_for_80pct_on_test')} (shown, not used)."), ""]
+        pf = calib.get("portfolio", {})
+        if pf.get("coverage_80"):
+            md += [(f"Plan totals: {pf['portfolios']} random portfolios of "
+                   f"{pf['creators_each']} real test creators (their real posts, up to 3 each):"),
+                   "", "| Simulation | 80% range held the real total | Range width / P50 |",
+                   "|---|---|---|"]
+            for k, v in pf["coverage_80"].items():
+                md.append(f"| {k} | {_pct(v)} | {pf['range_width_vs_p50'][k]} |")
+            first = next(iter(pf["coverage_80"]))
+            md += ["", (f"Target is 80%. The planner's setting is "
+                        f"{_coverage_words(pf['coverage_80'][first])}. The other rows show "
+                        "what each part of the simulation adds: without post noise the range "
+                        "of a plan total is narrower and misses more often."), ""]
+    else:
+        md += [_missing("plan-calibrate"), ""]
+
+    # ---- leakage
+    from sir.intel.evaluate import LEAKAGE_NOTE
+    md += ["## Leakage disclosure", "", LEAKAGE_NOTE, "",
+           ("- Features use only posts published 28+ days earlier; a test randomises every later "
+           "outcome and checks the features do not move (`tests/test_features.py`)."),
+           ("- Subscriber counts are not model features (the API only gives today's count). The "
+           "most-followed backtest strategy uses counts as of collection, which slightly "
+           "favours it."),
+           ("- Topic clusters are fitted on training posts only; trend features use pageviews up "
+           "to the day before a post."),
+           ("- The text model's predictions for training posts come from folds that never saw "
+           "that creator."),
+           ("- s_post comes from training posts; the creator model's ranges are calibrated on "
+           "the validation split. The test split is used only to report."),
+           ("- The LLM baseline sees post titles, so it may recognise famous channels; it is "
+           "given the same information a planner would have, no more."),
+           ("- Prices are an assumed rate card on usual views, the same for every strategy; real "
+           "quotes replace it (`--quotes`)."), ""]
+
+    if plan:
+        md += ["## Example plan (₹{:,.0f})".format(plan.get("budget", 0)), "",
+               (f"{plan.get('creators')} creators, {plan.get('posts')} posts, total views P10/P50/P90 "
+               f"{', '.join(f'{v:,.0f}' for v in plan.get('total_views_p10_p50_p90', []))}, "
+               f"₹{plan.get('cost_per_1000_views_p50')} per 1,000 views."), ""]
+
+    data = {"intel": intel, "evaluation": evaluation, "creator": creator, "text": text,
+            "trend": trend, "realloc_backtest": realloc, "plan_backtest": plan_bt,
+            "calibration": calib}
+    return "\n".join(md) + "\n", data
+
+
+def write_report(models_dir: Path, features_dir: Path, out_dir: Path) -> dict:
+    md, data = build_report(models_dir, features_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "eval_report.md").write_text(md)
+    (out_dir / "eval_report.json").write_text(json.dumps(data, indent=2, default=str))
+    return {"written": [str(out_dir / "eval_report.md"), str(out_dir / "eval_report.json")]}
