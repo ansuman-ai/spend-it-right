@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import json
+from base64 import b64encode
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -196,7 +197,7 @@ calibration. The test split is only reported.</p></section>""")
     # ---- 2 system
     shot = ""
     if screenshot and screenshot.exists():
-        shot = (f'<figure><img src="{screenshot.resolve().as_uri()}" alt="plan screen"><figcaption>'
+        shot = (f'<figure><img src="data:image/jpeg;base64,{b64encode(screenshot.read_bytes()).decode()}" alt="plan screen"><figcaption>'
                 "The live prototype after the brief “10 lakh, all niches, any format, balanced”: "
                 "expected views with the 80% band, the creator map and the agent council."
                 "</figcaption></figure>")
