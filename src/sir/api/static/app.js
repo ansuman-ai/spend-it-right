@@ -139,8 +139,15 @@ async function makePlan() {
   busy(btn, false); agents();
 }
 
+// keep the brief sentence in step with the plan on screen (it may come from the chat)
+function syncBrief(p) {
+  $("#budget").value = words(p.budget); state.fit && state.fit();
+  const [v, label] = RISKS.reduce((a, c) => Math.abs(c[0] - p.risk) < Math.abs(a[0] - p.risk) ? c : a);
+  const rb = $("#risk-btn"); rb.dataset.v = v; rb.textContent = label;
+}
+
 async function show(p) {
-  state.plan = p;
+  state.plan = p; syncBrief(p);
   state.cands = (await api("/candidates")).candidates;
   $("#empty").hidden = true; $("#hero").hidden = false; $("#results").hidden = false;
   hero(p); scatter(); council(p); lineup(p.allocation); midForm(p.allocation); pickList(); chips();
