@@ -42,7 +42,7 @@ class Planner:
         if icc:
             self.cfg["optimizer"]["rho"] = float(max(icc, 0.05))
         calib = _read_json(mdir / "plans" / "calibration.json")
-        if calib.get("recommended_s_post"):   # from `make plan-calibrate` (training posts)
+        if calib.get("recommended_s_post") is not None:   # from `make plan-calibrate`
             self.cfg["optimizer"]["s_post"] = float(calib["recommended_s_post"])
         if calib.get("recommended_post_noise_quantiles"):   # real noise shape, training posts
             self.cfg["optimizer"]["post_noise_quantiles"] = calib["recommended_post_noise_quantiles"]
@@ -50,9 +50,9 @@ class Planner:
             "trend_creator_spearman": (trend.get("creator_lift_check") or {}).get("spearman"),
             "niche_correlation_rho": self.cfg["optimizer"]["rho"],
             "s_post": self.cfg["optimizer"]["s_post"],
-            "s_post_source": "training posts" if calib.get("recommended_s_post") else "config",
-            "post_noise": ("real distribution of training posts"
-                           if calib.get("recommended_post_noise_quantiles") else "normal"),
+            "s_post_source": ("training posts" if calib.get("recommended_s_post") is not None
+                              else "config"),
+            "post_noise": (calib.get("chosen_post_noise") or {}).get("setting", "normal"),
             "audit_available": audit is not None, "trend_available": outlook is not None,
         }
         self.candidates = build_candidates(df, model, self.cfg, audit, outlook, subscribers,

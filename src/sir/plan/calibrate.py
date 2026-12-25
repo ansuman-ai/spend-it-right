@@ -68,9 +68,10 @@ def estimate_s_post(df: pd.DataFrame, horizon_days: int = 30, max_pairs: int = 2
             "sd_plain": round(float(np.std(dd) / np.sqrt(2)), 3)}
 
 
-def posts_with_forecast(df: pd.DataFrame, pred: pd.DataFrame, horizon_days: int = 30) -> pd.DataFrame:
-    """Each measured test post joined to the latest creator forecast made before it."""
-    d = _measured(df[df["split"] == "test"])[["channel_id", "published_at", "y_log_views"]]
+def posts_with_forecast(df: pd.DataFrame, pred: pd.DataFrame, horizon_days: int = 30,
+                        split: str = "test") -> pd.DataFrame:
+    """Each measured post of `split` joined to the latest creator forecast made before it."""
+    d = _measured(df[df["split"] == split])[["channel_id", "published_at", "y_log_views"]]
     p = pred.assign(anchor_time=pd.to_datetime(pred["anchor_time"]))
     p = p.assign(m=p["baseline"] + p["lift_p50"],
                  tau=np.maximum((p["lift_p90"] - p["lift_p10"]) / (2 * Z90), 1e-3))
@@ -210,39 +211,62 @@ def portfolio_coverage(posts: pd.DataFrame, settings: dict, size: int = 20,
 
 
 def run_plan_calibration(df: pd.DataFrame, pred: pd.DataFrame, rho: float,
-                         s_post_config: float, horizon_days: int = 30, seed: int = 0) -> dict:
+                         s_post_config: float, horizon_days: int = 30, seed: int = 0,
+                         val_pred: pd.DataFrame | None = None) -> dict:
+    """Choose how plan totals simulate post noise ON VALIDATION, then report on test.
+
+    Candidates: real post noise (quantiles of validation posts read within 120 days),
+    normal noise with the training s_post, and no post noise (the creator forecast's own
+    range only). The one whose validation portfolios come closest to 80% coverage is used.
+    """
     est = estimate_s_post(df, horizon_days, seed=seed)
-    posts = posts_with_forecast(df, pred, horizon_days)
     s_est = est["s_post"] if est["s_post"] is not None else s_post_config
     train_noise = residual_summary(post_residuals(df, horizon_days))
-    # post noise for plan totals: validation posts read close to 30 days (never test)
     noise = residual_summary(post_residuals(df, horizon_days, VALIDATION_SPLITS,
                                             max_age_days=4 * horizon_days))
     source = "validation posts aged <= 120 days"
     if not noise:
         noise, source = train_noise, "training posts (too few young validation posts)"
     q = noise.get("quantiles")
+    cands = {}
+    if q:
+        cands["real post noise"] = (rho, s_est, q)
+    cands["normal post noise"] = (rho, s_est)
+    cands["no post noise"] = (rho, 0.0)
+
+    posts = posts_with_forecast(df, pred, horizon_days)
     out = {"s_post_train_estimate": est, "s_post_config": s_post_config,
            "rho": round(rho, 3), "test_posts": len(posts),
            "post_noise": {k: v for k, v in noise.items() if k != "quantiles"}
            | {"source": source},
            "post_noise_train_all_ages": {k: v for k, v in train_noise.items()
                                          if k != "quantiles"}}
+
+    chosen, how = "normal post noise", "default (no validation forecasts)"
+    if val_pred is not None and len(val_pred):
+        vposts = posts_with_forecast(df, val_pred, horizon_days, split="val")
+        vc = portfolio_coverage(vposts, cands, seed=seed) if len(vposts) else {}
+        if vc.get("coverage_80"):
+            cov, wid = vc["coverage_80"], vc["range_width_vs_p50"]
+            chosen = min(cov, key=lambda k: (round(abs(cov[k] - 0.8), 2), wid[k]))
+            how = "closest to 80% coverage on validation portfolios"
+            out["validation_portfolio"] = vc | {"val_posts": len(vposts)}
+    out["chosen_post_noise"] = {"setting": chosen, "how": how}
+
     if len(posts):
         out["single_post_coverage_80"] = single_post_coverage(
             posts, sorted({0.0, s_post_config, s_est}))
         out["s_post_for_80pct_on_test"] = s_for_coverage(posts)
-        settings = {}
-        if q:
-            settings["planner (rho, real post noise, age-matched)"] = (rho, s_est, q)
-        settings["normal post noise (s_post from train)"] = (rho, s_est)
-        settings["posts independent (rho = 0)"] = (0.0, s_est, q)
-        settings["no post noise (s_post = 0)"] = (rho, 0.0)
+        order = [chosen] + [k for k in cands if k != chosen]
+        settings = {f"{k} (chosen on validation)" if k == chosen else k: cands[k]
+                    for k in order}
+        settings["posts independent (rho = 0)"] = (0.0, *cands[chosen][1:])
         out["portfolio"] = portfolio_coverage(posts, settings, seed=seed)
-    out["recommended_s_post"] = s_est
-    if q:
-        out["recommended_post_noise_quantiles"] = q
-    out["note"] = ("s_post is estimated on training posts only; the test split is used only "
-                   "to check coverage. s_post_for_80pct_on_test is shown for transparency "
-                   "and is not used.")
+    _, s_c, *rest = cands[chosen]
+    out["recommended_s_post"] = s_c
+    if rest:
+        out["recommended_post_noise_quantiles"] = rest[0]
+    out["note"] = ("The post-noise setting is chosen on validation portfolios; s_post and "
+                   "the noise shape come from training and validation posts. The test split "
+                   "is used only to report.")
     return out

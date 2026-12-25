@@ -300,7 +300,8 @@ def cmd_plan_backtest(args, settings, con) -> dict:
     cal = json.loads(cal_p.read_text()) if cal_p.exists() else {}
     if cal.get("recommended_post_noise_quantiles"):   # same noise as the live planner
         cfg["optimizer"]["post_noise_quantiles"] = cal["recommended_post_noise_quantiles"]
-        cfg["optimizer"]["s_post"] = cal.get("recommended_s_post", cfg["optimizer"]["s_post"])
+    if cal.get("recommended_s_post") is not None:
+        cfg["optimizer"]["s_post"] = cal["recommended_s_post"]
     b = cfg["backtest"]
     r = run_plan_backtest(pred, _subscribers(con), cfg, tuple(b["budget_fractions"]),
                           b["min_candidates"], window_days=b.get("window_days", 14))
@@ -321,8 +322,10 @@ def cmd_plan_calibrate(args, settings, con) -> dict:
     meta = json.loads((mdir / "conformal.json").read_text())
     rho = max(meta.get("residual_icc") or cfg["optimizer"]["rho"], 0.05)
     df, _ = load_frame(_features_dir(settings), use_topics=False)
+    vp = mdir / "val_predictions.parquet"
     r = run_plan_calibration(df, pred, rho, cfg["optimizer"]["s_post"],
-                             meta.get("horizon_days", 30))
+                             meta.get("horizon_days", 30),
+                             val_pred=pd.read_parquet(vp) if vp.exists() else None)
     out = _models_dir(settings) / "plans"
     out.mkdir(parents=True, exist_ok=True)
     (out / "calibration.json").write_text(json.dumps(r, indent=2))

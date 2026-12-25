@@ -350,7 +350,8 @@ def test_creator_training_end_to_end(data_dir):
     assert cli.main(["plan-backtest"]) == 0
     assert cli.main(["plan-calibrate"]) == 0
     calib = json.loads((data_dir / "models" / "plans" / "calibration.json").read_text())
-    assert calib["recommended_s_post"] > 0
+    assert calib["recommended_s_post"] >= 0 and calib["chosen_post_noise"]["how"].startswith("closest")
+    assert "validation_portfolio" in calib and (data_dir / "models" / "creator_v1" / "val_predictions.parquet").exists()
     assert Planner(data_dir, load_yaml("plan.yaml")).evidence["s_post_source"] == "training posts"
     # demo bundle: same plan as the full planner, no real channel IDs
     bdir = data_dir.parent / "bundle"

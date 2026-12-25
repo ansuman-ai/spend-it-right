@@ -200,6 +200,16 @@ def run_creator_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path)
         "window_posts": test["window_posts"].to_numpy(), "c_lift": y,
         "lift_p10": lo, "lift_p50": te_raw[:, 1], "lift_p90": hi,
     }).to_parquet(out_dir / "test_predictions.parquet", index=False)
+    # validation (calibration half) forecasts: plan-calibrate chooses its post-noise setting
+    # on these, so the test split is only used to report
+    c_lo, c_hi = conformal.apply_cqr(cal_raw[:, 0], cal_raw[:, -1], offsets)
+    pd.DataFrame({
+        "channel_id": cal["channel_id"].to_numpy(), "anon_id": cal["anon_id"].to_numpy(),
+        "niche": cal["niche"].astype(str).to_numpy(),
+        "anchor_time": cal["anchor_time"].to_numpy(), "baseline": cal["baseline"].to_numpy(),
+        "c_lift": cal["c_lift"].to_numpy(),
+        "lift_p10": c_lo, "lift_p50": cal_raw[:, 1], "lift_p90": c_hi,
+    }).to_parquet(out_dir / "val_predictions.parquet", index=False)
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2, default=str))
     (out_dir / "metrics.md").write_text(markdown_table(report) + "\n")
     return report

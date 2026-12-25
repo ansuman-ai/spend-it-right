@@ -343,6 +343,14 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                          "with an average growth curve, which cannot undo a late viral run, so "
                          "they are not used for this.")
             md += [line]
+        ch = calib.get("chosen_post_noise") or {}
+        vp = calib.get("validation_portfolio") or {}
+        if ch:
+            line = f"- Post noise used for plan totals: **{ch['setting']}** ({ch['how']})."
+            if vp.get("coverage_80"):
+                line += " Validation portfolios: " + ", ".join(
+                    f"{k} {_pct(v)}" for k, v in vp["coverage_80"].items()) + "."
+            md += [line]
         md += [""]
         pf = calib.get("portfolio", {})
         if pf.get("coverage_80"):
