@@ -371,6 +371,14 @@ def test_creator_training_end_to_end(data_dir):
                     "Are the ranges honest?", "Leakage disclosure"):
         assert section in rep
     assert "None creators" not in rep
+    # the PDF report renders from eval_report.json alone, says "not run yet" for what is
+    # missing and never prints a raw None or names a creator
+    assert cli.main(["paper"]) == 0
+    paper = (data_dir.parent / "reports" / "spend_it_right_report.html").read_text()
+    for section in ("Summary", "1 · Data", "4.3 Are the 80% ranges honest?", "4.4 Test the plan",
+                    "Where it fails", "not run yet"):
+        assert section in paper
+    assert "None" not in paper and "UC" not in paper and "cr_" in paper  # cr_ only in prose
     shutil.rmtree(tdir)
 
 

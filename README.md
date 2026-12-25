@@ -2,6 +2,8 @@
 
 An AI-native co-pilot for planning creator campaigns, built for **EnCode (Udgam '27, E-Cell IIT Guwahati) x Live2.ai**.
 
+**Live prototype:** https://spend-it-right-oook.onrender.com (free instance: the first load can take about a minute) · **Report:** `make report && make paper` writes `reports/spend_it_right_report.pdf` from saved results.
+
 A brand manager writes a goal and a budget in plain words ("We are launching a sunscreen for college students and we have ₹10 lakh"). The system works out which creators to back, how much to spend on each and what result to expect, explains why, and re-plans when the manager pushes back.
 
 Three agents work behind one experience:
@@ -9,7 +11,7 @@ Three agents work behind one experience:
 | Agent | Works out | Model |
 |---|---|---|
 | **Trend Scout** | which topics will grow in the coming weeks | time-series forecasting |
-| **Influencer Intel** | how a creator's next (sponsored) post will do vs their usual posts, as a calibrated range | fine-tuned text encoder + gradient boosting + hierarchical Bayes, conformal intervals |
+| **Influencer Intel** | how a creator's next (sponsored) post will do vs their usual posts, as a calibrated range | LightGBM quantile models + conformal (CQR) ranges, with a fine-tuned mDeBERTa title score as a feature; Bayesian update of early views mid-campaign |
 | **Campaign Auditor** | whether a creator's numbers can be trusted and suit the brand | anomaly detection + content classification |
 
 A portfolio optimizer turns their outputs into a budget plan. A language model handles understanding and conversation only; every number comes from the models, the data or the manager.
@@ -193,6 +195,10 @@ make day9          # content + plan-calibrate + plan-backtest + report + export-
 - `make report` writes `reports/eval_report.md`: every model against both baselines (the
   creator's recent average and the LLM guess), backtests, range coverage and the leakage
   disclosure. It is built from saved results only.
+- `make paper` turns `reports/eval_report.json` into the PDF report (up to 5 pages: data,
+  models, the four checks, limits). Every number is read from saved results, so rebuild and
+  re-run it rather than editing figures. Without Python Playwright it writes the HTML; print
+  it to PDF from a browser.
 - `make export-demo` writes a pseudonymised bundle for the hosted demo. The `Dockerfile`
   serves the app from it, with a total chat-spend cap and an optional password. Deploy steps
   are in [docs/day9.md](docs/day9.md).

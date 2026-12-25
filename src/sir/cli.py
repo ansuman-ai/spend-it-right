@@ -349,6 +349,15 @@ def cmd_report(args, settings, con) -> dict:
                         _models_dir(settings).parent.parent / "reports")
 
 
+def cmd_paper(args, settings, con) -> dict:
+    from sir.paper import write_paper
+
+    reports = _models_dir(settings).parent.parent / "reports"
+    if not (reports / "eval_report.json").exists():
+        raise SystemExit("run `make report` first")
+    return write_paper(reports / "eval_report.json", reports)
+
+
 def cmd_chat(args, settings, con) -> dict:
     import anthropic
 
@@ -587,6 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--full", action="store_true", help="print the whole allocation")
     sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
     sub.add_parser("report", help="reports/eval_report.md from every saved result")
+    sub.add_parser("paper", help="the 5-page PDF report from reports/eval_report.json")
     sub.add_parser("data-check", help="are the models built on the data in the database now?")
     cg = sub.add_parser("content-gold", help="LLM labels a fixed sample (paid, capped)")
     cg.add_argument("--n", type=int, default=None)
@@ -608,7 +618,7 @@ COMMANDS = {
     "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
     "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
     "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
-    "plan-calibrate": cmd_plan_calibrate, "report": cmd_report,
+    "plan-calibrate": cmd_plan_calibrate, "report": cmd_report, "paper": cmd_paper,
     "export-demo": cmd_export_demo,
     "data-check": cmd_data_check, "content-gold": cmd_content_gold, "content": cmd_content, "chat": cmd_chat,
 }

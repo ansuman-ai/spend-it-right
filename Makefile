@@ -106,6 +106,9 @@ plan-calibrate:   ## s_post from training posts + do plan ranges cover real test
 report:           ## reports/eval_report.md: every metric, baseline, backtest and leakage note
 	$(PY) -m sir.cli report
 
+paper:            ## the PDF report (reports/spend_it_right_report.pdf), numbers from eval_report.json
+	$(PY) -m sir.cli paper
+
 export-demo:      ## pseudonymised planner bundle for the live demo -> deploy/bundle/
 	$(PY) -m sir.cli export-demo
 
@@ -114,7 +117,7 @@ data-check:       ## are the models built on the data in the database now?
 
 TEXT ?= text-model
 rebuild:          ## after ingest grows: every feature and model again (GPU; TEXT=text-quick is fast)
-	$(MAKE) features embed topics $(TEXT) train train-creator evaluate trend audit realloc-backtest content plan plan-calibrate plan-backtest report export-demo
+	$(MAKE) features embed topics $(TEXT) train train-creator evaluate trend audit realloc-backtest content plan plan-calibrate plan-backtest report paper export-demo
 	$(PY) -m sir.cli data-check
 
 content-estimate: ## free: what LLM gold labels for the content classifier would cost
@@ -127,9 +130,9 @@ content:          ## train the content classifier (embeddings from `make embed`)
 	$(PY) -m sir.cli content
 	$(PY) -m sir.cli audit
 
-day9: content plan-calibrate plan-backtest report export-demo
+day9: content plan-calibrate plan-backtest report paper export-demo
 
-.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report export-demo content-estimate content-gold content data-check rebuild day9
+.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report paper export-demo content-estimate content-gold content data-check rebuild day9
 day6: train-creator plan plan-backtest
 
 api:              ## co-pilot + planner API on http://localhost:8000 (docs at /docs)

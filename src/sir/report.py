@@ -417,8 +417,40 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
 
     data = {"intel": intel, "evaluation": evaluation, "creator": creator, "text": text,
             "trend": trend, "realloc_backtest": realloc, "plan_backtest": plan_bt,
-            "calibration": calib}
+            "calibration": calib, "content": content, "plan": plan,
+            "split": ({k: spec.get(k) for k in ("split_boundaries", "fingerprint")}
+                      if spec else None),
+            "dataset": _dataset_summary(features_dir),
+            "audit": _audit_summary(audit)}
     return "\n".join(md) + "\n", data
+
+
+def _dataset_summary(features_dir: Path) -> dict | None:
+    """Counts only (no creator rows): what the PDF report says about the data."""
+    p = features_dir / "dataset_v1.parquet"
+    if not p.exists():
+        return None
+    d = pd.read_parquet(p)
+    who = next((c for c in ("channel_id", "anon_id") if c in d), None)
+    out = {"videos": len(d), "channels": int(d[who].nunique()) if who else None}
+    if "published_at" in d:
+        t = pd.to_datetime(d["published_at"])
+        out["published_from"], out["published_to"] = str(t.min())[:10], str(t.max())[:10]
+    for c in ("split", "niche", "format_group"):
+        if c in d:
+            out[f"by_{c}"] = d[c].astype(str).value_counts().to_dict()
+    return out
+
+
+def _audit_summary(audit: pd.DataFrame | None) -> dict | None:
+    if audit is None:
+        return None
+    col = next((c for c in ("review", "audit_review") if c in audit), None)
+    return {"creators": len(audit),
+            "review": audit[col].value_counts().to_dict() if col else {},
+            "signals": {c: int(audit[c].sum()) for c in AUDIT_SIGNALS if c in audit},
+            "content_mix": (audit["main_content_type"].value_counts().head(8).to_dict()
+                            if "main_content_type" in audit else {})}
 
 
 def write_report(models_dir: Path, features_dir: Path, out_dir: Path) -> dict:

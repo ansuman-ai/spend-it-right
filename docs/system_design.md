@@ -10,21 +10,24 @@
 ## Architecture
 
 ```
-Web app (Next.js)  goal box -> plan canvas -> conflict cards -> approve / export
-        | SSE
-FastAPI backend
-  Orchestrator (LLM tool use)
-    Brief parser          text -> CampaignBrief (structured)
-    VOI clarifier         asks only if the answer would change the plan
-    Numeric guardrail     every number must trace to a tool result
+Web app (vanilla JS, served by FastAPI)   brief sentence -> plan -> why (not) -> review & approve -> CSV / PDF
+        | JSON
+FastAPI backend (src/sir/api)
+  Co-pilot (Claude tool use, src/sir/copilot)
+    reads the goal in plain words, calls planner tools, explains
+    number guard: every figure must trace to a tool result or the manager's words
   Agents
-    Trend Scout           topic growth forecast, peak risk at go-live date
-    Influencer Intel      lift vs creator's usual posts, sponsored-post aware, calibrated range
-    Campaign Auditor      engagement anomalies (trust), brand safety and fit
-  Arbitration layer       explicit policy: trust haircut, hold, or pilot slot
-  Portfolio optimiser     MILP over Monte Carlo samples, risk-adjusted, correlated by topic
-  Plan store              versioned plans with diffs
-Storage: SQLite (collection) -> Parquet/DuckDB (features) -> MLflow (experiments)
+    Trend Scout           niche interest forecast 1-4 weeks ahead (LightGBM + CQR)
+    Influencer Intel      creator's next-30-day lift vs usual posts, P10/P50/P90, conformal ranges
+    Campaign Auditor      unusual-pattern review + content classification
+  Arbitration (src/sir/plan/arbitration.py)
+    stated rules; minor audit note = -10% expected views + wider range (mean-preserving);
+    closer look = held out; trend weight set by its measured link to creator views
+  Optimizer (src/sir/plan/optimizer.py)
+    2,000 Monte Carlo scenarios, niche copula (measured residual ICC); greedy + swaps + polish;
+    objective (1-risk)*mean + risk*mean of worst 20%
+Storage: SQLite (collection) -> Parquet (features, predictions) -> JSON metrics -> reports/
+Deploy: Docker on Render from a pseudonymised bundle (deploy/bundle), co-pilot spend cap
 ```
 
 ## Data pipeline (day 1)
