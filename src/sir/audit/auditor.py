@@ -180,6 +180,8 @@ def creator_signals(t: dict[str, pd.DataFrame], cfg: dict) -> pd.DataFrame:
     late = _late_jumps(t["snapshots"], v, cfg["late_min_age_days"], cfg["late_max_daily_growth"])
     subj = _sub_jumps(t["channel_snapshots"], cfg["min_sub_days"])
     c = c.merge(late, on="channel_id", how="left").merge(subj, on="channel_id", how="left")
+    for col in ("late_jump_share", "late_intervals", "sub_jump_z", "sub_days"):
+        c[col] = pd.to_numeric(c[col], errors="coerce")
     late_ok = c["late_intervals"].fillna(0) >= cfg["min_late_intervals"]
 
     zc = cfg["z_threshold"]

@@ -182,6 +182,10 @@ def run_trend_scout(wiki: pd.DataFrame, cfg: dict, lcfg: dict, out_dir: Path,
                                 for q in ("p10", "p50", "p90")})
     outlook["direction"] = np.select([outlook["p10"] > 0, outlook["p90"] < 0],
                                      ["rising", "falling"], "no clear change")
+    # Wikipedia traffic as a whole moves with the calendar (holidays, exams); the part
+    # that matters for choosing a niche is the change relative to all niches.
+    common = outlook.groupby("h")["p50"].transform("median")
+    outlook["vs_all_niches_pct"] = np.round(100 * np.expm1(outlook["p50"] - common), 1)
     report = {
         "model_version": TREND_VERSION, "trained_at": datetime.now(UTC).isoformat(),
         "weeks": [str(df["week"].min().date()), str(last.date())],
@@ -199,10 +203,11 @@ def run_trend_scout(wiki: pd.DataFrame, cfg: dict, lcfg: dict, out_dir: Path,
     for a, m in models.items():
         m.save_model(str(out_dir / f"quantile_{a:.2f}.txt"), num_iteration=m.best_iteration)
     pt.to_parquet(out_dir / "test_predictions.parquet", index=False)
-    cols = ["niche", "h", "p10_pct", "p50_pct", "p90_pct", "direction"]
+    cols = ["niche", "h", "p10_pct", "p50_pct", "p90_pct", "direction", "vs_all_niches_pct"]
     outlook[["week", *cols]].assign(niche=outlook["niche"].astype(str)) \
         .to_parquet(out_dir / "outlook.parquet", index=False)
     report["outlook_4w"] = (outlook[outlook["h"] == max(horizons)][cols]
+                            .sort_values("vs_all_niches_pct", ascending=False)
                             .assign(niche=lambda x: x["niche"].astype(str))
                             .to_dict(orient="records"))
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2, default=str))

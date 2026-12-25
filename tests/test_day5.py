@@ -58,6 +58,7 @@ def test_trend_scout_beats_random_walk_on_seasonal_data(tmp_path):
     assert (tmp_path / "outlook.parquet").exists()
     assert {o["direction"] for o in r["outlook_4w"]} <= {"rising", "falling",
                                                           "no clear change"}
+    assert all("vs_all_niches_pct" in o for o in r["outlook_4w"])
 
 
 # ---------------------------------------------------------------------------- Auditor
