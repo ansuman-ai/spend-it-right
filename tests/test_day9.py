@@ -123,3 +123,4 @@ def test_report_renders_audit_llm_comparison_and_range_bias(tmp_path):
     assert "1 no notes, 1 minor note" in rep and "low engagement 1" in rep
     assert "no clear difference" in rep and "the LLM's 69.0%" in rep
     assert "| 20.0% | 3.0% |" in rep and "2026-11-05 0.7" in rep
+    assert "one-sided" in rep and "window starting 2026-11-05" in rep

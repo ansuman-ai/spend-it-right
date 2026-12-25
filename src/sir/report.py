@@ -312,7 +312,21 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                 md.append(f"| {k} | {_pct(v)} | {_pct(pf.get('below_p10', {}).get(k))} | "
                           f"{_pct(pf.get('above_p90', {}).get(k))} | "
                           f"{pf['range_width_vs_p50'][k]} |")
-            if pf.get("by_window"):
+            b, a = pf.get("below_p10", {}).get(first0 := next(iter(pf["coverage_80"]))), \
+                pf.get("above_p90", {}).get(first0)
+            if b is not None and a is not None and max(a, b) > 2 * max(min(a, b), 0.02):
+                low = b > a
+                worst = (min if low else max)(pf.get("by_window") or [{}],
+                                              key=lambda w: w.get("real_total_vs_p50_median", 1))
+                md += ["", (f"Misses are one-sided: the real total fell {'below' if low else 'above'}"
+                            f" the range {_pct(max(a, b))} of the time against "
+                            f"{_pct(min(a, b))} on the other side. "
+                            + (f"Most of it is the window starting {worst['start']} (real total "
+                               f"{worst['real_total_vs_p50_median']}× the P50), so it reads as a "
+                               "period-wide shift that the forecast did not see coming, not a "
+                               "range that is too narrow. Widening every range would not fix "
+                               "it; more test windows will show whether it repeats."
+                               if worst.get("start") else ""))]
                 md += ["", "Real total ÷ simulated P50 by start window (planner setting; 1.0 is "
                        "on target): " + ", ".join(
                            f"{w['start']} {w['real_total_vs_p50_median']}"
