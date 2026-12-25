@@ -330,16 +330,19 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                f"{json.dumps(calib.get('single_post_coverage_80', {}))}. "
                f"The s_post that would give exactly 80% on test is "
                f"{calib.get('s_post_for_80pct_on_test')} (shown, not used).")]
-        pn = calib.get("post_noise_train") or {}
+        pn = calib.get("post_noise") or calib.get("post_noise_train") or {}
+        old = calib.get("post_noise_train_all_ages") or {}
         if pn:
-            md += [(f"- Shape of post noise ({pn['n']} training posts, each against the median of "
-                    "the creator's other posts in the same window): summed in views, the real "
-                    f"noise adds ×{pn['mean_multiplier_real']} on average, while a normal "
-                    f"curve with the same spread would add ×{pn['mean_multiplier_if_normal']}. "
-                    + ("Real posts have a long tail of flops and a short tail of hits, so a "
-                       "normal curve overstates plan totals. "
-                       if pn["mean_multiplier_real"] < pn["mean_multiplier_if_normal"] else "")
-                    + "The planner samples the real distribution instead of a normal curve.")]
+            line = (f"- Shape of post noise for plan totals ({pn['n']} {pn.get('source', 'posts')}, "
+                    "each against the median of the creator's other posts in the same window): "
+                    f"summed in views it adds ×{pn['mean_multiplier_real']} on average; a normal "
+                    f"curve with the same spread would add ×{pn['mean_multiplier_if_normal']}.")
+            if old and not str(pn.get("source", "")).startswith("training"):
+                line += (f" Training posts of all ages would add ×{old['mean_multiplier_real']}: "
+                         "their views were read months after posting and scaled back to 30 days "
+                         "with an average growth curve, which cannot undo a late viral run, so "
+                         "they are not used for this.")
+            md += [line]
         md += [""]
         pf = calib.get("portfolio", {})
         if pf.get("coverage_80"):

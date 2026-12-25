@@ -101,10 +101,21 @@ def s_for_coverage(posts: pd.DataFrame, target: float = 0.8) -> float:
 NOISE_PROBS = np.linspace(0.0025, 0.9975, 200)
 
 
-def post_residuals(df: pd.DataFrame, horizon_days: int = 30) -> np.ndarray:
-    """Training posts: each post's log views minus the median of the OTHER posts by the same
-    creator in the same window (windows with 3+ posts). Real post noise, skew and all."""
-    d = _measured(df[df["split"] == "train"]).sort_values("published_at")
+VALIDATION_SPLITS = ("early_stop", "calibration", "validation")
+
+
+def post_residuals(df: pd.DataFrame, horizon_days: int = 30, splits=("train",),
+                   max_age_days: float | None = None) -> np.ndarray:
+    """Each post's log views minus the median of the OTHER posts by the same creator in the
+    same window (windows with 3+ posts). Real post noise, skew and all.
+
+    `max_age_days` keeps posts whose views were read soon after the 30-day mark: for old
+    posts the label is scaled back to 30 days with an average growth curve, which cannot
+    undo a late viral run, so their right tail is longer than a real 30-day outcome."""
+    d = _measured(df[df["split"].isin(splits)])
+    if max_age_days is not None and "age_at_fetch_days" in d:
+        d = d[d["age_at_fetch_days"] <= max_age_days]
+    d = d.sort_values("published_at")
     first = d.groupby("channel_id")["published_at"].transform("min")
     d = d.assign(win=((d["published_at"] - first) / (horizon_days * DAY)).astype(int))
     out = []
@@ -203,18 +214,27 @@ def run_plan_calibration(df: pd.DataFrame, pred: pd.DataFrame, rho: float,
     est = estimate_s_post(df, horizon_days, seed=seed)
     posts = posts_with_forecast(df, pred, horizon_days)
     s_est = est["s_post"] if est["s_post"] is not None else s_post_config
-    noise = residual_summary(post_residuals(df, horizon_days))
+    train_noise = residual_summary(post_residuals(df, horizon_days))
+    # post noise for plan totals: validation posts read close to 30 days (never test)
+    noise = residual_summary(post_residuals(df, horizon_days, VALIDATION_SPLITS,
+                                            max_age_days=4 * horizon_days))
+    source = "validation posts aged <= 120 days"
+    if not noise:
+        noise, source = train_noise, "training posts (too few young validation posts)"
     q = noise.get("quantiles")
     out = {"s_post_train_estimate": est, "s_post_config": s_post_config,
            "rho": round(rho, 3), "test_posts": len(posts),
-           "post_noise_train": {k: v for k, v in noise.items() if k != "quantiles"}}
+           "post_noise": {k: v for k, v in noise.items() if k != "quantiles"}
+           | {"source": source},
+           "post_noise_train_all_ages": {k: v for k, v in train_noise.items()
+                                         if k != "quantiles"}}
     if len(posts):
         out["single_post_coverage_80"] = single_post_coverage(
             posts, sorted({0.0, s_post_config, s_est}))
         out["s_post_for_80pct_on_test"] = s_for_coverage(posts)
         settings = {}
         if q:
-            settings["planner (rho, real post noise from train)"] = (rho, s_est, q)
+            settings["planner (rho, real post noise, age-matched)"] = (rho, s_est, q)
         settings["normal post noise (s_post from train)"] = (rho, s_est)
         settings["posts independent (rho = 0)"] = (0.0, s_est, q)
         settings["no post noise (s_post = 0)"] = (rho, 0.0)
