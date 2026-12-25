@@ -174,6 +174,8 @@ The app is a single page served by the API, with no build step:
 
 Everything except chat works without a Claude API key. The app supports light and dark mode.
 
+![UI preview on synthetic test data](docs/images/ui_preview.png)
+
 ## Data and privacy
 
 - Only public data from official APIs and feeds (YouTube Data API v3, YouTube channel RSS feeds, Wikimedia pageviews API).
