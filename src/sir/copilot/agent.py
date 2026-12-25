@@ -41,6 +41,10 @@ numbers, use mid_campaign_update.
 then the key numbers, then caveats."""
 
 
+class ApiError(RuntimeError):
+    """The Claude API could not be reached or refused the request (billing, auth, ...)."""
+
+
 @dataclass
 class Cost:
     max_usd: float
@@ -72,14 +76,22 @@ class Copilot:
     def _call(self):
         if self.cost.spent >= self.cost.max_usd:
             raise RuntimeError(f"conversation cost cap ${self.cost.max_usd} reached")
-        resp = self.client.beta.messages.create(
+        try:
+            resp = self._create()
+        except Exception as e:  # any API failure becomes a readable turn
+            status = getattr(e, "status_code", None)
+            msg = str(getattr(e, "message", e)).split("(request_id")[0].strip()
+            raise ApiError(f"Claude API error{f' {status}' if status else ''}: {msg}") from e
+        self.cost.add(resp.usage)
+        return resp
+
+    def _create(self):
+        return self.client.beta.messages.create(
             model=self.cfg["model"], max_tokens=self.cfg["max_tokens"], system=SYSTEM,
             tools=TOOLS, messages=self.messages,
             output_config={"effort": self.cfg["effort"]},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         )
-        self.cost.add(resp.usage)
-        return resp
 
     def _run_tools(self, resp, trace: list) -> list[dict]:
         results = []
@@ -109,7 +121,12 @@ class Copilot:
         trace: list = []
         fixed = False
         for _ in range(self.cfg["max_tool_rounds"] + 2):
-            resp = self._call()
+            try:
+                resp = self._call()
+            except ApiError as e:
+                if self.messages and self.messages[-1].get("content") == question:
+                    self.messages.pop()  # unanswered: keep the history valid for a retry
+                return Turn(str(e), trace, [], "api_error", self.cost.spent - start)
             self.messages.append({"role": "assistant", "content": resp.content})
             if resp.stop_reason == "tool_use":
                 self.messages.append({"role": "user", "content": self._run_tools(resp, trace)})

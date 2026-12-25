@@ -185,3 +185,17 @@ def test_api_plan_tool_and_chat():
     assert c.post("/plan", json={"budget_inr": -5}).status_code == 422
     ch = c.post("/chat", json={"message": "hi", "session_id": sid}).json()
     assert ch["answer"] == "hello" and ch["session_id"] == sid
+
+
+def test_api_failure_is_a_readable_turn():
+    class Boom(Exception):
+        status_code = 400
+        message = "Your credit balance is too low (request_id: req_1)"
+
+    def fail(_messages):
+        raise Boom()
+
+    bot = Copilot(Toolbox(planner()), FakeClient([fail]), cfg())
+    t = bot.ask("plan 10 lakh")
+    assert t.stop_reason == "api_error" and "credit balance is too low" in t.answer
+    assert "request_id" not in t.answer and bot.messages == []
