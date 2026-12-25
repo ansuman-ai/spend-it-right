@@ -23,7 +23,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | 1 | Repo, data warehouse, YouTube ingestion, snapshots, Wikipedia trends | ✅ |
 | 2 | Point-in-time features, leakage tests, embeddings, topic clustering | ✅ |
 | 3–4 | Influencer Intel: quantile LightGBM, ranker, conformal ranges, baselines, growth-curve labels, creator forecast, mDeBERTa text model, SHAP explanations | ✅ |
-| 5 | Trend Scout, Campaign Auditor | ⏳ |
+| 5 | Trend Scout, Campaign Auditor, Bayesian mid-campaign reallocation | ✅ |
 | 6 | Arbitration, optimizer, counterfactuals | ⏳ |
 | 7–8 | LLM orchestration, API, web app | ⏳ |
 | 9–10 | Evaluation report, deployment, demo | ⏳ |
@@ -102,6 +102,20 @@ powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu-24.04\home\<user>\spend-i
 ```
 
 Logs go to `data/logs/`. 800 units a day are reserved for this job, so bulk ingest never starves it.
+
+## Day 5: Trend Scout, Campaign Auditor, mid-campaign reallocation
+
+```bash
+make day5   # = make trend audit realloc-backtest (CPU, under a minute)
+```
+
+| Command | What it does | Output |
+|---|---|---|
+| `make trend` | Forecasts each niche's Wikipedia interest 1–4 weeks ahead with an 80% range, tested against a random walk and last year's pattern | `data/models/trend_v1/` |
+| `make audit` | Gives each creator review notes (engagement against similar channels, views per subscriber, late view jumps, subscriber jumps) and a content profile | `data/models/audit_v1/creator_audit.parquet` |
+| `make realloc-backtest` | Replays campaigns on test-period posts: updates each creator from the first post, moves the unspent budget, and scores the result on the creators' real later posts | `data/models/realloc_v1/backtest.json` |
+
+The auditor's notes are reasons to look closer before booking, never claims of fraud. Details are in [docs/day5.md](docs/day5.md).
 
 ## Data and privacy
 

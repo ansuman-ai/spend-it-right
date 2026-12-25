@@ -8,6 +8,8 @@ import logging
 import sys
 from datetime import date
 
+import pandas as pd
+
 from sir import db
 from sir.config import get_settings, load_yaml
 from sir.privacy import get_salt
@@ -158,6 +160,56 @@ def cmd_train_creator(args, settings, con) -> dict:
             "by_size": r["by_size"]}
 
 
+def cmd_trend(args, settings, con) -> dict:
+    from sir.features.io import load_tables
+    from sir.trend.scout import TREND_VERSION, run_trend_scout
+
+    cfg = load_yaml("scout.yaml")["trend"]
+    lcfg = load_yaml("intel.yaml")["lgbm"]
+    tables = load_tables(con)
+    path = _features_dir(settings) / "dataset_v1.parquet"
+    dataset = pd.read_parquet(path) if path.exists() else None
+    r = run_trend_scout(tables.wiki, cfg, lcfg, _models_dir(settings) / TREND_VERSION, dataset)
+    short = {h: {"lgbm_mae": round(m["T1_lgbm_cqr"]["mae"], 4),
+                 "random_walk_mae": round(m["T0_random_walk"]["mae"], 4),
+                 "seasonal_naive_mae": round(m["T0b_seasonal_naive"]["mae"], 4),
+                 "coverage": round(m["T1_lgbm_cqr"]["coverage"], 4),
+                 "direction_accuracy": round(m["direction_accuracy"], 4)}
+             for h, m in r["by_horizon"].items()}
+    return {"weeks": r["weeks"], "niches": r["niches"], "rows": r["rows"],
+            "by_horizon": short, "creator_lift_check": r["creator_lift_check"],
+            "outlook_4w": r["outlook_4w"]}
+
+
+def cmd_audit(args, settings, con) -> dict:
+    from sir.audit.auditor import AUDIT_VERSION, load_audit_tables, run_audit
+
+    cfg = load_yaml("scout.yaml")["audit"]
+    r = run_audit(load_audit_tables(con), cfg, _models_dir(settings) / AUDIT_VERSION)
+    return {k: r[k] for k in ("creators", "review", "signal_counts", "signal_coverage",
+                              "wording")}
+
+
+def cmd_realloc_backtest(args, settings, con) -> dict:
+    from sir.features.growth import GrowthCurve
+    from sir.plan.realloc import backtest, calibrate_sigma
+
+    cfg = load_yaml("scout.yaml")["realloc"]
+    fdir = _features_dir(settings)
+    df = pd.read_parquet(fdir / "dataset_v1.parquet")
+    spec = json.loads((fdir / "spec_v1.json").read_text())
+    gc = spec.get("growth_curve")
+    curve = GrowthCurve.from_json(gc) if gc else None
+    cal = calibrate_sigma(df, curve)
+    cfg["sigma"] = cal["sigma"]
+    r = backtest(df, cfg, curve, n_campaigns=cfg["backtest_campaigns"])
+    r["sigma_measured"] = cal["measured"]
+    out = _models_dir(settings) / "realloc_v1"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "backtest.json").write_text(json.dumps(r, indent=2))
+    return r
+
+
 def cmd_text_model(args, settings, con) -> dict:
     from sir.intel.data import load_frame
     from sir.intel.text_model import run_text_model
@@ -301,6 +353,9 @@ def build_parser() -> argparse.ArgumentParser:
     lb.add_argument("--dry-run", action="store_true", help="only print the cost estimate")
     lb.add_argument("--no-titles", action="store_true")
     sub.add_parser("evaluate", help="compare the model with all baselines on the test split")
+    sub.add_parser("trend", help="Trend Scout: 1-4 week niche interest forecasts with ranges")
+    sub.add_parser("audit", help="Campaign Auditor: review notes and content profile per creator")
+    sub.add_parser("realloc-backtest", help="replay mid-campaign reallocation on test posts")
     return p
 
 
@@ -309,6 +364,7 @@ COMMANDS = {
     "snapshot": cmd_snapshot, "wiki": cmd_wiki, "status": cmd_status,
     "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
     "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
+    "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
 }
 
 

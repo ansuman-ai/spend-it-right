@@ -1,0 +1,33 @@
+# Day 5: Trend Scout, Campaign Auditor, mid-campaign reallocation.
+
+trend:
+  horizons: [1, 2, 3, 4]        # weeks ahead
+  min_days_per_week: 5          # an article-week needs this many daily counts
+  test_weeks: 26                # newest weeks held out for evaluation
+  cal_weeks: 26                 # weeks before them for conformal calibration
+  nominal_coverage: 0.8
+  num_leaves: 15
+  min_data_in_leaf: 30
+
+audit:
+  min_video_age_days: 7         # counts of brand-new videos are still moving
+  min_videos: 8
+  z_threshold: 3.0              # robust z (median/MAD) against similar channels
+  min_scale_log: 0.15           # MAD floor for log ratios, so near-identical peers do not
+                                # turn small differences into big z-scores
+  late_min_age_days: 30         # "old video" for late view jumps
+  late_max_daily_growth: 0.1    # >10.5% more views per day on an old video
+  late_share_threshold: 0.2
+  min_late_intervals: 10
+  min_sub_days: 7
+  sub_jump_z: 6.0
+
+realloc:
+  s_post: 0.7                   # spread of one post around the creator's level (log views)
+  objective: median             # median | mean | p25 value of a post
+  decay: 0.85                   # each extra post by the same creator is worth 15% less
+  draws: 4000
+  min_confidence: 0.7           # keep the old plan unless P(new beats old) >= this
+  backtest_reading_age_days: 3
+  backtest_prior_sd: 0.6
+  backtest_campaigns: 300
