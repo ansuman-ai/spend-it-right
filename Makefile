@@ -97,5 +97,8 @@ plan:             ## Rs 10L plan + why-not + cut-to-6L + budget curve + price se
 plan-backtest:    ## planner vs most-followed / most-viewed / random on the test period
 	$(PY) -m sir.cli plan-backtest
 
-.PHONY: plan plan-backtest day6
+plan-summary:     ## short summary of the last plan + backtest (paste into chat)
+	$(PY) scripts/plan_summary.py
+
+.PHONY: plan plan-backtest plan-summary day6
 day6: train-creator plan plan-backtest
