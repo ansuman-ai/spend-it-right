@@ -121,6 +121,7 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             "audit": [{"creator": r.creator, "niche": r.niche, "review": r.audit_review,
                        "notes": r.audit_notes} for r in flagged.itertuples()],
             "llm_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
+            "as_of": str(getattr(pl, "now", "") or "")[:10],   # the past date treated as today
         }
 
     @app.get("/candidates")
@@ -131,7 +132,7 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
         chosen = {a["creator"] for a in pl.plan_["allocation"]} if pl.plan_ else set()
         cols = [x for x in ("creator", "niche", "main_format", "cost", "status",
                             "adj_views_p10", "adj_views_p50", "adj_views_p90", "views_p50",
-                            "usual_views", "audit_review") if x in c]
+                            "usual_views", "audit_review", "forecast_source", "hist_n") if x in c]
         rows = c[cols].assign(in_plan=c["creator"].isin(chosen)).head(limit)
         rows = rows.astype(object).where(rows.notna(), None)
         return {"session_id": sid, "candidates": rows.to_dict(orient="records")}

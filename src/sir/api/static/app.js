@@ -91,6 +91,12 @@ async function init() {
   $("#chat-open").onclick = () => { $("#drawer").hidden = false; $("#chat-open").hidden = true; $("#q").focus(); };
   $("#chat-close").onclick = () => { $("#drawer").hidden = true; $("#chat-open").hidden = false; };
   $("#ask").onsubmit = (e) => { e.preventDefault(); chat($("#q").value); };
+  $("#approve").onclick = review;
+  $("#ap-back").onclick = $("#ap-close").onclick = closeApproval;
+  $("#ap-ok").onclick = approve;
+  $("#ap-csv").onclick = downloadCsv;
+  $("#ap-print").onclick = () => print();
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#approval").hidden) closeApproval(); });
   addMsg("bot", "Hi! Ask in English or Hinglish: <em>why not a creator, cut the budget, a safer plan</em>. I take every number from the planner's tools, and a check confirms it.");
 
   try { state.meta = await api("/meta"); }
@@ -147,6 +153,10 @@ function syncBrief(p) {
 }
 
 async function show(p) {
+  if (state.approved && state.approved.key !== planKey(p)) {   // the plan changed: approval no longer holds
+    state.approved = null;
+    $("#approved-badge").innerHTML = "plan changed since the last approval · review it again";
+  }
   state.plan = p; syncBrief(p);
   state.cands = (await api("/candidates")).candidates;
   $("#empty").hidden = true; $("#hero").hidden = false; $("#results").hidden = false;
@@ -328,8 +338,8 @@ function lineup(alloc) {
     <div class="avatar">${esc(a.creator.slice(-2).toUpperCase())}</div>
     <div><div class="who">${esc(a.creator)} ${auditTag(a.audit_review)}</div>
       <div class="meta">${esc(a.niche.replace(/_/g, " "))} · ${esc(a.main_format)} · ${a.posts} post${a.posts > 1 ? "s" : ""}</div>
-      <div class="minibar" title="80% range of views per post"><i style="left:${100 * a.views_p10 / max}%;width:${100 * (a.views_p90 - a.views_p10) / max}%"></i></div></div>
-    <div class="lu-num"><b>${indian(a.views_p50)}</b> views/post<small>${inr(a.spend)}</small></div></div>`).join("");
+      <div class="minibar" title="80% range of views from this creator's posts"><i style="left:${100 * a.views_p10 / max}%;width:${100 * (a.views_p90 - a.views_p10) / max}%"></i></div></div>
+    <div class="lu-num"><b>${indian(a.views_p50)}</b> views${a.posts > 1 ? ` · ${a.posts} posts` : ""}<small>${inr(a.spend)}</small></div></div>`).join("");
   $$("#lineup .lu").forEach((d) => { d.classList.add("fade-in"); d.onclick = () => { $("#wn-pick").value = d.dataset.c; explain(d.dataset.c); }; });
 }
 const auditTag = (r) => r === "closer look advised" ? `<span class="tag bad">closer look</span>` : r === "minor note" ? `<span class="tag warn">minor note</span>` : "";
@@ -397,6 +407,88 @@ async function midUpdate() {
       <table><tr><th>Creator</th><th class="num">30-day projection from early views</th><th class="num">Views/post: before → after</th><th class="num">Posts left</th></tr>${rows}</table></div>`;
   } catch (e) { $("#mid-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
   busy(btn, false);
+}
+
+// ---------- review & approve ----------
+// The approval page only re-arranges what the planner returned; the one figure it adds
+// (price sensitivity) comes from the planner's own tool.
+const planKey = (p) => JSON.stringify([p.budget, p.risk, p.allocation.map((a) => [a.creator, a.posts])]);
+const SIM = `<span class="sim" title="simulated: an assumed rate card, not real quotes">simulated</span>`;
+async function review() {
+  const p = state.plan; if (!p) return;
+  const done = state.approved && state.approved.key === planKey(p);
+  $("#ap-body").innerHTML = approvalHtml(p, done ? state.approved : null, null);
+  $("#ap-review").hidden = done; $("#ap-done").hidden = !done;
+  $("#approval").hidden = false; (done ? $("#ap-close") : $("#ap-ok")).focus();
+  try {   // what could prove the plan wrong: the prices, measured by re-planning at other prices
+    const s = await tool("price_sensitivity");
+    if (!$("#approval").hidden && planKey(state.plan) === planKey(p)) {
+      state.sens = s; $("#ap-body").innerHTML = approvalHtml(p, done ? state.approved : null, s);
+    }
+  } catch (e) { /* the page stands without it */ }
+}
+function approve() {
+  const p = state.plan, at = new Date();
+  state.approved = { key: planKey(p), at, ref: "SIR-" + hash(planKey(p)) };
+  $("#ap-body").innerHTML = approvalHtml(p, state.approved, state.sens);
+  $("#ap-review").hidden = true; $("#ap-done").hidden = false; $("#ap-close").focus();
+  $("#approved-badge").innerHTML = `<span class="approved">✓ Approved</span> ${at.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · ${state.approved.ref}`;
+}
+function closeApproval() { $("#approval").hidden = true; $("#approve").focus(); }
+function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36).toUpperCase().slice(0, 6); }
+
+function approvalHtml(p, ap, sens) {
+  const m = state.meta || {}, rc = m.rate_card, ev = p.evidence || m.evidence || {}, n = (k) => (p.rule_counts || {})[k] || 0;
+  const [lo, mid, hi] = p.total_views_p10_p50_p90;
+  const picked = new Set(p.allocation.map((a) => a.creator));
+  const thin = state.cands.filter((c) => picked.has(c.creator) && c.forecast_source === "niche_prior").map((c) => c.creator);
+  const noted = p.allocation.filter((a) => a.audit_review === "minor note").map((a) => a.creator);
+  const stamp = ap ? `<span class="ap-stamp ok">✓ Approved ${esc(ap.at.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))} · ${esc(ap.ref)}</span>`
+    : `<span class="ap-stamp">Draft · not approved yet</span>`;
+  const rows = p.allocation.map((a) => `<tr><td>${esc(a.creator)}</td><td>${esc(a.niche.replace(/_/g, " "))}</td><td>${esc(a.main_format)}</td>
+    <td class="num">${a.posts}</td><td class="num">${inr(a.spend)}</td>
+    <td class="num"><b>${indian(a.views_p50)}</b> <small class="muted">(${indian(a.views_p10)} – ${indian(a.views_p90)})</small></td>
+    <td>${["minor note", "closer look advised"].includes(a.audit_review) ? esc(a.audit_review) : ""}</td></tr>`).join("");
+  const wrong = [
+    `<b>Real prices.</b> Every price is an assumed rate card${rc ? ` (₹${rc.cpm_inr.long} / ₹${rc.cpm_inr.short} per 1,000 usual views, long / Shorts, minimum ₹${rc.min_fee_inr.toLocaleString("en-IN")})` : ""} ${SIM}.` +
+      (sens ? ` If quotes come in 20% dearer, the same budget buys about ${indian(sens.prices_higher.views_p50)} views (P50) and ${Math.round(100 * sens.prices_higher.same_creators_share)}% of the line-up stays; 20% cheaper gives ${indian(sens.prices_lower.views_p50)}.` : " Replace them with real quotes before booking."),
+    `<b>The total falls below ${indian(lo)}.</b> That is the bad case (P10): it should happen in about 1 campaign in 10. Lower than that, or several campaigns in a row near it, means the forecast is off.`,
+    `<b>Early views.</b> Three days after posts go live, enter their views under <i>Live campaign</i>; remaining budget moves only if the new plan beats the old in most simulations.`,
+    thin.length && `<b>Thin history.</b> ${thin.length} of these creators had too little history for the model, so their forecast is their niche's average with a wider range: ${thin.map(esc).join(", ")}.`,
+    noted.length && `<b>Audit notes.</b> ${noted.length} of these creators carry a minor audit note (kept with a 10% haircut and a wider range): ${noted.map(esc).join(", ")}. Check them before booking.`,
+    ev.trend_creator_spearman != null && `<b>Trends.</b> Niche trends link only weakly to creator views (Spearman ${ev.trend_creator_spearman}), so they were used as a tie-breaker, not a reason.`,
+  ].filter(Boolean);
+  const given = [
+    n("audit_closer_look") && `${n("audit_closer_look")} creator(s) left out until a person reviews their numbers (“closer look advised”: something to check, not an accusation).`,
+    n("brief_niche") && `${n("brief_niche")} outside the chosen niches.`, n("brief_format") && `${n("brief_format")} on the other format.`,
+    n("kids_content") && `${n("kids_content")} making content for kids.`, n("inactive") && `${n("inactive")} inactive for over 60 days.`,
+    p.unspent ? `${inr(p.unspent)} left unspent: no further post was worth its price.` : "",
+    `Wider reach for less certainty: the <i>risk</i> setting (${p.risk}) trades the average for a better bad case.`,
+  ].filter(Boolean);
+  return `<div class="ap-head"><div><h2 id="ap-title">Campaign plan · ${inr(p.budget)}</h2>
+      <div class="muted">${p.creators} creators · ${p.posts} posts${m.as_of ? ` · data as of ${esc(m.as_of)}` : ""}</div></div>${stamp}</div>
+    <div class="ap-kpis"><div><span>Spend</span><b>${inr(p.spent)}</b></div>
+      <div><span>Expected views (P50)</span><b>${indian(mid)}</b></div>
+      <div><span>80% range</span><b>${indian(lo)} – ${indian(hi)}</b></div>
+      <div><span>Cost per 1,000 views</span><b>₹${p.cost_per_1000_views_p50}</b> ${SIM}</div></div>
+    <h3>Who to back</h3>
+    <div class="ap-table"><table><tr><th>Creator</th><th>Niche</th><th>Format</th><th class="num">Posts</th><th class="num">Spend ${SIM}</th><th class="num">Views from these posts · P50 (80%)</th><th>Audit</th></tr>${rows}</table></div>
+    <p class="muted">Views are 30-day forecasts from the trained Influencer Intel model, summed over each creator's posts; creators are pseudonyms. Prices are simulated.</p>
+    <h3>What could prove this plan wrong</h3><ul>${wrong.map((x) => `<li>${x}</li>`).join("")}</ul>
+    <h3>What was given up</h3><ul>${given.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+}
+function downloadCsv() {
+  const p = state.plan, ap = state.approved || {}, q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["creator", "niche", "format", "posts", "spend_inr_simulated", "views_p10", "views_p50", "views_p90", "audit"];
+  const lines = [
+    `# Spend It Right plan ${ap.ref || "(draft)"}${ap.at ? " approved " + ap.at.toISOString() : ""}`,
+    `# budget_inr ${p.budget}, spent ${p.spent}, total views p10/p50/p90 ${p.total_views_p10_p50_p90.join("/")}; prices are a simulated rate card`,
+    head.join(","),
+    ...p.allocation.map((a) => [a.creator, a.niche, a.main_format, a.posts, a.spend, a.views_p10, a.views_p50, a.views_p90, a.audit_review || ""].map(q).join(",")),
+  ];
+  const url = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+  const el = Object.assign(document.createElement("a"), { href: url, download: `spend-it-right-${ap.ref || "draft"}.csv` });
+  document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---------- chat ----------

@@ -37,6 +37,10 @@
       <div class="big" id="h-views">—</div>
       <div class="range" id="h-range"></div>
       <div class="range-caption" id="h-range-cap"></div>
+      <div class="hero-actions">
+        <button id="approve" class="go small">Review &amp; approve <span>→</span></button>
+        <span id="approved-badge" class="muted"></span>
+      </div>
     </div>
     <div class="hero-stats" id="h-stats"></div>
   </section>
@@ -103,6 +107,21 @@
   <form id="ask" class="ask"><input id="q" placeholder="Ask in English or Hinglish…" autocomplete="off"><button class="go small">Send</button></form>
 </aside>
 <div id="tip" class="tip" hidden></div>
+<!-- review and approve: the plan as one page the manager can sign off, download or print -->
+<div id="approval" class="modal" role="dialog" aria-modal="true" aria-labelledby="ap-title" hidden>
+  <div class="sheet">
+    <div id="ap-body"></div>
+    <div class="ap-actions no-print" id="ap-review">
+      <button id="ap-back" class="ghost">Back to edit</button>
+      <button id="ap-ok" class="go small">Approve this plan ✓</button>
+    </div>
+    <div class="ap-actions no-print" id="ap-done" hidden>
+      <button id="ap-csv" class="ghost">Download CSV</button>
+      <button id="ap-print" class="ghost">Save as PDF / print</button>
+      <button id="ap-close" class="go small">Done</button>
+    </div>
+  </div>
+</div>
 <script src="/static/app.js"></script>
 </body>
 </html>

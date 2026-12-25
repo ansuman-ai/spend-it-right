@@ -185,11 +185,12 @@ def test_api_plan_tool_and_chat():
     assert c.post("/tool/nope", json={}).status_code == 404
     assert c.post("/plan", json={"budget_inr": -5}).status_code == 422
     m = c.get("/meta").json()
-    assert m["niches"] == ["beauty", "food", "tech"] and "rate_card" in m
+    assert m["niches"] == ["beauty", "food", "tech"] and "rate_card" in m and "as_of" in m
     cands = c.get(f"/candidates?session_id={sid}").json()["candidates"]
     assert sum(x["in_plan"] for x in cands) == r["plan"]["creators"]
     page = c.get("/")
     assert page.status_code == 200 and "Spend It Right" in page.text
+    assert 'id="approve"' in page.text and 'id="ap-csv"' in page.text   # goal -> approved plan
     assert c.get("/static/app.js").status_code == 200
     ch = c.post("/chat", json={"message": "hi", "session_id": sid}).json()
     assert ch["answer"] == "hello" and ch["session_id"] == sid
