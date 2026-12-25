@@ -80,13 +80,13 @@ train-creator:    ## creator-level 30-day forecast
 day4: features text-model train train-creator evaluate
 
 trend:            ## Trend Scout: weekly niche interest forecasts (CPU, seconds)
-	python -m sir.cli trend
+	$(PY) -m sir.cli trend
 
 audit:            ## Campaign Auditor: review notes + content profiles per creator
-	python -m sir.cli audit
+	$(PY) -m sir.cli audit
 
 realloc-backtest: ## replay mid-campaign Bayesian reallocation on test-period posts
-	python -m sir.cli realloc-backtest
+	$(PY) -m sir.cli realloc-backtest
 
 .PHONY: trend audit realloc-backtest day5
 day5: trend audit realloc-backtest
