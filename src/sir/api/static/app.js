@@ -67,12 +67,12 @@ const FORMATS = [["any", "any format"], ["long", "long videos"], ["short", "Shor
 const RISKS = [[0.3, "balanced"], [0.7, "safe"], [0, "bold"]];
 
 async function init() {
-  const saved = localStorage.getItem("theme");
+  const saved = localStorage.getItem("sir-theme");
   if (saved) document.documentElement.dataset.theme = saved;
   setThemeIcon();
   $("#theme").onclick = () => {
     const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); setThemeIcon();
+    document.documentElement.dataset.theme = t; localStorage.setItem("sir-theme", t); setThemeIcon();
     if (state.plan) { scatter(); curve(state.curvePts); }
   };
   $("#fmt-btn").onclick = (e) => cycle(e.currentTarget, FORMATS);
