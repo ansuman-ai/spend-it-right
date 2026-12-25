@@ -352,6 +352,17 @@ def test_creator_training_end_to_end(data_dir):
     calib = json.loads((data_dir / "models" / "plans" / "calibration.json").read_text())
     assert calib["recommended_s_post"] > 0
     assert Planner(data_dir, load_yaml("plan.yaml")).evidence["s_post_source"] == "training posts"
+    # demo bundle: same plan as the full planner, no real channel IDs
+    bdir = data_dir.parent / "bundle"
+    assert cli.main(["export-demo", "--out", str(bdir)]) == 0
+    raw = (bdir / "candidates.json").read_text()
+    assert "channel_id" not in raw and "UC" not in raw.replace("UCB", "")
+    full = Planner(data_dir, load_yaml("plan.yaml"))
+    demo = Planner.from_bundle(bdir, load_yaml("plan.yaml"))
+    a, b = full.plan(300_000), demo.plan(300_000)
+    assert a["total_views_p10_p50_p90"] == b["total_views_p10_p50_p90"]
+    assert [x["creator"] for x in a["allocation"]] == [x["creator"] for x in b["allocation"]]
+    assert "answer" in demo.why_not(demo.candidates["creator"].iloc[-1])
     assert cli.main(["report"]) == 0
     rep = (data_dir.parent / "reports" / "eval_report.md").read_text()
     for section in ("## Headline", "creator-level forecast", "Example plan", "Planner backtest",

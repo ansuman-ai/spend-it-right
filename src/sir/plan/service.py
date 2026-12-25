@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from sir.intel.creator import CREATOR_VERSION, CreatorModel
 from sir.plan.arbitration import arbitrate
 from sir.plan.candidates import build_candidates
 from sir.plan.counterfactual import budget_curve, change_budget, price_sensitivity, why_not
@@ -27,6 +26,7 @@ class Planner:
         # same loader as training: adds topics and the out-of-fold text prediction,
         # which the creator model uses as features
         from sir.config import load_yaml
+        from sir.intel.creator import CREATOR_VERSION, CreatorModel
         from sir.intel.data import load_frame
 
         use_topics = load_yaml("intel.yaml")["features"]["use_topics"]
@@ -55,6 +55,39 @@ class Planner:
                                            quotes)
         self.c = None
         self.plan_ = None
+
+    # ---- demo bundle: what a deployed prototype needs, without the raw data
+    BUNDLE_DROP = ("channel_id", "subscribers")   # real IDs and exact counts stay home
+
+    def save_bundle(self, out: Path) -> dict:
+        """Pseudonymised candidates + settings, enough to serve the planner and co-pilot.
+        Drops the real channel ID and subscriber counts; creators stay cr_ pseudonyms."""
+        out.mkdir(parents=True, exist_ok=True)
+        c = self.candidates.drop(columns=[x for x in self.BUNDLE_DROP if x in self.candidates])
+        c.to_json(out / "candidates.json", orient="records", date_format="iso", indent=0)
+        meta = {"now": str(self.now), "evidence": self.evidence,
+                "optimizer": {k: self.cfg["optimizer"][k] for k in ("rho", "s_post")},
+                "rate_card": self.cfg["rate_card"], "creators": len(c),
+                "dropped_columns": [x for x in self.BUNDLE_DROP if x in self.candidates]}
+        (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str))
+        return {"written": [str(out / "candidates.json"), str(out / "meta.json")],
+                "creators": len(c)}
+
+    @classmethod
+    def from_bundle(cls, path: Path, cfg: dict) -> Planner:
+        pl = cls.__new__(cls)
+        meta = json.loads((path / "meta.json").read_text())
+        pl.cfg = json.loads(json.dumps(cfg))
+        pl.cfg["optimizer"].update(meta["optimizer"])
+        pl.cfg["rate_card"] = meta["rate_card"]   # prices must match the bundled costs
+        pl.now = pd.Timestamp(meta["now"])
+        pl.evidence = meta["evidence"] | {"source": "demo bundle"}
+        c = pd.read_json(path / "candidates.json", orient="records")
+        if "last_post" in c:
+            lp = pd.to_datetime(c["last_post"], utc=True)
+            c["last_post"] = lp if pl.now.tzinfo is not None else lp.dt.tz_localize(None)
+        pl.candidates, pl.c, pl.plan_ = c, None, None
+        return pl
 
     def plan(self, budget: float, brief: dict | None = None, risk: float | None = None) -> dict:
         self.c = arbitrate(self.candidates, self.cfg, self.evidence, brief, self.now)

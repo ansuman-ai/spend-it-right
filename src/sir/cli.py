@@ -281,6 +281,15 @@ def cmd_plan_calibrate(args, settings, con) -> dict:
     return r
 
 
+def cmd_export_demo(args, settings, con) -> dict:
+    from pathlib import Path
+
+    from sir.plan.service import Planner
+
+    pl = Planner(settings.data_dir, load_yaml("plan.yaml"))   # no subscriber counts
+    return pl.save_bundle(Path(args.out))
+
+
 def cmd_report(args, settings, con) -> dict:
     from sir.report import write_report
 
@@ -468,6 +477,8 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--full", action="store_true", help="print the whole allocation")
     sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
     sub.add_parser("report", help="reports/eval_report.md from every saved result")
+    ex = sub.add_parser("export-demo", help="pseudonymised planner bundle for the live demo")
+    ex.add_argument("--out", default="deploy/bundle")
     sub.add_parser("plan-calibrate", help="s_post from training posts; plan-range coverage")
     ch = sub.add_parser("chat", help="ask the co-pilot (Claude API, paid, capped per run)")
     ch.add_argument("question", nargs="+", help="one or more questions, asked in order")
@@ -481,7 +492,8 @@ COMMANDS = {
     "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
     "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
     "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
-    "plan-calibrate": cmd_plan_calibrate, "report": cmd_report, "chat": cmd_chat,
+    "plan-calibrate": cmd_plan_calibrate, "report": cmd_report,
+    "export-demo": cmd_export_demo, "chat": cmd_chat,
 }
 
 

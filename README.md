@@ -27,7 +27,8 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | 6 | Arbitration, risk-aware optimizer with niche copula, counterfactuals, plan backtest | ✅ |
 | 7 | LLM co-pilot (Claude tool use, number guard, cost cap), FastAPI backend | ✅ |
 | 8 | Web app: brief, plan with ranges, what-if curve, why-not, conflicts, audit notes, mid-campaign update, chat | ✅ |
-| 9–10 | Evaluation report, deployment, demo | ⏳ |
+| 9 | Range calibration (s_post from training posts, plan-total coverage), one evaluation report, demo bundle + Docker deploy | ✅ |
+| 10 | PDF report, video | ⏳ |
 
 ## Setup (Windows + WSL2 Ubuntu 24.04, NVIDIA GPU)
 
@@ -175,6 +176,22 @@ The app is a single page served by the API, with no build step:
 Everything except chat works without a Claude API key. The app supports light and dark mode.
 
 ![UI preview on synthetic test data](docs/images/ui_preview.png)
+
+## Day 9: honest ranges, the report, the live prototype
+
+```bash
+make day9          # plan-calibrate + plan-backtest + report + export-demo
+```
+
+- `make plan-calibrate` measures one post's spread around its creator (s_post) on **training**
+  posts only, then checks on test posts how often single posts and whole plan totals land in
+  their 80% ranges. The planner uses the measured s_post.
+- `make report` writes `reports/eval_report.md`: every model against both baselines (the
+  creator's recent average and the LLM guess), backtests, range coverage and the leakage
+  disclosure. It is built from saved results only.
+- `make export-demo` writes a pseudonymised bundle for the hosted demo. The `Dockerfile`
+  serves the app from it, with a total chat-spend cap and an optional password. Deploy steps
+  are in [docs/day9.md](docs/day9.md).
 
 ## Data and privacy
 

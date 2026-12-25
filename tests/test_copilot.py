@@ -217,3 +217,36 @@ def test_side_plan_keeps_current_plan():
     assert side["budget"] == 300000
     assert (tb.last_plan["budget"], tb.pl.plan_["spent"]) == before
     assert tb.run("why_not", {"creator": "cr_001"})["creator"] == "cr_001"
+
+
+def test_app_serves_a_demo_bundle_and_caps_total_chat_spend(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from sir.api.app import create_app
+
+    pl = planner()
+    pl.save_bundle(tmp_path / "bundle")
+    assert "UC1" not in (tmp_path / "bundle" / "candidates.json").read_text()
+    monkeypatch.setenv("SIR_BUNDLE", str(tmp_path / "bundle"))
+    monkeypatch.setenv("SIR_MAX_USD_TOTAL", "0.0001")
+    replies = [resp([block_text("Hello.")], "end_turn")] * 3
+    c = TestClient(create_app(client_factory=lambda: FakeClient(list(replies))))
+    r = c.post("/plan", json={"budget_inr": 500000}).json()
+    assert r["plan"]["creators"] > 0
+    sid = r["session_id"]
+    assert c.post("/chat", json={"message": "hi", "session_id": sid}).status_code == 200
+    capped = c.post("/chat", json={"message": "again", "session_id": sid})
+    assert capped.status_code == 429 and "budget" in capped.json()["detail"]
+
+
+def test_demo_password_protects_everything_but_health(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from sir.api.app import create_app
+
+    monkeypatch.setenv("SIR_DEMO_PASSWORD", "s3cret")
+    c = TestClient(create_app(planner=planner()))
+    assert c.get("/health").status_code == 200
+    assert c.get("/").status_code == 401
+    assert c.get("/meta", auth=("judge", "wrong")).status_code == 401
+    assert c.get("/meta", auth=("judge", "s3cret")).status_code == 200

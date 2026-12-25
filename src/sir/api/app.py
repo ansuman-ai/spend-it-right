@@ -42,9 +42,36 @@ class PlanIn(BaseModel):
 
 
 def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) -> FastAPI:
-    app = FastAPI(title="Spend It Right", version="0.7")
+    app = FastAPI(title="Spend It Right", version="0.9")
+
+    # optional shared password for a hosted demo (HTTP basic auth, any user name)
+    password = os.getenv("SIR_DEMO_PASSWORD")
+    if password:
+        import base64
+        import secrets
+
+        from fastapi import Request
+        from fastapi.responses import Response
+
+        @app.middleware("http")
+        async def demo_password(request: Request, call_next):
+            if request.url.path != "/health":
+                auth = request.headers.get("authorization", "")
+                given = ""
+                if auth.lower().startswith("basic "):
+                    try:
+                        given = base64.b64decode(auth[6:]).decode().split(":", 1)[-1]
+                    except ValueError:
+                        given = ""
+                if not secrets.compare_digest(given, password):
+                    return Response("Password required", status_code=401,
+                                    headers={"WWW-Authenticate": 'Basic realm="Spend It Right"'})
+            return await call_next(request)
     cfg = load_yaml("plan.yaml")
     sessions: dict[str, dict] = {}
+    # a public demo shares one API key: stop chat for everyone past this total
+    max_total = float(os.getenv("SIR_MAX_USD_TOTAL", "0") or 0)   # 0 = no global cap
+    spent = {"usd": 0.0}
 
     @lru_cache(maxsize=1)
     def get_planner():
@@ -52,6 +79,10 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             return planner
         from sir.plan.service import Planner
 
+        # deployed prototype: a pseudonymised bundle instead of the raw data
+        bundle = os.getenv("SIR_BUNDLE")
+        if bundle:
+            return Planner.from_bundle(Path(bundle), cfg)
         settings = get_settings()
         return Planner(settings.data_dir, cfg)
 
@@ -109,6 +140,9 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
     def chat(body: ChatIn):
         from sir.copilot.agent import Copilot
 
+        if max_total and spent["usd"] >= max_total:
+            raise HTTPException(429, "The demo's chat budget is used up for now. Everything "
+                                     "else (plans, what-ifs, why-not) still works.")
         sid, s = session(body.session_id)
         if s["copilot"] is None:
             s["copilot"] = Copilot(s["toolbox"], make_client(), cfg["copilot"])
@@ -116,6 +150,7 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             t = s["copilot"].ask(body.message)
         except RuntimeError as e:
             raise HTTPException(429, str(e)) from e
+        spent["usd"] += t.usd
         planned = any(c["tool"] == "make_plan" and not c.get("error")
                       and c["input"].get("adopt", True) for c in t.tool_calls)
         return {"session_id": sid, "answer": t.answer, "tool_calls": t.tool_calls,

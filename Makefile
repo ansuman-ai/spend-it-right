@@ -106,9 +106,12 @@ plan-calibrate:   ## s_post from training posts + do plan ranges cover real test
 report:           ## reports/eval_report.md: every metric, baseline, backtest and leakage note
 	$(PY) -m sir.cli report
 
-day9: plan-calibrate plan-backtest report
+export-demo:      ## pseudonymised planner bundle for the live demo -> deploy/bundle/
+	$(PY) -m sir.cli export-demo
 
-.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report day9
+day9: plan-calibrate plan-backtest report export-demo
+
+.PHONY: plan plan-backtest plan-calibrate plan-summary day6 report export-demo day9
 day6: train-creator plan plan-backtest
 
 api:              ## co-pilot + planner API on http://localhost:8000 (docs at /docs)

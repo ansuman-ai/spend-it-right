@@ -1,0 +1,9 @@
+# what the deployed prototype needs (planner + co-pilot from a demo bundle; no training)
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2
+anthropic>=0.60
+numpy
+pandas
+pyyaml
+python-dotenv
