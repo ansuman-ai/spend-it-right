@@ -1,0 +1,85 @@
+"""Planner: loads every agent's output once and answers planning questions.
+Day 7's co-pilot calls these methods as tools; it never computes numbers itself."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from sir.intel.creator import CREATOR_VERSION, CreatorModel
+from sir.plan.arbitration import arbitrate
+from sir.plan.candidates import build_candidates
+from sir.plan.counterfactual import budget_curve, change_budget, price_sensitivity, why_not
+from sir.plan.optimizer import optimize, public
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+class Planner:
+    def __init__(self, data_dir: Path, cfg: dict, subscribers: pd.DataFrame | None = None,
+                 quotes: pd.DataFrame | None = None):
+        fdir, mdir = data_dir / "features", data_dir / "models"
+        self.cfg = json.loads(json.dumps(cfg))
+        df = pd.read_parquet(fdir / "dataset_v1.parquet")
+        self.now = df["published_at"].max()  # "today" = newest collected post
+        model = CreatorModel(mdir / CREATOR_VERSION)
+        audit_p = mdir / "audit_v1" / "creator_audit.parquet"
+        outlook_p = mdir / "trend_v1" / "outlook.parquet"
+        audit = pd.read_parquet(audit_p) if audit_p.exists() else None
+        outlook = pd.read_parquet(outlook_p) if outlook_p.exists() else None
+        trend = _read_json(mdir / "trend_v1" / "metrics.json")
+        icc = model.meta.get("residual_icc")
+        if icc:
+            self.cfg["optimizer"]["rho"] = float(max(icc, 0.05))
+        self.evidence = {
+            "trend_creator_spearman": (trend.get("creator_lift_check") or {}).get("spearman"),
+            "niche_correlation_rho": self.cfg["optimizer"]["rho"],
+            "audit_available": audit is not None, "trend_available": outlook is not None,
+        }
+        self.candidates = build_candidates(df, model, self.cfg, audit, outlook, subscribers,
+                                           quotes)
+        self.c = None
+        self.plan_ = None
+
+    def plan(self, budget: float, brief: dict | None = None, risk: float | None = None) -> dict:
+        self.c = arbitrate(self.candidates, self.cfg, self.evidence, brief, self.now)
+        self.plan_ = optimize(self.c, budget, self.cfg, risk)
+        out = public(self.plan_)
+        out["candidates"] = {"total": len(self.c),
+                             "excluded": int((self.c["status"] == "excluded").sum()),
+                             "adjusted": int((self.c["status"] == "adjusted").sum())}
+        out["conflicts"] = [{"creator": r.creator, **d} for r in self.c.itertuples()
+                            for d in json.loads(r.decisions) if d.get("conflict")
+                            or d["rule"] == "audit_closer_look"][:20]
+        out["assumptions"] = {
+            "prices": "rate card: Rs " + ", ".join(
+                f"{k} {v}/1000 views" for k, v in self.cfg["rate_card"]["cpm_inr"].items())
+            + f", minimum Rs {self.cfg['rate_card']['min_fee_inr']}" ,
+            "niche_correlation": self.cfg["optimizer"]["rho"],
+            "views": "30-day views per post, 80% ranges from the calibrated creator forecast"}
+        out["evidence"] = self.evidence
+        return out
+
+    def _need_plan(self):
+        if self.plan_ is None:
+            raise ValueError("make a plan first")
+
+    def why_not(self, creator: str) -> dict:
+        self._need_plan()
+        return why_not(self.c, self.plan_, creator, self.cfg)
+
+    def change_budget(self, new_budget: float) -> dict:
+        self._need_plan()
+        return change_budget(self.c, self.plan_, new_budget, self.cfg)
+
+    def budget_curve(self, budgets) -> list[dict]:
+        self._need_plan()
+        return budget_curve(self.c, self.plan_, budgets, self.cfg)
+
+    def price_sensitivity(self, pct: float = 0.2) -> dict:
+        self._need_plan()
+        return price_sensitivity(self.c, self.plan_, self.cfg, pct)

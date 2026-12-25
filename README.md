@@ -24,7 +24,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | 2 | Point-in-time features, leakage tests, embeddings, topic clustering | ✅ |
 | 3–4 | Influencer Intel: quantile LightGBM, ranker, conformal ranges, baselines, growth-curve labels, creator forecast, mDeBERTa text model, SHAP explanations | ✅ |
 | 5 | Trend Scout, Campaign Auditor, Bayesian mid-campaign reallocation | ✅ |
-| 6 | Arbitration, optimizer, counterfactuals | ⏳ |
+| 6 | Arbitration, risk-aware optimizer with niche copula, counterfactuals, plan backtest | ✅ |
 | 7–8 | LLM orchestration, API, web app | ⏳ |
 | 9–10 | Evaluation report, deployment, demo | ⏳ |
 
@@ -116,6 +116,20 @@ make day5   # = make trend audit realloc-backtest (CPU, under a minute)
 | `make realloc-backtest` | Replays campaigns on test-period posts: updates each creator from the first post, moves the unspent budget, and scores the result on the creators' real later posts | `data/models/realloc_v1/backtest.json` |
 
 The auditor's notes are reasons to look closer before booking, never claims of fraud. Details are in [docs/day5.md](docs/day5.md).
+
+## Day 6: arbitration, optimizer, counterfactuals, plan backtest
+
+```bash
+make day6   # = train-creator (saves test predictions) + plan + plan-backtest
+```
+
+`make plan` builds a ₹10L plan. It also shows what changes at ₹6L, the views at ¼× to 2× the budget, and how stable the plan is if prices are off by ±20%. Options:
+
+```bash
+python -m sir.cli plan --budget 1000000 --niches beauty_skincare,fashion --format short --risk 0.5 --why-not cr_ab12cd34ef56
+```
+
+The full answer is saved to `data/models/plans/last_plan.json`. Prices come from an **assumed rate card** (`configs/plan.yaml`), because real creator quotes are not public. Pass `--quotes quotes.csv` (with `creator,cost` columns) to use real prices. Details are in [docs/day6.md](docs/day6.md).
 
 ## Data and privacy
 

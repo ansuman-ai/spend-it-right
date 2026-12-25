@@ -90,3 +90,12 @@ realloc-backtest: ## replay mid-campaign Bayesian reallocation on test-period po
 
 .PHONY: trend audit realloc-backtest day5
 day5: trend audit realloc-backtest
+
+plan:             ## Rs 10L plan + why-not + cut-to-6L + budget curve + price sensitivity
+	$(PY) -m sir.cli plan --budget 1000000 --budget-to 600000 --curve --sensitivity
+
+plan-backtest:    ## planner vs most-followed / most-viewed / random on the test period
+	$(PY) -m sir.cli plan-backtest
+
+.PHONY: plan plan-backtest day6
+day6: train-creator plan plan-backtest

@@ -1,0 +1,29 @@
+# Day 6: candidates, arbitration, optimizer, counterfactuals.
+
+rate_card:                      # ASSUMED prices (real quotes are not public); replace
+  cpm_inr: {long: 900, short: 300}   # with --quotes for real ones
+  min_fee_inr: 3000
+
+arbitration:
+  max_days_since_post: 60       # inactive creators are excluded
+  minor_haircut: 0.10           # auditor "minor note": forecast -10%
+  minor_widen: 0.25             #   and range +25%
+  cold_start_widen: 0.30
+  trend_report_pct: 5.0         # report trend vs forecast when |trend| >= 5% vs niches
+  trend_min_link: 0.10          # trend gets weight only above this measured Spearman
+  trend_max_weight: 0.5
+
+optimizer:
+  risk: 0.3                     # 0 = expected views, 1 = protect the bad case
+  max_posts_per_creator: 3
+  max_budget_share: 0.2         # no creator gets more than 20% of the budget
+  rho: 0.2                      # niche correlation; replaced by the measured residual ICC
+  s_post: 0.7                   # one post around the creator's level (log views)
+  decay: 0.85                   # repeat posts reach a partly overlapping audience
+  scenarios: 2000
+  seed: 0
+  swap_rounds: 2
+
+backtest:
+  budget_fractions: [0.1, 0.25] # budget = share of the cost of buying every candidate
+  min_candidates: 10

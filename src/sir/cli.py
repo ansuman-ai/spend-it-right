@@ -210,6 +210,58 @@ def cmd_realloc_backtest(args, settings, con) -> dict:
     return r
 
 
+def _subscribers(con) -> pd.DataFrame:
+    return pd.read_sql_query("SELECT channel_id, subscriber_count FROM channels "
+                             "WHERE selected = 1 AND COALESCE(hidden_subscriber_count, 0) = 0",
+                             con)
+
+
+def cmd_plan(args, settings, con) -> dict:
+    from sir.plan.service import Planner
+
+    cfg = load_yaml("plan.yaml")
+    quotes = pd.read_csv(args.quotes) if args.quotes else None
+    pl = Planner(settings.data_dir, cfg, _subscribers(con), quotes)
+    brief = {"niches": args.niches.split(",") if args.niches else None, "format": args.format,
+             "allow_flagged": args.allow_flagged}
+    out = {"plan": pl.plan(args.budget, brief, args.risk)}
+    if args.why_not:
+        out["why_not"] = [pl.why_not(c) for c in args.why_not.split(",")]
+    if args.budget_to:
+        out["budget_change"] = pl.change_budget(args.budget_to)
+        out["budget_change"].pop("plan")
+    if args.curve:
+        out["budget_curve"] = pl.budget_curve(
+            [round(args.budget * f, -3) for f in (0.25, 0.5, 0.75, 1.0, 1.5, 2.0)])
+    if args.sensitivity:
+        out["price_sensitivity"] = pl.price_sensitivity()
+    path = _models_dir(settings) / "plans"
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "last_plan.json").write_text(json.dumps(out, indent=2, default=str))
+    if not args.full:
+        out["plan"]["allocation"] = out["plan"]["allocation"][:10]
+    return out
+
+
+def cmd_plan_backtest(args, settings, con) -> dict:
+    from sir.intel.creator import CREATOR_VERSION
+    from sir.plan.backtest import run_plan_backtest
+
+    cfg = load_yaml("plan.yaml")
+    mdir = _models_dir(settings) / CREATOR_VERSION
+    pred = pd.read_parquet(mdir / "test_predictions.parquet")
+    meta = json.loads((mdir / "conformal.json").read_text())
+    if meta.get("residual_icc"):
+        cfg["optimizer"]["rho"] = max(meta["residual_icc"], 0.05)
+    b = cfg["backtest"]
+    r = run_plan_backtest(pred, _subscribers(con), cfg, tuple(b["budget_fractions"]),
+                          b["min_candidates"])
+    out = _models_dir(settings) / "plans"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "backtest.json").write_text(json.dumps(r, indent=2))
+    return r
+
+
 def cmd_text_model(args, settings, con) -> dict:
     from sir.intel.data import load_frame
     from sir.intel.text_model import run_text_model
@@ -356,6 +408,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("trend", help="Trend Scout: 1-4 week niche interest forecasts with ranges")
     sub.add_parser("audit", help="Campaign Auditor: review notes and content profile per creator")
     sub.add_parser("realloc-backtest", help="replay mid-campaign reallocation on test posts")
+    pp = sub.add_parser("plan", help="budget plan with arbitration, ranges and counterfactuals")
+    pp.add_argument("--budget", type=float, default=1_000_000)
+    pp.add_argument("--niches", default=None, help="comma-separated niche keys")
+    pp.add_argument("--format", default="any", choices=["any", "long", "short"])
+    pp.add_argument("--risk", type=float, default=None, help="0 expected views .. 1 bad case")
+    pp.add_argument("--allow-flagged", action="store_true")
+    pp.add_argument("--quotes", default=None, help="CSV with creator,cost (real prices)")
+    pp.add_argument("--why-not", default=None, help="comma-separated cr_ ids")
+    pp.add_argument("--budget-to", type=float, default=None, help="re-plan at this budget")
+    pp.add_argument("--curve", action="store_true", help="views at 0.25x..2x the budget")
+    pp.add_argument("--sensitivity", action="store_true", help="prices +-20%%")
+    pp.add_argument("--full", action="store_true", help="print the whole allocation")
+    sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
     return p
 
 
@@ -365,6 +430,7 @@ COMMANDS = {
     "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
     "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
     "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
+    "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
 }
 
 

@@ -79,6 +79,52 @@ def niche_prior(train_w: pd.DataFrame, quantiles) -> dict:
     return out
 
 
+def residual_icc(resid: pd.Series, groups: pd.Series, min_size: int = 2) -> float:
+    """One-way ANOVA intraclass correlation of residuals within groups (0 if too few)."""
+    d = pd.DataFrame({"r": resid.to_numpy(), "g": groups.to_numpy()}).dropna()
+    sizes = d.groupby("g")["r"].transform("size")
+    d = d[sizes >= min_size]
+    if d["g"].nunique() < 5:
+        return 0.0
+    k = d.groupby("g").size()
+    n0 = (len(d) - (k**2).sum() / len(d)) / (len(k) - 1)
+    msb = (k * (d.groupby("g")["r"].mean() - d["r"].mean()) ** 2).sum() / (len(k) - 1)
+    msw = d.groupby("g")["r"].var(ddof=1).mul(k - 1).sum() / (len(d) - len(k))
+    icc = (msb - msw) / (msb + (n0 - 1) * msw) if msb + (n0 - 1) * msw > 0 else 0.0
+    return float(np.clip(icc, 0.0, 0.9))
+
+
+class CreatorModel:
+    """Load the creator forecast and predict 30-day lift ranges for planning rows
+    (one row per creator: the features of their newest post)."""
+
+    def __init__(self, model_dir: Path):
+        import lightgbm as lgb
+
+        from sir.intel.data import FeatureSet
+
+        meta = json.loads((model_dir / "conformal.json").read_text())
+        self.meta = meta
+        self.fs = FeatureSet.from_json(json.loads((model_dir / "features.json").read_text()))
+        self.models = {a: lgb.Booster(model_file=str(model_dir / f"quantile_{a:.2f}.txt"))
+                       for a in meta["quantiles"]}
+
+    def predict(self, rows: pd.DataFrame) -> pd.DataFrame:
+        rows = rows.copy()
+        rows["log_age_at_fetch"] = np.log1p(self.meta["horizon_days"])
+        raw = gbm.predict_quantiles(self.models, matrix(rows, self.fs))
+        lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], self.meta["offsets"])
+        out = pd.DataFrame({"lift_p10": lo, "lift_p50": raw[:, 1], "lift_p90": hi,
+                            "source": "creator_model"}, index=rows.index)
+        cold = (rows["hist_n"] < self.meta["min_history"]).to_numpy()
+        if cold.any():
+            prior = self.meta["niche_prior"]
+            q = np.array([prior.get(str(n), prior["__all__"]) for n in rows.loc[cold, "niche"]])
+            out.loc[cold, ["lift_p10", "lift_p50", "lift_p90"]] = q
+            out.loc[cold, "source"] = "niche_prior"
+        return out
+
+
 def run_creator_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path) -> dict:
     qs = sorted(cfg["quantiles"])
     ccfg, lcfg = cfg["creator"], cfg["lgbm"]
@@ -113,7 +159,12 @@ def run_creator_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path)
              "C0_recent_median": (np.full(len(y), spread[0]), np.zeros(len(y)),
                                   np.full(len(y), spread[1]))}
     overall = {m: score_model(y, p50, a, b, qs) for m, (a, p50, b) in preds.items()}
+    # how strongly creators in the same niche and week move together (residual ICC):
+    # the optimizer's copula uses it so a plan cannot hide risk by stacking one niche
+    resid = pd.Series(y - te_raw[:, 1])
+    icc = residual_icc(resid, pd.Series(groups))
     report = {
+        "residual_icc_niche_week": icc,
         "model_version": CREATOR_VERSION, "trained_at": datetime.now(UTC).isoformat(),
         "windows": {"all": len(w), "cold_start": int((w["hist_n"] < min_hist).sum()),
                     "train": len(train), "early_stop": len(es), "calibration": len(cal),
@@ -137,6 +188,18 @@ def run_creator_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path)
     for a, m in models.items():
         m.save_model(str(out_dir / f"quantile_{a:.2f}.txt"), num_iteration=m.best_iteration)
     (out_dir / "features.json").write_text(json.dumps(fs.to_json(), indent=1))
+    (out_dir / "conformal.json").write_text(json.dumps(
+        {"offsets": offsets, "quantiles": qs, "horizon_days": ccfg["horizon_days"],
+         "niche_prior": report["niche_prior"], "min_history": min_hist,
+         "residual_icc": icc}, indent=1))
+    pd.DataFrame({
+        "channel_id": test["channel_id"].to_numpy(), "anon_id": test["anon_id"].to_numpy(),
+        "niche": test["niche"].astype(str).to_numpy(),
+        "anchor_time": test["anchor_time"].to_numpy(), "baseline": test["baseline"].to_numpy(),
+        "format_group": test["format_group"].astype(str).to_numpy(),
+        "window_posts": test["window_posts"].to_numpy(), "c_lift": y,
+        "lift_p10": lo, "lift_p50": te_raw[:, 1], "lift_p90": hi,
+    }).to_parquet(out_dir / "test_predictions.parquet", index=False)
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2, default=str))
     (out_dir / "metrics.md").write_text(markdown_table(report) + "\n")
     return report

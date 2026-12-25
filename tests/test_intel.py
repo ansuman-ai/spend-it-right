@@ -309,6 +309,29 @@ def test_creator_training_end_to_end(data_dir):
     assert {"C1_lgbm_cqr", "C0_recent_median"} <= set(r["overall"])
     assert r["windows"]["test"] >= 20 and "__all__" in r["niche_prior"]
     assert (out / "quantile_0.50.txt").exists() and (out / "metrics.json").exists()
+    assert (out / "test_predictions.parquet").exists() and (out / "conformal.json").exists()
+    assert 0 <= r["residual_icc_niche_week"] <= 0.9
+
+    # Day 6: the planner runs end to end on the saved creator model
+    from sir.config import load_yaml
+    from sir.plan.service import Planner
+
+    pl = Planner(data_dir, load_yaml("plan.yaml"))
+    plan = pl.plan(200_000)
+    assert 0 < plan["spent"] <= 200_000 and plan["creators"] >= 1
+    lo, mid, hi = plan["total_views_p10_p50_p90"]
+    assert lo <= mid <= hi
+    out_c = [c for c in pl.candidates["creator"] if c not in
+             {a["creator"] for a in plan["allocation"]}]
+    if out_c:
+        assert "answer" in pl.why_not(out_c[0])
+    cut = pl.change_budget(100_000)
+    assert cut["views_after_p10_p50_p90"][1] <= cut["views_before_p10_p50_p90"][1]
+    from sir import cli
+    assert cli.main(["plan", "--budget", "200000", "--budget-to", "100000", "--curve",
+                     "--sensitivity"]) == 0
+    assert (data_dir / "models" / "plans" / "last_plan.json").exists()
+    assert cli.main(["plan-backtest"]) == 0
 
 
 # ---------------------------------------------------------------- text model (OOF)
