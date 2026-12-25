@@ -1,4 +1,5 @@
 import json
+import re
 import sqlite3
 from types import SimpleNamespace
 
@@ -375,6 +376,7 @@ def test_creator_training_end_to_end(data_dir):
     # missing and never prints a raw None or names a creator
     assert cli.main(["paper"]) == 0
     paper = (data_dir.parent / "reports" / "spend_it_right_report.html").read_text()
+    paper = re.sub(r"data:image/[a-z]+;base64,[A-Za-z0-9+/=]+", "", paper)  # embedded screenshot
     for section in ("Summary", "1 · Data", "4.3 Are the 80% ranges honest?", "4.4 Test the plan",
                     "Where it fails", "not run yet"):
         assert section in paper
