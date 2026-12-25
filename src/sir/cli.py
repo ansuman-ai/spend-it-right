@@ -296,6 +296,11 @@ def cmd_plan_backtest(args, settings, con) -> dict:
     meta = json.loads((mdir / "conformal.json").read_text())
     if meta.get("residual_icc"):
         cfg["optimizer"]["rho"] = max(meta["residual_icc"], 0.05)
+    cal_p = _models_dir(settings) / "plans" / "calibration.json"
+    cal = json.loads(cal_p.read_text()) if cal_p.exists() else {}
+    if cal.get("recommended_post_noise_quantiles"):   # same noise as the live planner
+        cfg["optimizer"]["post_noise_quantiles"] = cal["recommended_post_noise_quantiles"]
+        cfg["optimizer"]["s_post"] = cal.get("recommended_s_post", cfg["optimizer"]["s_post"])
     b = cfg["backtest"]
     r = run_plan_backtest(pred, _subscribers(con), cfg, tuple(b["budget_fractions"]),
                           b["min_candidates"], window_days=b.get("window_days", 14))

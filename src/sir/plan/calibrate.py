@@ -98,14 +98,50 @@ def s_for_coverage(posts: pd.DataFrame, target: float = 0.8) -> float:
     return float(ok[0]) if ok else float(grid[-1])
 
 
-def _simulate_totals(m, tau, niche_idx, n_niches, rho, s_post, n_posts, scen, rng):
+NOISE_PROBS = np.linspace(0.0025, 0.9975, 200)
+
+
+def post_residuals(df: pd.DataFrame, horizon_days: int = 30) -> np.ndarray:
+    """Training posts: each post's log views minus the median of the OTHER posts by the same
+    creator in the same window (windows with 3+ posts). Real post noise, skew and all."""
+    d = _measured(df[df["split"] == "train"]).sort_values("published_at")
+    first = d.groupby("channel_id")["published_at"].transform("min")
+    d = d.assign(win=((d["published_at"] - first) / (horizon_days * DAY)).astype(int))
+    out = []
+    for _, g in d.groupby(["channel_id", "win"]):
+        y = g["y_log_views"].to_numpy()
+        if len(y) < 3:
+            continue
+        out.extend(y[i] - np.median(np.delete(y, i)) for i in range(len(y)))
+    return np.asarray(out, float)
+
+
+def residual_summary(r: np.ndarray) -> dict:
+    """Quantile grid for sampling, plus how far the normal shape would overstate totals."""
+    if len(r) < 200:
+        return {}
+    s = float(MAD * np.median(np.abs(r - np.median(r))))
+    return {"n": len(r), "quantiles": [round(float(x), 4) for x in np.quantile(r, NOISE_PROBS)],
+            "median": round(float(np.median(r)), 3), "robust_sd": round(s, 3),
+            "mean_multiplier_real": round(float(np.mean(np.exp(r - np.median(r)))), 3),
+            "mean_multiplier_if_normal": round(float(np.exp(s * s / 2)), 3)}
+
+
+def draw_noise(rng, shape, s_post: float, q=None) -> np.ndarray:
+    """Post noise: from the empirical quantiles when given, else normal(0, s_post)."""
+    if q is not None and len(q):
+        return np.interp(rng.random(shape), NOISE_PROBS, np.asarray(q, float))
+    return rng.standard_normal(shape) * s_post
+
+
+def _simulate_totals(m, tau, niche_idx, n_niches, rho, s_post, n_posts, scen, rng, q=None):
     """Totals (views, not log) for each scenario: rows scenarios, one portfolio."""
     zn = rng.standard_normal((scen, n_niches))
     zc = rng.standard_normal((scen, len(m)))
     c = m + tau * (np.sqrt(rho) * zn[:, niche_idx] + np.sqrt(1 - rho) * zc)
     tot = np.zeros(scen)
     for j, k in enumerate(n_posts):
-        e = rng.standard_normal((scen, k)) * s_post
+        e = draw_noise(rng, (scen, k), s_post, q)
         tot += np.expm1(c[:, [j]] + e).sum(axis=1)
     return tot
 
@@ -138,9 +174,11 @@ def portfolio_coverage(posts: pd.DataFrame, settings: dict, size: int = 20,
             pick = rng.choice(len(cr), k, replace=False)
             x = cr.iloc[pick]
             actual = x["actual"].sum()
-            for name, (rho, s) in settings.items():
+            for name, setting in settings.items():
+                rho, s, q = (*setting, None)[:3]
                 tot = _simulate_totals(x["m"].to_numpy(), x["tau"].to_numpy(), nidx[pick],
-                                       len(niches), rho, s, x["n"].to_numpy(), scenarios, rng)
+                                       len(niches), rho, s, x["n"].to_numpy(), scenarios, rng,
+                                       q)
                 lo, mid, hi = np.quantile(tot, [0.1, 0.5, 0.9])
                 if name == first:
                     ratios.append(actual / mid)
@@ -165,18 +203,25 @@ def run_plan_calibration(df: pd.DataFrame, pred: pd.DataFrame, rho: float,
     est = estimate_s_post(df, horizon_days, seed=seed)
     posts = posts_with_forecast(df, pred, horizon_days)
     s_est = est["s_post"] if est["s_post"] is not None else s_post_config
+    noise = residual_summary(post_residuals(df, horizon_days))
+    q = noise.get("quantiles")
     out = {"s_post_train_estimate": est, "s_post_config": s_post_config,
-           "rho": round(rho, 3), "test_posts": len(posts)}
+           "rho": round(rho, 3), "test_posts": len(posts),
+           "post_noise_train": {k: v for k, v in noise.items() if k != "quantiles"}}
     if len(posts):
         out["single_post_coverage_80"] = single_post_coverage(
             posts, sorted({0.0, s_post_config, s_est}))
         out["s_post_for_80pct_on_test"] = s_for_coverage(posts)
-        out["portfolio"] = portfolio_coverage(posts, {
-            "planner (rho, s_post from train)": (rho, s_est),
-            "posts independent (rho = 0)": (0.0, s_est),
-            "no post noise (s_post = 0)": (rho, 0.0),
-        }, seed=seed)
+        settings = {}
+        if q:
+            settings["planner (rho, real post noise from train)"] = (rho, s_est, q)
+        settings["normal post noise (s_post from train)"] = (rho, s_est)
+        settings["posts independent (rho = 0)"] = (0.0, s_est, q)
+        settings["no post noise (s_post = 0)"] = (rho, 0.0)
+        out["portfolio"] = portfolio_coverage(posts, settings, seed=seed)
     out["recommended_s_post"] = s_est
+    if q:
+        out["recommended_post_noise_quantiles"] = q
     out["note"] = ("s_post is estimated on training posts only; the test split is used only "
                    "to check coverage. s_post_for_80pct_on_test is shown for transparency "
                    "and is not used.")

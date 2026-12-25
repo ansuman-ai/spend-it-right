@@ -329,7 +329,18 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                (f"- Single test posts inside their 80% range, by s_post: "
                f"{json.dumps(calib.get('single_post_coverage_80', {}))}. "
                f"The s_post that would give exactly 80% on test is "
-               f"{calib.get('s_post_for_80pct_on_test')} (shown, not used)."), ""]
+               f"{calib.get('s_post_for_80pct_on_test')} (shown, not used).")]
+        pn = calib.get("post_noise_train") or {}
+        if pn:
+            md += [(f"- Shape of post noise ({pn['n']} training posts, each against the median of "
+                    "the creator's other posts in the same window): summed in views, the real "
+                    f"noise adds ×{pn['mean_multiplier_real']} on average, while a normal "
+                    f"curve with the same spread would add ×{pn['mean_multiplier_if_normal']}. "
+                    + ("Real posts have a long tail of flops and a short tail of hits, so a "
+                       "normal curve overstates plan totals. "
+                       if pn["mean_multiplier_real"] < pn["mean_multiplier_if_normal"] else "")
+                    + "The planner samples the real distribution instead of a normal curve.")]
+        md += [""]
         pf = calib.get("portfolio", {})
         if pf.get("coverage_80"):
             md += [(f"Plan totals: {pf['portfolios']} random portfolios of "

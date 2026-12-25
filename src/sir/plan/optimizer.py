@@ -26,14 +26,18 @@ TAIL = 0.2
 
 
 def scenarios(c: pd.DataFrame, max_posts: int, rho: float, s_post: float, decay: float,
-              n: int = 2000, seed: int = 0) -> np.ndarray:
+              n: int = 2000, seed: int = 0, noise_q=None) -> np.ndarray:
     """(n, creators, max_posts) views of each extra post, float32."""
     rng = np.random.default_rng(seed)
     niches, inv = np.unique(c["niche"].to_numpy(), return_inverse=True)
     g = rng.standard_normal((n, len(niches)))[:, inv]
     z = np.sqrt(rho) * g + np.sqrt(1 - rho) * rng.standard_normal((n, len(c)))
     level = c["m"].to_numpy()[None, :] + c["tau_adj"].to_numpy()[None, :] * z
-    e = rng.normal(0, s_post, (n, len(c), max_posts))
+    if noise_q:   # real post noise from training posts (see plan/calibrate.py)
+        from sir.plan.calibrate import NOISE_PROBS
+        e = np.interp(rng.random((n, len(c), max_posts)), NOISE_PROBS, np.asarray(noise_q))
+    else:
+        e = rng.normal(0, s_post, (n, len(c), max_posts))
     w = decay ** np.arange(max_posts)
     return (np.expm1(level[:, :, None] + e) * w[None, None, :]).astype(np.float32)
 
@@ -85,7 +89,8 @@ def _optimize(c: pd.DataFrame, budget: float, cfg: dict, risk: float | None = No
     if pool.empty:
         raise ValueError("no eligible creators for this brief")
     if V is None:
-        V = scenarios(pool, kmax, o["rho"], o["s_post"], o["decay"], o["scenarios"], o["seed"])
+        V = scenarios(pool, kmax, o["rho"], o["s_post"], o["decay"], o["scenarios"], o["seed"],
+                      o.get("post_noise_quantiles"))
     cost = pool["cost"].to_numpy(float)
     cap_posts = np.minimum(kmax, np.floor(share * budget / cost)).astype(int)
     posts = np.zeros(len(pool), int)

@@ -124,3 +124,21 @@ def test_report_renders_audit_llm_comparison_and_range_bias(tmp_path):
     assert "no clear difference" in rep and "the LLM's 69.0%" in rep
     assert "| 20.0% | 3.0% |" in rep and "2026-11-05 0.7" in rep
     assert "one-sided" in rep and "window starting 2026-11-05" in rep
+
+
+def test_real_noise_shape_keeps_plan_totals_honest_when_normal_overstates():
+    """Skewed post noise (long left tail): a normal curve with the same robust spread
+    inflates totals; sampling the real distribution does not."""
+    import numpy as np
+
+    from sir.plan.calibrate import NOISE_PROBS, draw_noise, residual_summary
+
+    rng = np.random.default_rng(0)
+    r = -rng.gamma(1.5, 0.7, 20000)
+    r -= np.median(r)
+    s = residual_summary(r)
+    assert s["mean_multiplier_if_normal"] > s["mean_multiplier_real"] + 0.2
+    real = np.exp(rng.choice(r, 50000)).mean()
+    drawn = np.exp(draw_noise(rng, 50000, 1.0, s["quantiles"])).mean()
+    assert abs(drawn - real) / real < 0.05
+    assert len(s["quantiles"]) == len(NOISE_PROBS)

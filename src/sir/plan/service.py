@@ -44,11 +44,15 @@ class Planner:
         calib = _read_json(mdir / "plans" / "calibration.json")
         if calib.get("recommended_s_post"):   # from `make plan-calibrate` (training posts)
             self.cfg["optimizer"]["s_post"] = float(calib["recommended_s_post"])
+        if calib.get("recommended_post_noise_quantiles"):   # real noise shape, training posts
+            self.cfg["optimizer"]["post_noise_quantiles"] = calib["recommended_post_noise_quantiles"]
         self.evidence = {
             "trend_creator_spearman": (trend.get("creator_lift_check") or {}).get("spearman"),
             "niche_correlation_rho": self.cfg["optimizer"]["rho"],
             "s_post": self.cfg["optimizer"]["s_post"],
             "s_post_source": "training posts" if calib.get("recommended_s_post") else "config",
+            "post_noise": ("real distribution of training posts"
+                           if calib.get("recommended_post_noise_quantiles") else "normal"),
             "audit_available": audit is not None, "trend_available": outlook is not None,
         }
         self.candidates = build_candidates(df, model, self.cfg, audit, outlook, subscribers,
@@ -66,7 +70,9 @@ class Planner:
         c = self.candidates.drop(columns=[x for x in self.BUNDLE_DROP if x in self.candidates])
         c.to_json(out / "candidates.json", orient="records", date_format="iso", indent=0)
         meta = {"now": str(self.now), "evidence": self.evidence,
-                "optimizer": {k: self.cfg["optimizer"][k] for k in ("rho", "s_post")},
+                "optimizer": {k: self.cfg["optimizer"][k]
+                              for k in ("rho", "s_post", "post_noise_quantiles")
+                              if k in self.cfg["optimizer"]},
                 "rate_card": self.cfg["rate_card"], "creators": len(c),
                 "dropped_columns": [x for x in self.BUNDLE_DROP if x in self.candidates]}
         (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str))
