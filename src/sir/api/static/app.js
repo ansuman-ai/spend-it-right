@@ -399,6 +399,39 @@ function addMsg(who, html, cls = "") {
   $("#log").appendChild(d); $("#log").scrollTop = $("#log").scrollHeight;
   return d;
 }
+// Show a long answer from its first line, not its last.
+const scrollToStart = (el) => { $("#log").scrollTop = el.offsetTop - 8; };
+
+// Small, safe markdown: text is escaped first, then bold/italic/code, lists, tables, headings.
+function md(src) {
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<i>$2</i>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const lines = String(src).split(/\r?\n/), out = [];
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const body = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      const [head, ...rest] = body;
+      out.push(`<div class="md-table"><table><tr>${cells(head).map((c) => `<th>${inline(c)}</th>`).join("")}</tr>` +
+        rest.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("") + "</table></div>");
+    } else if (/^\s*([-*•]|\d+\.)\s+/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l), items = [];
+      while (i < lines.length && /^\s*([-*•]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*•]|\d+\.)\s+/, ""));
+      out.push(`<${ordered ? "ol" : "ul"}>${items.map((x) => `<li>${inline(x)}</li>`).join("")}</${ordered ? "ol" : "ul"}>`);
+    } else if (/^#{1,4}\s/.test(l)) { out.push(`<p><b>${inline(l.replace(/^#+\s*/, ""))}</b></p>`); i++; }
+    else if (!l.trim()) i++;
+    else {
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !/^\s*(\||[-*•]\s|\d+\.\s|#)/.test(lines[i])) para.push(lines[i++]);
+      if (!para.length) para.push(lines[i++]);
+      out.push(`<p>${para.map(inline).join("<br>")}</p>`);
+    }
+  }
+  return out.join("");
+}
 function chips() {
   const vy = (c) => c.adj_views_p50 ?? c.views_p50 ?? 0;
   const top = state.cands.filter((c) => !c.in_plan && c.status !== "excluded").sort((a, b) => vy(b) - vy(a))[0];
@@ -419,8 +452,10 @@ async function chat(q) {
       ? `<span class="badge no">not traced to a tool: ${esc(r.unsupported_numbers.join(", "))}</span>`
       : `<span class="badge ok">✓ every number traced to a tool</span>`;
     wait.className = "msg bot" + (r.stop_reason === "api_error" ? " err" : "");
-    wait.innerHTML = esc(r.answer) + "<br>" + check + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : "");
+    wait.innerHTML = md(r.answer) + check + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : "");
+    scrollToStart(wait);
     if (r.plan) await show(r.plan);
+    scrollToStart(wait);
   } catch (e) { wait.className = "msg bot err"; wait.textContent = e.message; }
 }
 

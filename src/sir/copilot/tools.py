@@ -23,7 +23,10 @@ TOOLS = [
                     "description": "niche keys to restrict to; omit for all"},
          "format": {"type": "string", "enum": ["any", "long", "short"]},
          "risk": {"type": "number", "description": "0 = maximise expected views, 1 = "
-                  "protect the bad case; default 0.3"}},
+                  "protect the bad case; default 0.3"},
+         "adopt": {"type": "boolean", "description": "true (default): this becomes the "
+                   "current plan the user sees. false: a side calculation for comparison "
+                   "(e.g. one niche at a time); the current plan stays as it was"}},
          "required": ["budget_inr"]}},
     {"name": "why_not",
      "description": "Explain why a creator is not in the current plan, what forcing them in "
@@ -102,7 +105,13 @@ class Toolbox:
         return _clean(fn(**args))
 
     # ------------------------------------------------------------------ tools
-    def t_make_plan(self, budget_inr, niches=None, format="any", risk=None):
+    def t_make_plan(self, budget_inr, niches=None, format="any", risk=None, adopt=True):
+        if not adopt:
+            saved = (self.pl.plan_, self.pl.c, self.brief, self.last_plan)
+            try:
+                return self.t_make_plan(budget_inr, niches, format, risk, adopt=True)
+            finally:
+                self.pl.plan_, self.pl.c, self.brief, self.last_plan = saved
         if budget_inr <= 0:
             raise ValueError("budget must be positive")
         known = set(self.pl.candidates["niche"])

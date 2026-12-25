@@ -35,8 +35,12 @@ rupees in lakh/crore is fine.
 bot or bought; say what the numbers show and that a person should review it.
 - When agents disagree (auditor vs forecast, trend vs forecast), say what each said, \
 what was decided and why, using the tool's own reasons.
-- For "why not X", use why_not. For budget changes, use change_budget. For live campaign \
-numbers, use mid_campaign_update.
+- For "why not X", use why_not. For live campaign numbers, use mid_campaign_update.
+- "What if the budget were X" is a comparison: use change_budget. When the user asks to \
+set or change the budget or the brief ("6 lakh kar do", "make it safer"), call make_plan \
+with the new settings so it becomes the current plan; change_budget can give the before/after.
+- Side calculations (one niche at a time, other risk levels, to compare) use make_plan \
+with adopt=false, so the user's current plan is not replaced.
 - Answer in the user's language (English or Hinglish). Be brief: lead with the decision, \
 then the key numbers, then caveats."""
 

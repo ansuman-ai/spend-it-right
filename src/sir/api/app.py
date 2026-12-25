@@ -116,7 +116,8 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             t = s["copilot"].ask(body.message)
         except RuntimeError as e:
             raise HTTPException(429, str(e)) from e
-        planned = any(c["tool"] == "make_plan" and not c.get("error") for c in t.tool_calls)
+        planned = any(c["tool"] == "make_plan" and not c.get("error")
+                      and c["input"].get("adopt", True) for c in t.tool_calls)
         return {"session_id": sid, "answer": t.answer, "tool_calls": t.tool_calls,
                 "plan": s["toolbox"].last_plan if planned else None,
                 "unsupported_numbers": t.unsupported_numbers, "stop_reason": t.stop_reason,

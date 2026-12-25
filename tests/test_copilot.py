@@ -207,3 +207,13 @@ def test_api_failure_is_a_readable_turn():
     t = bot.ask("plan 10 lakh")
     assert t.stop_reason == "api_error" and "credit balance is too low" in t.answer
     assert "request_id" not in t.answer and bot.messages == []
+
+
+def test_side_plan_keeps_current_plan():
+    tb = Toolbox(planner())
+    tb.run("make_plan", {"budget_inr": 1000000})
+    before = (tb.last_plan["budget"], tb.pl.plan_["spent"])
+    side = tb.run("make_plan", {"budget_inr": 300000, "niches": ["tech"], "adopt": False})
+    assert side["budget"] == 300000
+    assert (tb.last_plan["budget"], tb.pl.plan_["spent"]) == before
+    assert tb.run("why_not", {"creator": "cr_001"})["creator"] == "cr_001"
