@@ -59,11 +59,24 @@ def test_arbitration_rules():
     a = arb(c)
     assert a.loc[0, "status"] == "excluded" and a.loc[2, "status"] == "excluded"
     assert a.loc[4, "status"] == "excluded"
-    assert a.loc[1, "m"] == pytest.approx(c.loc[1, "log_views_p50"] + np.log(0.9))
     assert a.loc[1, "tau_adj"] > c.loc[1, "tau"]
+    # widening is mean-preserving: expected views fall by exactly the haircut, so a
+    # flagged creator never gains from its wider range (log-normal mean exp(m + tau^2/2))
+    mean = lambda m, t: np.exp(m + t**2 / 2)
+    assert mean(a.loc[1, "m"], a.loc[1, "tau_adj"]) == pytest.approx(
+        0.9 * mean(c.loc[1, "log_views_p50"], c.loc[1, "tau"]))
     assert arb(c, {"allow_flagged": True}).loc[0, "status"] != "excluded"
     assert (arb(c, {"niches": ["tech"]}).query("niche != 'tech'")["status"]
             == "excluded").all()
+
+
+def test_cold_start_range_is_wider_but_expected_views_unchanged():
+    c = candidates()
+    c.loc[3, "forecast_source"] = "niche_prior"
+    a = arb(c)
+    assert a.loc[3, "tau_adj"] > c.loc[3, "tau"] and a.loc[3, "m"] < c.loc[3, "log_views_p50"]
+    assert np.exp(a.loc[3, "m"] + a.loc[3, "tau_adj"] ** 2 / 2) == pytest.approx(
+        np.exp(c.loc[3, "log_views_p50"] + c.loc[3, "tau"] ** 2 / 2))
 
 
 def test_weak_trend_reports_conflict_but_does_not_move_forecast():

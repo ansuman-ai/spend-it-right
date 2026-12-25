@@ -10,6 +10,12 @@ Rules (configs/plan.yaml, `arbitration`):
    weight proportional to its measured link to creator views (creator_lift_check);
    when that link is weak the conflict is reported and the forecast wins.
 4. Cold-start creators (niche prior, no own history) get a wider range.
+
+Widening is mean-preserving. Views are log-normal, so a wider range around the same
+median would RAISE expected views by exp((tau_new^2 - tau^2) / 2): +35% for a cold
+start, more than undoing the minor-note haircut. Uncertainty would earn a bonus. The
+median is lowered by that amount instead, so a wider range keeps the expected views
+and only worsens the bad case, which the optimizer's risk term then charges for.
 5. Brand rules: niches allowed, format, kids content, last post too old -> excluded.
 """
 
@@ -69,12 +75,12 @@ def arbitrate(c: pd.DataFrame, cfg: dict, evidence: dict, brief: dict | None = N
             tau *= 1 + a["minor_widen"]
             d.append({"rule": "audit_minor", "agents": ["Auditor", "Influencer Intel"],
                       "says": ", ".join(json.loads(r.audit_notes)) or "unusual overall pattern",
-                      "resolution": f"kept; forecast cut {a['minor_haircut']:.0%}, "
+                      "resolution": f"kept; expected views cut {a['minor_haircut']:.0%}, "
                                     f"range widened {a['minor_widen']:.0%}"})
         if r.forecast_source == "niche_prior":
             tau *= 1 + a["cold_start_widen"]
             d.append({"rule": "cold_start", "says": "too little history; using the niche "
-                      "range, widened"})
+                      "range, widened (expected views unchanged)"})
         tv = r.trend_vs_niches_pct
         if np.isfinite(tv) and abs(tv) >= a["trend_report_pct"]:
             nudge = w_trend * np.log1p(tv / 100)
@@ -88,6 +94,7 @@ def arbitrate(c: pd.DataFrame, cfg: dict, evidence: dict, brief: dict | None = N
                                      else "forecast kept"),
                       "why": f"trend's measured link to creator views is "
                              f"{trend_rho:.2f} (Spearman), so its weight is {w_trend:.2f}"})
+        m -= (tau**2 - r.tau**2) / 2   # mean-preserving: see the module docstring
         out.iat[i, out.columns.get_loc("m")] = m
         out.iat[i, out.columns.get_loc("tau_adj")] = tau
         if d:
