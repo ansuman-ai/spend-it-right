@@ -68,6 +68,11 @@ class Planner:
             "niche_correlation": self.cfg["optimizer"]["rho"],
             "views": "30-day views per post, 80% ranges from the calibrated creator forecast"}
         out["evidence"] = self.evidence
+        rules: dict[str, int] = {}
+        for ds in self.c["decisions"]:
+            for d in json.loads(ds):
+                rules[d["rule"]] = rules.get(d["rule"], 0) + 1
+        out["rule_counts"] = rules
         return out
 
     def _need_plan(self):

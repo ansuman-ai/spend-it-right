@@ -93,6 +93,7 @@ class Toolbox:
         self.pl.plan_, self.pl.c = None, None
         self.realloc_cfg, self.curve = realloc_cfg, curve
         self.brief: dict = {}
+        self.last_plan: dict | None = None
 
     def run(self, name: str, args: dict) -> dict:
         fn = getattr(self, f"t_{name}", None)
@@ -110,8 +111,10 @@ class Toolbox:
             raise ValueError(f"unknown niches {bad}; known: {sorted(known)}")
         self.brief = {"niches": niches, "format": format}
         out = self.pl.plan(float(budget_inr), self.brief, risk)
-        out["allocation"] = out["allocation"][:25]
-        return out
+        self.last_plan = _clean(out)          # full plan for the web app
+        short = dict(out)
+        short["allocation"] = out["allocation"][:25]   # the model sees the top 25
+        return short
 
     def _need(self):
         if self.pl.plan_ is None:

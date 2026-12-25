@@ -93,13 +93,14 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
         }
 
     @app.get("/candidates")
-    def candidates(session_id: str | None = None, limit: int = 300):
+    def candidates(session_id: str | None = None, limit: int = 2000):
         sid, s = session(session_id)
         pl = s["toolbox"].pl
         c = pl.c if pl.c is not None else pl.candidates
         chosen = {a["creator"] for a in pl.plan_["allocation"]} if pl.plan_ else set()
         cols = [x for x in ("creator", "niche", "main_format", "cost", "status",
-                            "adj_views_p50", "views_p50", "audit_review") if x in c]
+                            "adj_views_p10", "adj_views_p50", "adj_views_p90", "views_p50",
+                            "usual_views", "audit_review") if x in c]
         rows = c[cols].assign(in_plan=c["creator"].isin(chosen)).head(limit)
         rows = rows.astype(object).where(rows.notna(), None)
         return {"session_id": sid, "candidates": rows.to_dict(orient="records")}
@@ -115,7 +116,9 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             t = s["copilot"].ask(body.message)
         except RuntimeError as e:
             raise HTTPException(429, str(e)) from e
+        planned = any(c["tool"] == "make_plan" and not c.get("error") for c in t.tool_calls)
         return {"session_id": sid, "answer": t.answer, "tool_calls": t.tool_calls,
+                "plan": s["toolbox"].last_plan if planned else None,
                 "unsupported_numbers": t.unsupported_numbers, "stop_reason": t.stop_reason,
                 "usd": round(t.usd, 4), "usd_total": round(s["copilot"].cost.spent, 4)}
 
@@ -123,10 +126,10 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
     def plan(body: PlanIn):
         sid, s = session(body.session_id)
         try:
-            out = s["toolbox"].run("make_plan", body.model_dump(exclude={"session_id"}))
+            s["toolbox"].run("make_plan", body.model_dump(exclude={"session_id"}))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-        return {"session_id": sid, "plan": out}
+        return {"session_id": sid, "plan": s["toolbox"].last_plan}
 
     @app.post("/tool/{name}")
     def tool(name: str, args: dict, session_id: str | None = None):

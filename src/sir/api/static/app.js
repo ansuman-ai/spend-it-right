@@ -1,328 +1,394 @@
 "use strict";
-// Spend It Right UI. Every number shown comes from the API (planner tools); this file
-// only formats and draws them.
+// Spend It Right UI. Every number on screen comes from the API (the planner's tools);
+// this file only formats and draws them.
 
 const $ = (s) => document.querySelector(s);
-const state = { session: null, meta: null, plan: null, niches: new Set(), format: "any" };
+const $$ = (s) => [...document.querySelectorAll(s)];
+const state = { session: null, meta: null, plan: null, cands: [], niches: new Set() };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// ---------- formatting (Indian units) ----------
-function indian(n, digits = 1) {
-  const a = Math.abs(n);
-  if (a >= 1e7) return (n / 1e7).toFixed(digits).replace(/\.0$/, "") + " Cr";
-  if (a >= 1e5) return (n / 1e5).toFixed(digits).replace(/\.0$/, "") + " L";
-  if (a >= 1e3) return (n / 1e3).toFixed(digits).replace(/\.0$/, "") + "k";
+// ---------- Indian number formatting ----------
+function indian(n, d = 1) {
+  const a = Math.abs(n), f = (x) => x.toFixed(d).replace(/\.0+$/, "");
+  if (a >= 1e7) return f(n / 1e7) + " Cr";
+  if (a >= 1e5) return f(n / 1e5) + " L";
+  if (a >= 1e3) return f(n / 1e3) + "k";
   return String(Math.round(n));
 }
 const inr = (n) => "₹" + indian(n);
-const views = (n) => indian(n);
 const pct = (n) => (n > 0 ? "+" : "") + Number(n).toFixed(1) + "%";
-function words(b) {
-  if (b >= 1e7) return `₹${(b / 1e7).toFixed(2).replace(/\.?0+$/, "")} crore`;
-  return `₹${(b / 1e5).toFixed(2).replace(/\.?0+$/, "")} lakh`;
+const words = (b) => b >= 1e7 ? `${+(b / 1e7).toFixed(2)} crore` : `${+(b / 1e5).toFixed(2)} lakh`;
+function parseBudget(s) {
+  s = String(s).toLowerCase().replace(/[₹,\s]/g, "");
+  const m = s.match(/^([\d.]+)(cr|crore|crores|l|lakh|lakhs|lac|k)?$/);
+  if (!m) return NaN;
+  const mult = { cr: 1e7, crore: 1e7, crores: 1e7, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, k: 1e3 }[m[2]] || 1;
+  return Math.round(parseFloat(m[1]) * mult);
 }
 
 // ---------- API ----------
-async function api(path, body, method) {
-  // /chat and /plan take the session in the body; GET and /tool/* in the query
+async function api(path, body) {
   const inBody = path === "/chat" || path === "/plan";
   if (inBody && state.session) body = { ...body, session_id: state.session };
   const url = state.session && !inBody && path !== "/meta"
     ? path + (path.includes("?") ? "&" : "?") + "session_id=" + state.session : path;
   const r = await fetch(url, {
-    method: method || (body ? "POST" : "GET"),
+    method: body ? "POST" : "GET",
     headers: body ? { "Content-Type": "application/json" } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.detail ? (typeof j.detail === "string" ? j.detail
-    : JSON.stringify(j.detail)) : r.statusText);
+  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail || r.statusText));
   if (j.session_id) state.session = j.session_id;
   return j;
 }
 const tool = (name, args = {}) => api(`/tool/${name}`, args).then((j) => j.result);
-
-function busy(btn, on, label) {
-  if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span>${label || "Working"}`; btn.disabled = true; }
-  else { btn.innerHTML = btn.dataset.l; btn.disabled = false; }
+function busy(btn, on, label = "Working") {
+  if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span>${label}`; btn.disabled = true; }
+  else if (btn.dataset.l) { btn.innerHTML = btn.dataset.l; btn.disabled = false; }
 }
+const agents = (cls) => ["#ag-intel", "#ag-trend", "#ag-audit"].forEach((id) => {
+  const el = $(id); el.classList.remove("busy");
+  if (cls === "busy") el.classList.add("busy");
+});
 
 // ---------- tooltip ----------
 const tip = $("#tip");
 function showTip(e, html) {
   tip.innerHTML = html; tip.hidden = false;
-  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
-  const y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
-  tip.style.left = x + "px"; tip.style.top = y + "px";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
 }
 const hideTip = () => { tip.hidden = true; };
 
 // ---------- brief ----------
+const FORMATS = [["any", "any format"], ["long", "long videos"], ["short", "Shorts"]];
+const RISKS = [[0.3, "balanced"], [0.7, "safe"], [0, "bold"]];
+
 async function init() {
   const saved = localStorage.getItem("theme");
   if (saved) document.documentElement.dataset.theme = saved;
+  setThemeIcon();
   $("#theme").onclick = () => {
-    const dark = getComputedStyle(document.documentElement).colorScheme === "dark";
-    const t = dark ? "light" : "dark";
-    document.documentElement.dataset.theme = t; localStorage.setItem("theme", t);
-    if (state.plan) render(state.plan);
+    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); setThemeIcon();
+    if (state.plan) { scatter(); curve(state.curvePts); }
   };
-  $("#budget").oninput = () => { $("#budget-words").textContent = words(+$("#budget").value); };
-  const riskWords = (v) => v <= 0.1 ? "max expected views" : v >= 0.8 ? "protect the bad case" : "balanced";
-  $("#risk").oninput = () => { $("#risk-words").textContent = riskWords(+$("#risk").value); };
-  document.querySelectorAll("#format button").forEach((b) => b.onclick = () => {
-    document.querySelectorAll("#format button").forEach((x) => x.classList.remove("on"));
-    b.classList.add("on"); state.format = b.dataset.v;
-  });
+  $("#fmt-btn").onclick = (e) => cycle(e.currentTarget, FORMATS);
+  $("#risk-btn").onclick = (e) => cycle(e.currentTarget, RISKS);
+  $("#niche-btn").onclick = (e) => { e.stopPropagation(); const p = $("#niche-pop"); p.hidden = !p.hidden; placePop(); };
+  document.addEventListener("click", (e) => { if (!$("#niche-pop").contains(e.target)) $("#niche-pop").hidden = true; });
+  $("#budget").addEventListener("keydown", (e) => { if (e.key === "Enter") makePlan(); });
+  const fit = () => { $("#budget").style.width = Math.max(4, $("#budget").value.length + 0.5) + "ch"; };
+  $("#budget").addEventListener("input", fit); fit(); state.fit = fit;
   $("#go").onclick = makePlan;
-  $("#rebudget").onclick = rebudget;
   $("#sens").onclick = sensitivity;
-  $("#wn-go").onclick = () => whyNot($("#wn-pick").value);
+  $("#wn-pick").onchange = () => explain($("#wn-pick").value);
   $("#mid-go").onclick = midUpdate;
-  $("#ask").onsubmit = (e) => { e.preventDefault(); chat(); };
-  try {
-    state.meta = await api("/meta");
-  } catch (e) { $("#empty").textContent = "API not reachable: " + e.message; return; }
-  const box = $("#niches");
-  for (const n of state.meta.niches) {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = n.replace(/_/g, " ");
-    b.onclick = () => { b.classList.toggle("on"); b.classList.contains("on") ? state.niches.add(n) : state.niches.delete(n); };
-    box.appendChild(b);
-  }
-  const rc = state.meta.rate_card;
-  $("#assume").textContent = `Prices are an assumed rate card (₹${rc.cpm_inr.long}/1,000 usual views for long videos, ₹${rc.cpm_inr.short} for Shorts, min ₹${rc.min_fee_inr.toLocaleString("en-IN")}). ${state.meta.candidates} creators.`;
-  if (!state.meta.llm_key_set) addMsg("bot", "Chat needs a Claude API key on the server. Everything else works without it.");
-  renderAudit();
+  $("#bslider").oninput = sliderMove;
+  $("#bslider").onchange = rebudget;
+  $("#chat-open").onclick = () => { $("#drawer").hidden = false; $("#chat-open").hidden = true; $("#q").focus(); };
+  $("#chat-close").onclick = () => { $("#drawer").hidden = true; $("#chat-open").hidden = false; };
+  $("#ask").onsubmit = (e) => { e.preventDefault(); chat($("#q").value); };
+  addMsg("bot", "Hi! Ask in English or Hinglish: <em>why not a creator, cut the budget, a safer plan</em>. I take every number from the planner's tools, and a check confirms it.");
+
+  try { state.meta = await api("/meta"); }
+  catch (e) { $("#empty").innerHTML = `<p>API not reachable: ${esc(e.message)}</p>`; return; }
+  const m = state.meta, ev = m.evidence || {};
+  $("#ag-intel").classList.add("on");
+  $("#ag-trend").classList.add(ev.trend_available === false ? "off" : "on");
+  $("#ag-audit").classList.add(ev.audit_available === false ? "off" : "on");
+  const pop = $("#niche-pop");
+  pop.innerHTML = `<button data-all="1" class="on">all niches</button>` +
+    m.niches.map((n) => `<button data-n="${esc(n)}">${esc(n.replace(/_/g, " "))}</button>`).join("");
+  pop.querySelectorAll("button").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    if (b.dataset.all) state.niches.clear(); else state.niches.has(b.dataset.n) ? state.niches.delete(b.dataset.n) : state.niches.add(b.dataset.n);
+    pop.querySelectorAll("button[data-n]").forEach((x) => x.classList.toggle("on", state.niches.has(x.dataset.n)));
+    pop.querySelector("[data-all]").classList.toggle("on", !state.niches.size);
+    const ns = [...state.niches].map((n) => n.replace(/_/g, " "));
+    $("#niche-btn").textContent = !ns.length ? "all niches" : ns.length <= 2 ? ns.join(" & ") : `${ns.length} niches`;
+  });
+  const rc = m.rate_card;
+  $("#assume").textContent = `${m.candidates} creators · prices are an assumed rate card (₹${rc.cpm_inr.long} per 1,000 usual views for long videos, ₹${rc.cpm_inr.short} for Shorts, minimum ₹${rc.min_fee_inr.toLocaleString("en-IN")}) until real quotes are loaded.`;
+  if (!m.llm_key_set) addMsg("bot", "Chat needs a Claude API key on the server (ANTHROPIC_API_KEY in .env). Everything else works without it.");
+}
+function setThemeIcon() { $("#theme").textContent = document.documentElement.dataset.theme === "light" ? "☾" : "☀"; }
+function cycle(btn, opts) {
+  const i = opts.findIndex(([v]) => String(v) === btn.dataset.v);
+  const [v, label] = opts[(i + 1) % opts.length];
+  btn.dataset.v = v; btn.textContent = label;
+}
+function placePop() {
+  const r = $("#niche-btn").getBoundingClientRect(), b = $(".brief").getBoundingClientRect();
+  $("#niche-pop").style.left = (r.left - b.left) + "px"; $("#niche-pop").style.top = (r.bottom - b.top + 8) + "px";
 }
 
 async function makePlan() {
-  const btn = $("#go"); busy(btn, true, "Planning");
+  const budget = parseBudget($("#budget").value);
+  if (!(budget >= 10000)) { $("#assume").innerHTML = `<span class="delta-down">Write the budget like “10 lakh”, “6L”, “1.5 crore” or 600000.</span>`; return; }
+  $("#budget").value = words(budget); state.fit();
+  const btn = $("#go"); busy(btn, true, "Planning"); agents("busy");
   try {
-    const body = { budget_inr: +$("#budget").value, format: state.format, risk: +$("#risk").value };
+    const body = { budget_inr: budget, format: $("#fmt-btn").dataset.v, risk: +$("#risk-btn").dataset.v };
     if (state.niches.size) body.niches = [...state.niches];
     const j = await api("/plan", body);
-    state.plan = j.plan;
-    render(j.plan);
-    curve();
-    pickList();
-  } catch (e) { alert(e.message); }
-  busy(btn, false);
+    await show(j.plan);
+  } catch (e) { $("#assume").innerHTML = `<span class="delta-down">${esc(e.message)}</span>`; }
+  busy(btn, false); agents();
 }
 
-// ---------- render ----------
-function render(p) {
-  $("#empty").hidden = true; $("#results").hidden = false;
-  const [lo, mid, hi] = p.total_views_p10_p50_p90;
-  $("#tiles").innerHTML = [
-    ["Total views (P50)", views(mid), `80% range ${views(lo)} – ${views(hi)}`],
+async function show(p) {
+  state.plan = p;
+  state.cands = (await api("/candidates")).candidates;
+  $("#empty").hidden = true; $("#hero").hidden = false; $("#results").hidden = false;
+  hero(p); scatter(); council(p); lineup(p.allocation); midForm(p.allocation); pickList(); chips();
+  $("#rebudget-out").innerHTML = ""; $("#wn-out").innerHTML = ""; $("#mid-out").innerHTML = "";
+  loadCurve();
+  $("#hero").classList.remove("fade-in"); void $("#hero").offsetWidth; $("#hero").classList.add("fade-in");
+}
+
+// ---------- hero ----------
+function hero(p) {
+  const [lo, mid, hi] = p.total_views_p10_p50_p90, max = hi * 1.08;
+  countUp($("#h-views"), mid);
+  $("#h-range").innerHTML = `<div class="band" style="left:${100 * lo / max}%;width:${100 * (hi - lo) / max}%"></div><div class="p50" style="left:${100 * mid / max}%"></div>`;
+  $("#h-range-cap").innerHTML = `<span>bad case (P10) <b class="mono">${indian(lo)}</b></span><span>80% of outcomes fall in the blue band</span><span>good case (P90) <b class="mono">${indian(hi)}</b></span>`;
+  const st = [
+    ["Spend", inr(p.spent), p.unspent ? `${inr(p.unspent)} unspent` : "full budget used"],
     ["Cost per 1,000 views", "₹" + p.cost_per_1000_views_p50, "at the P50 outcome"],
-    ["Creators", p.creators, `${p.posts} posts · ${Object.keys(p.niches).length} niches`],
-    ["Spent", inr(p.spent), p.unspent ? `${inr(p.unspent)} left unspent` : "full budget"],
-    ["Candidates", p.candidates.total, `${p.candidates.excluded} excluded · ${p.candidates.adjusted} adjusted`],
-  ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join("");
-  $("#plan-sum").textContent = `${p.creators} creators, ${inr(p.spent)} · risk ${p.risk}`;
-  rangeChart(p.allocation);
-  nicheBars(p.allocation);
-  table(p.allocation);
-  conflicts(p.conflicts);
-  midForm(p.allocation);
+    ["Creators", p.creators, `${p.posts} posts`],
+    ["Niches", Object.keys(p.niches).length, `risk setting ${p.risk}`],
+  ];
+  $("#h-stats").innerHTML = st.map(([k, v, s]) => `<div class="stat"><span>${k}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`).join("");
+  $("#plan-sum").textContent = `${p.creators} creators · ${p.posts} posts · ${inr(p.spent)}. Click one for details.`;
+}
+function countUp(el, to) {
+  const t0 = performance.now(), dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700;
+  const step = (t) => {
+    const k = dur ? Math.min(1, (t - t0) / dur) : 1, e = 1 - (1 - k) ** 3;
+    el.textContent = indian(to * e) + (k === 1 ? "" : "");
+    if (k < 1) requestAnimationFrame(step); else el.textContent = indian(to);
+  };
+  requestAnimationFrame(step);
 }
 
-function rangeChart(alloc) {
-  const rows = alloc.slice(0, 15);
-  const W = 560, rowH = 24, L = 130, R = 16, T = 8, H = T + rows.length * rowH + 26;
-  const max = Math.max(...rows.map((a) => a.views_p90)) * 1.05;
-  const x = (v) => L + (W - L - R) * v / max;
-  const ticks = niceTicks(max, 4);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="80% view range per creator">`;
-  for (const t of ticks) s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - 22}"/><text x="${x(t)}" y="${H - 6}" text-anchor="middle">${views(t)}</text>`;
-  rows.forEach((a, i) => {
-    const y = T + i * rowH + rowH / 2;
-    s += `<text class="lbl" x="${L - 8}" y="${y + 4}" text-anchor="end">${esc(a.creator.slice(0, 11))}…</text>`;
-    s += `<line x1="${x(a.views_p10)}" x2="${x(a.views_p90)}" y1="${y}" y2="${y}" stroke="var(--series-1)" stroke-width="2" stroke-linecap="round"/>`;
-    s += `<circle cx="${x(a.views_p50)}" cy="${y}" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
-    s += `<rect class="hit" data-i="${i}" x="0" y="${y - rowH / 2}" width="${W}" height="${rowH}" fill="transparent"/>`;
+// ---------- creator map (price vs views, log-log) ----------
+function scatter() {
+  const p = state.plan, cs = state.cands.filter((c) => c.cost > 0 && (c.adj_views_p50 ?? c.views_p50) > 0);
+  const vy = (c) => c.adj_views_p50 ?? c.views_p50;
+  const W = 760, H = 420, L = 56, R = 18, T = 14, B = 40;
+  const xs = cs.map((c) => c.cost), ys = cs.map(vy);
+  const x0 = Math.log10(Math.min(...xs) * 0.8), x1 = Math.log10(Math.max(...xs) * 1.25);
+  const y0 = Math.log10(Math.min(...ys) * 0.8), y1 = Math.log10(Math.max(...ys) * 1.25);
+  const x = (v) => L + (W - L - R) * (Math.log10(v) - x0) / (x1 - x0);
+  const y = (v) => T + (H - T - B) * (1 - (Math.log10(v) - y0) / (y1 - y0));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="creator price versus expected views">`;
+  for (const t of logTicks(x0, x1)) s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}"/><text x="${x(t)}" y="${H - B + 16}" text-anchor="middle">${inr(t)}</text>`;
+  for (const t of logTicks(y0, y1)) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${indian(t)}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">price per post →</text>`;
+  s += `<text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">expected views per post (P50) →</text>`;
+  // reference: the plan's average price of views. Dots above it buy views cheaper.
+  const cpm = p.cost_per_1000_views_p50, a = 10 ** x0, b = 10 ** x1;
+  const ya = a / cpm * 1000, yb = b / cpm * 1000;
+  s += `<line x1="${x(a)}" y1="${y(ya)}" x2="${x(b)}" y2="${y(yb)}" stroke="var(--text)" stroke-opacity=".35" stroke-dasharray="5 5"/>`;
+  s += `<line x1="${L + 10}" x2="${L + 34}" y1="${T + 8}" y2="${T + 8}" stroke="var(--text)" stroke-opacity=".5" stroke-dasharray="5 5"/>`;
+  s += `<text class="lbl" x="${L + 40}" y="${T + 12}">plan average ₹${cpm} per 1,000 views · dots above it buy views cheaper</text>`;
+  const order = [...cs].sort((u, v) => (u.in_plan - v.in_plan) || ((u.status === "excluded") - (v.status === "excluded")));
+  order.forEach((c, i) => {
+    const cx = x(c.cost), cy = y(vy(c));
+    if (c.in_plan) s += `<circle class="dot" data-i="${i}" cx="${cx}" cy="${cy}" r="6" fill="var(--series-1)" stroke="var(--panel)" stroke-width="2"/>`;
+    else if (c.status === "excluded") s += `<circle class="dot" data-i="${i}" cx="${cx}" cy="${cy}" r="5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`;
+    else s += `<circle class="dot" data-i="${i}" cx="${cx}" cy="${cy}" r="5" fill="var(--faint)" fill-opacity=".7" stroke="var(--panel)" stroke-width="1.5"/>`;
   });
-  s += "</svg>";
-  const el = $("#ranges"); el.innerHTML = s;
-  el.querySelectorAll(".hit").forEach((r) => {
-    const a = rows[+r.dataset.i];
-    r.onmousemove = (e) => showTip(e, `<b>${esc(a.creator)}</b> · ${esc(a.niche)}<br>${a.posts} post(s), ${inr(a.spend)}<br>Views P50 <b>${views(a.views_p50)}</b><br>80% range ${views(a.views_p10)} – ${views(a.views_p90)}`);
-    r.onmouseleave = hideTip;
-    r.onclick = () => details(a.creator);
+  $("#scatter").innerHTML = s + "</svg>";
+  $("#scatter").querySelectorAll(".dot").forEach((d) => {
+    const c = order[+d.dataset.i];
+    const st = c.in_plan ? "in the plan" : c.status === "excluded" ? "excluded by a rule" : "left out";
+    d.onmousemove = (e) => showTip(e, `<b>${esc(c.creator)}</b> · ${esc(c.niche)} · ${esc(c.main_format)}<br>${st}<br>Price ${inr(c.cost)} per post<br>Views P50 <b>${indian(vy(c))}</b>` +
+      (c.adj_views_p10 != null ? ` (${indian(c.adj_views_p10)} – ${indian(c.adj_views_p90)})` : "") + `<br><i>click: why ${c.in_plan ? "" : "not "}this creator?</i>`);
+    d.onmouseleave = hideTip;
+    d.onclick = () => { $("#wn-pick").value = c.creator; explain(c.creator); };
   });
 }
-
-function nicheBars(alloc) {
-  const by = {};
-  for (const a of alloc) by[a.niche] = (by[a.niche] || 0) + a.spend;
-  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
-  const total = rows.reduce((t, r) => t + r[1], 0);
-  const W = 460, rowH = 22, L = 150, R = 70, H = rows.length * rowH + 6;
-  const max = rows[0][1];
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="spend by niche">`;
-  rows.forEach(([n, v], i) => {
-    const y = 3 + i * rowH, w = (W - L - R) * v / max;
-    s += `<text class="lbl" x="${L - 8}" y="${y + 14}" text-anchor="end">${esc(n.replace(/_/g, " "))}</text>`;
-    s += `<rect x="${L}" y="${y + 4}" width="${Math.max(w, 2)}" height="${rowH - 8}" rx="4" fill="var(--series-1)"><title>${esc(n)}: ${inr(v)}</title></rect>`;
-    s += `<text x="${L + w + 6}" y="${y + 14}">${inr(v)} · ${Math.round(100 * v / total)}%</text>`;
-  });
-  $("#niche-bars").innerHTML = s + "</svg>";
+function logTicks(l0, l1) {
+  const out = [];
+  for (let e = Math.floor(l0); e <= Math.ceil(l1); e++) for (const m of [1, 2, 5]) {
+    const v = m * 10 ** e; if (Math.log10(v) >= l0 && Math.log10(v) <= l1) out.push(v);
+  }
+  return out.length > 7 ? out.filter((v) => String(v)[0] === "1") : out;
 }
 
-function table(alloc) {
-  const head = `<tr><th>Creator</th><th>Niche</th><th>Format</th><th class="num">Posts</th><th class="num">Spend</th><th class="num">Views P10</th><th class="num">P50</th><th class="num">P90</th><th>Audit</th><th>Price</th></tr>`;
-  $("#alloc").innerHTML = head + alloc.map((a) => `<tr class="clickable" data-c="${esc(a.creator)}">
-    <td>${esc(a.creator)}</td><td>${esc(a.niche)}</td><td>${esc(a.main_format)}</td>
-    <td class="num">${a.posts}</td><td class="num">${inr(a.spend)}</td>
-    <td class="num">${views(a.views_p10)}</td><td class="num"><b>${views(a.views_p50)}</b></td><td class="num">${views(a.views_p90)}</td>
-    <td>${auditPill(a.audit_review)}</td><td><span class="pill">${esc(a.price_source)}</span></td></tr>`).join("");
-  $("#alloc").querySelectorAll("tr.clickable").forEach((tr) => tr.onclick = () => details(tr.dataset.c));
-}
-const auditPill = (r) => r === "closer look advised" ? `<span class="pill bad">closer look</span>`
-  : r === "minor note" ? `<span class="pill warn">minor note</span>` : `<span class="pill">${esc(r || "—")}</span>`;
-
-function conflicts(list) {
-  $("#conflicts").innerHTML = list.length ? list.map((c) => `<div class="box"><b>${esc(c.creator)}</b> · ${esc((c.agents || []).join(" vs "))}<br>${esc(c.says)}<br><b>Decision:</b> ${esc(c.resolution || "")} ${c.why ? "— " + esc(c.why) : ""}</div>`).join("")
-    : `<p class="fine">No disagreements that changed a decision in this plan. Trend link to creator views: ${state.meta.evidence.trend_creator_spearman ?? "n/a"} (Spearman), so trends only break ties.</p>`;
-}
-
-function renderAudit() {
-  const a = state.meta.audit;
-  $("#audit").innerHTML = a.length ? a.slice(0, 12).map((x) => {
-    let notes = []; try { notes = JSON.parse(x.notes); } catch { notes = []; }
-    return `<div class="box">${auditPill(x.review)} <b>${esc(x.creator)}</b> · ${esc(x.niche)}<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("") || "<li>unusual overall pattern</li>"}</ul></div>`;
-  }).join("") : `<p class="fine">No notes.</p>`;
+// ---------- agent council ----------
+function council(p) {
+  const rc = p.rule_counts || {}, ev = p.evidence || state.meta.evidence || {};
+  const n = (k) => rc[k] || 0;
+  const tw = ev.trend_creator_spearman;
+  const conflicts = (p.conflicts || []).filter((c) => c.rule !== "audit_closer_look");
+  const card = (name, tag, verdict, items) => `<div class="agent-card"><h3>${name} ${tag}</h3><p class="verdict">${verdict}</p>${items.length ? `<ul>${items.join("")}</ul>` : ""}</div>`;
+  let h = card("Influencer Intel", `<span class="tag good">trained model</span>`,
+    `Forecast 30-day views for ${p.candidates.total} creators, each with a calibrated 80% range.`,
+    [n("cold_start") && `<li>${n("cold_start")} with little history: ranges widened, niche average used</li>`].filter(Boolean));
+  h += card("Trend Scout", `<span class="tag">${tw != null && Math.abs(tw) < 0.15 ? "tie-breaker" : "signal"}</span>`,
+    tw != null ? `Niche trends link only weakly to creator views (Spearman ${tw}), so they nudge, never override.` : `No trend data loaded.`,
+    [n("trend") && `<li>${n("trend")} creators nudged by their niche's outlook</li>`].filter(Boolean));
+  h += card("Campaign Auditor", n("audit_closer_look") ? `<span class="tag bad">${n("audit_closer_look")} held back</span>` : n("audit_minor") ? `<span class="tag warn">${n("audit_minor")} notes</span>` : `<span class="tag good">clear</span>`,
+    `Unusual patterns are reasons to look closer before booking, not evidence of wrongdoing.`,
+    [n("audit_closer_look") && `<li>${n("audit_closer_look")} left out until reviewed (“closer look advised”)</li>`,
+     n("audit_minor") && `<li>${n("audit_minor")} kept with a 10% haircut and a wider range (“minor note”)</li>`].filter(Boolean));
+  const brief = ["brief_niche", "brief_format", "kids_content", "inactive"].filter(n);
+  if (brief.length) h += card("Brief & safety rules", "", "Creators who do not fit the brief:",
+    brief.map((k) => `<li>${n(k)} · ${{ brief_niche: "other niche", brief_format: "other format", kids_content: "made for kids", inactive: "inactive over 60 days" }[k]}</li>`));
+  h += conflicts.length
+    ? `<div class="agent-card"><h3>Disagreements <span class="tag warn">${conflicts.length}</span></h3><ul>${conflicts.slice(0, 6).map((c) => `<li><b>${esc(c.creator)}</b>: ${esc((c.agents || []).join(" vs "))}. ${esc(c.says || "")} → ${esc(c.resolution || "forecast wins")}</li>`).join("")}</ul></div>`
+    : `<p class="muted">No disagreement changed a decision in this plan.</p>`;
+  $("#council").innerHTML = h;
 }
 
 // ---------- budget curve ----------
-async function curve() {
+async function loadCurve() {
   const b = state.plan.budget;
-  const budgets = [0.25, 0.5, 0.75, 1, 1.5, 2].map((f) => Math.round(b * f / 1000) * 1000);
-  const { curve: pts } = await tool("budget_curve", { budgets_inr: budgets });
-  const W = 900, H = 240, L = 56, R = 20, T = 12, B = 30;
-  const maxX = pts[pts.length - 1].budget, maxY = Math.max(...pts.map((p) => p.views_p10_p50_p90[2])) * 1.05;
-  const x = (v) => L + (W - L - R) * v / maxX, y = (v) => T + (H - T - B) * (1 - v / maxY);
-  const band = pts.map((p) => `${x(p.budget)},${y(p.views_p10_p50_p90[2])}`).join(" ") + " " +
-    pts.slice().reverse().map((p) => `${x(p.budget)},${y(p.views_p10_p50_p90[0])}`).join(" ");
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="total views by budget">`;
-  for (const t of niceTicks(maxY, 4)) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${views(t)}</text>`;
-  for (const p of pts) s += `<text x="${x(p.budget)}" y="${H - 8}" text-anchor="middle">${inr(p.budget)}</text>`;
-  s += `<polygon points="${band}" fill="var(--series-1-soft)" opacity="0.8"/>`;
-  s += `<polyline points="${pts.map((p) => `${x(p.budget)},${y(p.views_p10_p50_p90[1])}`).join(" ")}" fill="none" stroke="var(--series-1)" stroke-width="2"/>`;
-  s += `<line x1="${x(b)}" x2="${x(b)}" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" stroke-dasharray="3 3"/><text class="lbl" x="${x(b) + 6}" y="${T + 12}">your budget</text>`;
-  pts.forEach((p) => { s += `<circle cx="${x(p.budget)}" cy="${y(p.views_p10_p50_p90[1])}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`; });
-  s += `<line id="xh" class="grid" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" visibility="hidden"/>`;
-  s += `<rect id="hitc" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>`;
-  const el = $("#curve"); el.innerHTML = s;
-  const svg = el.querySelector("svg"), xh = el.querySelector("#xh");
-  el.querySelector("#hitc").onmousemove = (e) => {
-    const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) * W / r.width;
-    const p = pts.reduce((a, c) => Math.abs(x(c.budget) - vx) < Math.abs(x(a.budget) - vx) ? c : a);
-    xh.setAttribute("x1", x(p.budget)); xh.setAttribute("x2", x(p.budget)); xh.setAttribute("visibility", "visible");
-    const v = p.views_p10_p50_p90;
-    showTip(e, `Budget <b>${inr(p.budget)}</b><br>Views P50 <b>${views(v[1])}</b> (${views(v[0])} – ${views(v[2])})<br>${p.creators} creators · ₹${p.cost_per_1000_views}/1,000 views` +
-      (p.extra_views_per_extra_1000_inr != null ? `<br>Extra ₹1,000 buys ${views(p.extra_views_per_extra_1000_inr)} views` : ""));
-  };
-  el.querySelector("#hitc").onmouseleave = () => { hideTip(); xh.setAttribute("visibility", "hidden"); };
-  $("#newbudget").value = Math.round(b * 0.6 / 10000) * 10000;
-}
-
-async function rebudget() {
-  const btn = $("#rebudget"); busy(btn, true);
+  const budgets = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((f) => Math.round(b * f / 1000) * 1000);
   try {
-    const r = await tool("change_budget", { new_budget_inr: +$("#newbudget").value });
-    const [b0, b1] = [r.views_before_p10_p50_p90, r.views_after_p10_p50_p90];
-    const removed = r.changes.filter((c) => c.posts_after < c.posts_before);
-    const added = r.changes.filter((c) => c.posts_after > c.posts_before);
-    $("#rebudget-out").innerHTML = `<div class="box">Budget ${inr(r.budget_before)} → <b>${inr(r.budget_after)}</b> (${pct(r.budget_change_pct)}).
-      Views P50 ${views(b0[1])} → <b>${views(b1[1])}</b> (<span class="${r.views_change_pct_p50 < 0 ? "down" : "up"}">${pct(r.views_change_pct_p50)}</span>), 80% range ${views(b1[0])} – ${views(b1[2])}.
-      Cost per 1,000 views ₹${r.cost_per_1000_views_before} → ₹${r.cost_per_1000_views_after}.
-      <ul>${removed.slice(0, 8).map((c) => `<li>${esc(c.creator)}: ${c.posts_before} → ${c.posts_after} posts</li>`).join("")}
-      ${added.slice(0, 4).map((c) => `<li>${esc(c.creator)}: ${c.posts_before} → ${c.posts_after} posts</li>`).join("")}</ul></div>`;
-  } catch (e) { $("#rebudget-out").innerHTML = `<div class="box">${esc(e.message)}</div>`; }
-  busy(btn, false);
+    const { curve: pts } = await tool("budget_curve", { budgets_inr: budgets });
+    state.curvePts = pts; curve(pts);
+    const s = $("#bslider"); s.min = budgets[0]; s.max = budgets[budgets.length - 1];
+    s.step = Math.max(10000, Math.round(b / 100 / 10000) * 10000); s.value = b; sliderMove();
+  } catch (e) { $("#curve").innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
 }
-
+function curve(pts, mark) {
+  if (!pts) return;
+  const b = state.plan.budget, W = 1000, H = 260, L = 60, R = 20, T = 14, B = 30;
+  const maxX = pts[pts.length - 1].budget, minX = pts[0].budget * 0.9;
+  const maxY = Math.max(...pts.map((p) => p.views_p10_p50_p90[2])) * 1.06;
+  const x = (v) => L + (W - L - R) * (v - minX) / (maxX - minX), y = (v) => T + (H - T - B) * (1 - v / maxY);
+  const band = pts.map((p) => `${x(p.budget)},${y(p.views_p10_p50_p90[2])}`).join(" ") + " " +
+    [...pts].reverse().map((p) => `${x(p.budget)},${y(p.views_p10_p50_p90[0])}`).join(" ");
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="total views by budget">`;
+  for (const t of niceTicks(maxY, 4)) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${indian(t)}</text>`;
+  for (const p of pts) s += `<text x="${x(p.budget)}" y="${H - 8}" text-anchor="middle">${inr(p.budget)}</text>`;
+  s += `<polygon points="${band}" fill="var(--series-1-soft)"/>`;
+  s += `<polyline points="${pts.map((p) => `${x(p.budget)},${y(p.views_p10_p50_p90[1])}`).join(" ")}" fill="none" stroke="var(--series-1)" stroke-width="2"/>`;
+  s += `<line x1="${x(b)}" x2="${x(b)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 4"/><text class="lbl" x="${x(b) + 6}" y="${T + 10}">current plan</text>`;
+  pts.forEach((p) => { s += `<circle cx="${x(p.budget)}" cy="${y(p.views_p10_p50_p90[1])}" r="4.5" fill="var(--series-1)" stroke="var(--panel)" stroke-width="2"/>`; });
+  if (mark) s += `<line x1="${x(mark)}" x2="${x(mark)}" y1="${T}" y2="${H - B}" stroke="var(--accent)" stroke-width="2"/>`;
+  s += `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--muted)" visibility="hidden"/><rect id="hitc" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>`;
+  const el = $("#curve"); el.innerHTML = s;
+  const svg = el.querySelector("svg"), xh = el.querySelector("#xh"), hit = el.querySelector("#hitc");
+  hit.onmousemove = (e) => {
+    const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) * W / r.width;
+    const p = pts.reduce((a, c) => Math.abs(x(c.budget) - vx) < Math.abs(x(a.budget) - vx) ? c : a), v = p.views_p10_p50_p90;
+    xh.setAttribute("x1", x(p.budget)); xh.setAttribute("x2", x(p.budget)); xh.setAttribute("visibility", "visible");
+    showTip(e, `Budget <b>${inr(p.budget)}</b><br>Views P50 <b>${indian(v[1])}</b> (${indian(v[0])} – ${indian(v[2])})<br>${p.creators} creators · ₹${p.cost_per_1000_views} / 1,000 views` +
+      (p.extra_views_per_extra_1000_inr != null ? `<br>each extra ₹1,000 here buys ${indian(p.extra_views_per_extra_1000_inr)} views` : ""));
+  };
+  hit.onmouseleave = () => { hideTip(); xh.setAttribute("visibility", "hidden"); };
+}
+function sliderMove() {
+  const v = +$("#bslider").value;
+  $("#bslider-val").textContent = "re-plan at " + inr(v);
+  curve(state.curvePts, v);
+}
+async function rebudget() {
+  const v = +$("#bslider").value;
+  if (v === state.plan.budget) { $("#rebudget-out").innerHTML = ""; return; }
+  $("#rebudget-out").innerHTML = `<div class="note"><span class="spinner"></span>re-planning at ${inr(v)}…</div>`;
+  try {
+    const r = await tool("change_budget", { new_budget_inr: v });
+    const [, b1] = [r.views_before_p10_p50_p90, r.views_after_p10_p50_p90];
+    const ch = r.changes.filter((c) => c.posts_after !== c.posts_before).slice(0, 10);
+    $("#rebudget-out").innerHTML = `<div class="note fade-in">${inr(r.budget_before)} → <b>${inr(r.budget_after)}</b> (${pct(r.budget_change_pct)}) gives
+      <b>${indian(b1[1])}</b> views (<span class="${r.views_change_pct_p50 < 0 ? "delta-down" : "delta-up"}">${pct(r.views_change_pct_p50)}</span>), 80% range ${indian(b1[0])} – ${indian(b1[2])};
+      ₹${r.cost_per_1000_views_before} → ₹${r.cost_per_1000_views_after} per 1,000 views.
+      ${ch.length ? `<ul>${ch.map((c) => `<li>${esc(c.creator)}: ${c.posts_before} → ${c.posts_after} posts</li>`).join("")}</ul>` : ""}</div>`;
+  } catch (e) { $("#rebudget-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+}
 async function sensitivity() {
   const btn = $("#sens"); busy(btn, true);
   try {
     const r = await tool("price_sensitivity");
-    const row = (k, n) => `<li>${n}: views P50 ${views(r[k].views_p50)}, ${Math.round(100 * r[k].same_creators_share)}% same creators</li>`;
-    $("#rebudget-out").innerHTML = `<div class="box">If the assumed prices are off:<ul>${row("prices_lower", "all 20% cheaper")}${row("prices_higher", "all 20% dearer")}${row("prices_noisy", "each off by ~20% at random")}</ul></div>`;
-  } catch (e) { $("#rebudget-out").innerHTML = `<div class="box">${esc(e.message)}</div>`; }
+    const row = (k, t) => `<li>${t}: ${indian(r[k].views_p50)} views, ${Math.round(100 * r[k].same_creators_share)}% of creators unchanged</li>`;
+    $("#rebudget-out").innerHTML = `<div class="note fade-in">If the assumed prices are wrong:<ul>${row("prices_lower", "all 20% cheaper")}${row("prices_higher", "all 20% dearer")}${row("prices_noisy", "each off by ~20% at random")}</ul></div>`;
+  } catch (e) { $("#rebudget-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
   busy(btn, false);
 }
 
-// ---------- why not / details ----------
-async function pickList() {
-  const { candidates } = await api("/candidates");
-  const out = candidates.filter((c) => !c.in_plan)
-    .sort((a, b) => (b.adj_views_p50 ?? b.views_p50 ?? 0) - (a.adj_views_p50 ?? a.views_p50 ?? 0));
-  $("#wn-pick").innerHTML = out.map((c) => `<option value="${esc(c.creator)}">${esc(c.creator)} · ${esc(c.niche)} · ${views(c.adj_views_p50 ?? c.views_p50 ?? 0)} views · ${inr(c.cost)}${c.status === "excluded" ? " · excluded" : ""}</option>`).join("");
+// ---------- line-up ----------
+function lineup(alloc) {
+  const max = Math.max(...alloc.map((a) => a.views_p90));
+  $("#lineup").innerHTML = alloc.map((a, i) => `<div class="lu" data-c="${esc(a.creator)}" style="animation-delay:${i * 25}ms">
+    <div class="avatar">${esc(a.creator.slice(-2).toUpperCase())}</div>
+    <div><div class="who">${esc(a.creator)} ${auditTag(a.audit_review)}</div>
+      <div class="meta">${esc(a.niche.replace(/_/g, " "))} · ${esc(a.main_format)} · ${a.posts} post${a.posts > 1 ? "s" : ""}</div>
+      <div class="minibar" title="80% range of views per post"><i style="left:${100 * a.views_p10 / max}%;width:${100 * (a.views_p90 - a.views_p10) / max}%"></i></div></div>
+    <div class="lu-num"><b>${indian(a.views_p50)}</b> views/post<small>${inr(a.spend)}</small></div></div>`).join("");
+  $$("#lineup .lu").forEach((d) => { d.classList.add("fade-in"); d.onclick = () => { $("#wn-pick").value = d.dataset.c; explain(d.dataset.c); }; });
 }
+const auditTag = (r) => r === "closer look advised" ? `<span class="tag bad">closer look</span>` : r === "minor note" ? `<span class="tag warn">minor note</span>` : "";
 
-async function whyNot(creator) {
+// ---------- why (not) ----------
+function pickList() {
+  const vy = (c) => c.adj_views_p50 ?? c.views_p50 ?? 0;
+  const ins = state.cands.filter((c) => c.in_plan), outs = state.cands.filter((c) => !c.in_plan).sort((a, b) => vy(b) - vy(a));
+  const opt = (c) => `<option value="${esc(c.creator)}">${esc(c.creator)} · ${esc(c.niche)} · ${indian(vy(c))} views · ${inr(c.cost)}${c.status === "excluded" ? " · excluded" : ""}</option>`;
+  $("#wn-pick").innerHTML = `<option value="">Choose a creator…</option><optgroup label="Left out">${outs.map(opt).join("")}</optgroup><optgroup label="In the plan">${ins.map(opt).join("")}</optgroup>`;
+}
+async function explain(creator) {
   if (!creator) return;
-  const btn = $("#wn-go"); busy(btn, true);
+  const out = $("#wn-out"); out.innerHTML = `<div class="note"><span class="spinner"></span>asking the planner…</div>`;
+  out.scrollIntoView({ behavior: "smooth", block: "nearest" });
   try {
-    const w = await tool("why_not", { creator });
-    let h = `<div class="box"><b>${esc(w.creator)}</b>${w.niche ? " · " + esc(w.niche) : ""}<br><b>${esc(w.answer)}</b>`;
-    if (w.forecast_views_p10_p50_p90) { const f = w.forecast_views_p10_p50_p90; h += `<br>Forecast ${views(f[1])} views/post (${views(f[0])} – ${views(f[2])}), ${inr(w.cost_per_post)} per post (${esc(w.price_source)})`; }
-    if (w.rule) h += `<br>Rule: ${esc(w.rule.rule)}${w.rule.says ? " — " + esc(w.rule.says) : ""}`;
-    if (w.if_forced_in) {
-      const f = w.if_forced_in;
-      h += `<br>If forced in: expected views ${f.expected_views_change >= 0 ? "+" : ""}${views(f.expected_views_change)}`;
-      if (f.posts_dropped) h += `, would drop ${Object.entries(f.posts_dropped).map(([k, v]) => `${esc(k)} (${v})`).join(", ")}`;
+    const inPlan = state.plan.allocation.some((a) => a.creator === creator);
+    if (inPlan) {
+      const d = await tool("creator_details", { creator });
+      const dec = (d.decisions || []).map((x) => `<li>${esc(x.rule.replace(/_/g, " "))}: ${esc(x.says || "")}${x.resolution ? " → " + esc(x.resolution) : ""}</li>`).join("");
+      const a = state.plan.allocation.find((z) => z.creator === creator);
+      out.innerHTML = `<div class="note fade-in"><b>${esc(d.creator)}</b> · ${esc(d.niche)} · ${esc(d.main_format)} ${auditTag(d.audit_review)}<br>
+        <b>In the plan:</b> ${a.posts} post(s) for ${inr(a.spend)}.<br>Usually gets ${indian(d.usual_views || 0)} views; forecast ${indian(d.adj_views_p50 ?? d.views_p50)} per post (80%: ${indian(d.adj_views_p10 ?? d.views_p10)} – ${indian(d.adj_views_p90 ?? d.views_p90)}).<br>
+        Price ${inr(d.cost)} per post (${esc(d.price_source)}).${dec ? `<ul>${dec}</ul>` : ""}</div>`;
+      return;
     }
-    if (w.would_make_the_plan_if && w.would_make_the_plan_if.price_at_most)
-      h += `<br><b>Gets in at</b> a price ≤ ${inr(w.would_make_the_plan_if.price_at_most)} or P50 views ≥ ${views(w.would_make_the_plan_if.or_views_p50_at_least)}`;
-    $("#wn-out").innerHTML = h + "</div>";
-  } catch (e) { $("#wn-out").innerHTML = `<div class="box">${esc(e.message)}</div>`; }
-  busy(btn, false);
+    const w = await tool("why_not", { creator });
+    let h = `<div class="note fade-in"><b>${esc(w.creator)}</b>${w.niche ? " · " + esc(w.niche) : ""}<br><b>${esc(w.answer)}</b>`;
+    if (w.forecast_views_p10_p50_p90) { const f = w.forecast_views_p10_p50_p90; h += `<br>Forecast ${indian(f[1])} views/post (80%: ${indian(f[0])} – ${indian(f[2])}) for ${inr(w.cost_per_post)} per post (${esc(w.price_source)}).`; }
+    if (w.rule) h += `<br>Rule: ${esc(String(w.rule.rule).replace(/_/g, " "))}${w.rule.says ? ", " + esc(w.rule.says) : ""}.`;
+    if (w.if_forced_in) {
+      const f = w.if_forced_in, dv = f.expected_views_change;
+      h += `<br>Forcing it in: expected views <span class="${dv < 0 ? "delta-down" : "delta-up"}">${dv >= 0 ? "+" : "−"}${indian(Math.abs(dv))}</span>`;
+      if (f.posts_dropped && Object.keys(f.posts_dropped).length) h += `, dropping ${Object.entries(f.posts_dropped).map(([k, v]) => `${esc(k)} (${v})`).join(", ")}`;
+      h += ".";
+    }
+    const g = w.would_make_the_plan_if;
+    if (g && g.price_at_most) h += `<br><b>It gets in</b> at a price of at most ${inr(g.price_at_most)}, or with P50 views of at least ${indian(g.or_views_p50_at_least)}.`;
+    out.innerHTML = h + "</div>";
+  } catch (e) { out.innerHTML = `<div class="note">${esc(e.message)}</div>`; }
 }
 
-async function details(creator) {
-  const d = await tool("creator_details", { creator });
-  const dec = (d.decisions || []).map((x) => `<li>${esc(x.rule)}: ${esc(x.says || "")}${x.resolution ? " → " + esc(x.resolution) : ""}</li>`).join("");
-  $("#wn-out").innerHTML = `<div class="box"><b>${esc(d.creator)}</b> · ${esc(d.niche)} · ${esc(d.main_format)}<br>
-    Usual views ${views(d.usual_views || 0)} · forecast ${views(d.adj_views_p50 || d.views_p50)} (${views(d.adj_views_p10 || d.views_p10)} – ${views(d.adj_views_p90 || d.views_p90)})<br>
-    Price ${inr(d.cost)} (${esc(d.price_source)}) · audit ${auditPill(d.audit_review)}${d.in_current_plan ? " · <b>in plan</b>" : ""}
-    ${dec ? `<ul>${dec}</ul>` : ""}</div>`;
-  $("#wn-out").scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-// ---------- mid-campaign ----------
+// ---------- live campaign ----------
 function midForm(alloc) {
-  $("#mid-form").innerHTML = alloc.slice(0, 12).map((a, i) => `<label>${esc(a.creator)} · expected ${views(a.adj_views_p50)}
-    <input type="number" min="0" placeholder="views so far" data-c="${esc(a.creator)}" data-i="${i}"></label>`).join("") +
-    `<label>Age of those posts (days)<input id="mid-age" type="number" min="0.5" step="0.5" value="3"></label>`;
-  $("#mid-left").value = "";
-  $("#mid-left").placeholder = "same as booked posts";
+  $("#mid-form").innerHTML = alloc.slice(0, 12).map((a) => `<label>${esc(a.creator)} · expects ${indian(a.views_p50)}
+    <input type="number" min="0" placeholder="views so far" data-c="${esc(a.creator)}"></label>`).join("");
 }
-
 async function midUpdate() {
-  const readings = [...document.querySelectorAll("#mid-form input[data-c]")].filter((i) => i.value !== "")
-    .map((i) => ({ creator: i.dataset.c, views: +i.value, age_days: +$("#mid-age").value }));
-  if (!readings.length) { $("#mid-out").innerHTML = `<div class="box">Enter views for at least one live post.</div>`; return; }
-  const btn = $("#mid-go"); busy(btn, true);
+  const age = +$("#mid-age").value;
+  const readings = $$("#mid-form input[data-c]").filter((i) => i.value !== "").map((i) => ({ creator: i.dataset.c, views: +i.value, age_days: age }));
+  if (!readings.length) { $("#mid-out").innerHTML = `<div class="note">Enter views for at least one live post.</div>`; return; }
+  const btn = $("#mid-go"); busy(btn, true, "Updating");
   try {
     const args = { readings };
     if ($("#mid-left").value !== "") args.budget_left_inr = +$("#mid-left").value;
-    const r = await tool("mid_campaign_update", args);
-    const s = r.simulation;
-    const rows = r.creators.filter((c) => c.change !== 0 || c.readings).map((c) => `<tr><td>${esc(c.creator)}</td>
-      <td class="num">${c.early_projection_views != null ? views(c.early_projection_views) : "—"}</td>
-      <td class="num">${views(c.prior_views_p50)} → <b>${views(c.posterior_views_p10_p50_p90[1])}</b></td>
-      <td class="num">${c.posts_left_before} → ${c.posts_left_after} <span class="${c.change > 0 ? "up" : c.change < 0 ? "down" : ""}">${c.change > 0 ? "▲" : c.change < 0 ? "▼" : ""}</span></td></tr>`).join("");
+    const r = await tool("mid_campaign_update", args), s = r.simulation, win = Math.round(100 * s.p_new_beats_old);
     const head = r.keep_old_plan
-      ? `<b>Keep the current plan</b> — the moves below beat it in only ${Math.round(100 * s.p_new_beats_old)}% of simulations (median change ${pct(s.median_gain_pct)}).`
-      : `<b>Move budget</b> — the new plan beats the old in ${Math.round(100 * s.p_new_beats_old)}% of simulations (median change ${pct(s.median_gain_pct)}).`;
-    $("#mid-out").innerHTML = `<div class="box">${head} Budget used: ${inr(r.budget_used_after)} of ${inr(r.budget_left)}.${r.warning ? `<br><span class="down">${esc(r.warning)}</span>` : ""}
-      <table><tr><th>Creator</th><th class="num">Early → 30-day projection</th><th class="num">Expected views/post</th><th class="num">Posts left</th></tr>${rows}</table></div>`;
-  } catch (e) { $("#mid-out").innerHTML = `<div class="box">${esc(e.message)}</div>`; }
+      ? `<b>Keep the current plan.</b> The best move beats it in only ${win}% of simulations (median ${pct(s.median_gain_pct)}).`
+      : `<b>Move budget.</b> The new plan beats the old in ${win}% of simulations (median ${pct(s.median_gain_pct)}).`;
+    const rows = r.creators.filter((c) => c.change !== 0 || c.readings).map((c) => `<tr><td>${esc(c.creator)}</td>
+      <td class="num">${c.early_projection_views != null ? indian(c.early_projection_views) : "—"}</td>
+      <td class="num">${indian(c.prior_views_p50)} → <b>${indian(c.posterior_views_p10_p50_p90[1])}</b></td>
+      <td class="num">${c.posts_left_before} → ${c.posts_left_after} <span class="${c.change > 0 ? "delta-up" : c.change < 0 ? "delta-down" : ""}">${c.change > 0 ? "▲" : c.change < 0 ? "▼" : ""}</span></td></tr>`).join("");
+    $("#mid-out").innerHTML = `<div class="note fade-in">${head} Uses ${inr(r.budget_used_after)} of ${inr(r.budget_left)} left.${r.warning ? `<br><span class="delta-down">${esc(r.warning)}</span>` : ""}
+      <table><tr><th>Creator</th><th class="num">30-day projection from early views</th><th class="num">Views/post: before → after</th><th class="num">Posts left</th></tr>${rows}</table></div>`;
+  } catch (e) { $("#mid-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
   busy(btn, false);
 }
 
@@ -333,28 +399,31 @@ function addMsg(who, html, cls = "") {
   $("#log").appendChild(d); $("#log").scrollTop = $("#log").scrollHeight;
   return d;
 }
-async function chat() {
-  const q = $("#q").value.trim(); if (!q) return;
+function chips() {
+  const vy = (c) => c.adj_views_p50 ?? c.views_p50 ?? 0;
+  const top = state.cands.filter((c) => !c.in_plan && c.status !== "excluded").sort((a, b) => vy(b) - vy(a))[0];
+  const lower = Math.round(state.plan.budget * 0.6 / 1e5 * 2) / 2;
+  const qs = [top && `Why not ${top.creator}?`, `Budget ${lower} lakh kar do`, "Safer plan dikhao", "Which niche gives the cheapest views?"].filter(Boolean);
+  $("#chips").innerHTML = qs.map((q) => `<button type="button">${esc(q)}</button>`).join("");
+  $$("#chips button").forEach((b) => b.onclick = () => chat(b.textContent));
+}
+async function chat(q) {
+  q = (q || "").trim(); if (!q) return;
+  $("#drawer").hidden = false; $("#chat-open").hidden = true;
   $("#q").value = ""; addMsg("user", esc(q));
-  const wait = addMsg("bot", `<span class="spinner"></span>thinking…`);
+  const wait = addMsg("bot", `<span class="spinner"></span>thinking with the tools…`);
   try {
     const r = await api("/chat", { message: q });
     const tools = r.tool_calls.map((t) => `${esc(t.tool)}(${esc(JSON.stringify(t.input))})${t.error ? " ✗" : ""}`).join("<br>");
     const check = r.stop_reason === "api_error" ? "" : r.unsupported_numbers.length
-      ? `<span class="badge no">numbers not traced: ${esc(r.unsupported_numbers.join(", "))}</span>`
-      : `<span class="badge ok">all numbers traced to tools</span>`;
+      ? `<span class="badge no">not traced to a tool: ${esc(r.unsupported_numbers.join(", "))}</span>`
+      : `<span class="badge ok">✓ every number traced to a tool</span>`;
     wait.className = "msg bot" + (r.stop_reason === "api_error" ? " err" : "");
     wait.innerHTML = esc(r.answer) + "<br>" + check + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : "");
-    if (r.tool_calls.some((t) => ["make_plan", "change_budget"].includes(t.tool) && !t.error)) refreshFromTools(r.tool_calls);
+    if (r.plan) await show(r.plan);
   } catch (e) { wait.className = "msg bot err"; wait.textContent = e.message; }
 }
-function refreshFromTools(calls) {
-  const last = calls.filter((t) => t.tool === "make_plan" && !t.error).pop();
-  if (!last) return;
-  try { state.plan = JSON.parse(last.output); render(state.plan); curve(); pickList(); } catch { /* trace was truncated */ }
-}
 
-// ---------- helpers ----------
 function niceTicks(max, n) {
   const step0 = max / n, mag = 10 ** Math.floor(Math.log10(step0));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0);
