@@ -438,6 +438,13 @@ def cmd_data_check(args, settings, con) -> dict:
         "channels_ingested": q("SELECT COUNT(*) FROM ingest_state WHERE status = 'done'"),
         "videos_of_selected": q("SELECT COUNT(*) FROM videos v JOIN channels c "
                                 "ON c.channel_id = v.channel_id WHERE c.selected = 1"),
+        "channels_with_videos": q("SELECT COUNT(DISTINCT v.channel_id) FROM videos v JOIN "
+                                  "channels c ON c.channel_id = v.channel_id "
+                                  "WHERE c.selected = 1"),
+        "ingest_status": {r[0]: r[1] for r in con.execute(
+            "SELECT COALESCE(s.status, 'not started'), COUNT(*) FROM channels c LEFT JOIN "
+            "ingest_state s ON s.channel_id = c.channel_id WHERE c.selected = 1 "
+            "GROUP BY 1")},
         "last_ingest": q("SELECT MAX(updated_at) FROM ingest_state")}}
     fdir, mdir = _features_dir(settings), _models_dir(settings)
 
@@ -464,10 +471,13 @@ def cmd_data_check(args, settings, con) -> dict:
         g = pd.read_parquet(gp)
         out["gold_labels"] = {"rows": len(g),
                               "with_embedding": int(g["video_id"].isin(e["video_id"]).sum())}
-    db_ch = out["database"]["channels_ingested"]
+    db_ch = out["database"]["channels_with_videos"]
     ds_ch = out.get("dataset", {}).get("channels", 0)
-    out["verdict"] = ("models are behind the database: rebuild (make rebuild)"
-                      if ds_ch < 0.9 * db_ch else "dataset covers the ingested channels")
+    left = out["database"]["channels_selected"] - out["database"]["channels_ingested"]
+    out["verdict"] = (("models are behind the database: rebuild (make rebuild)"
+                       if ds_ch < 0.9 * db_ch else "models use every channel in the database")
+                      + (f"; {left} selected channels are not fully ingested yet "
+                         "(keep running make ingest, then make rebuild)" if left > 0 else ""))
     return out
 
 
