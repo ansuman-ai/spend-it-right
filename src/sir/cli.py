@@ -262,6 +262,25 @@ def cmd_plan_backtest(args, settings, con) -> dict:
     return r
 
 
+def cmd_chat(args, settings, con) -> dict:
+    import anthropic
+
+    from sir.copilot.agent import Copilot
+    from sir.copilot.tools import Toolbox
+    from sir.plan.service import Planner
+
+    cfg = load_yaml("plan.yaml")
+    pl = Planner(settings.data_dir, cfg, _subscribers(con))
+    bot = Copilot(Toolbox(pl), anthropic.Anthropic(), cfg["copilot"])
+    out = []
+    for q in args.question:
+        t = bot.ask(q)
+        out.append({"question": q, "answer": t.answer,
+                    "tools": [f"{c['tool']}({json.dumps(c['input'])})" for c in t.tool_calls],
+                    "unsupported_numbers": t.unsupported_numbers, "usd": round(t.usd, 4)})
+    return {"turns": out, "usd_total": round(bot.cost.spent, 4)}
+
+
 def cmd_text_model(args, settings, con) -> dict:
     from sir.intel.data import load_frame
     from sir.intel.text_model import run_text_model
@@ -421,6 +440,8 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--sensitivity", action="store_true", help="prices +-20%%")
     pp.add_argument("--full", action="store_true", help="print the whole allocation")
     sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
+    ch = sub.add_parser("chat", help="ask the co-pilot (Claude API, paid, capped per run)")
+    ch.add_argument("question", nargs="+", help="one or more questions, asked in order")
     return p
 
 
@@ -430,7 +451,7 @@ COMMANDS = {
     "features": cmd_features, "embed": cmd_embed, "topics": cmd_topics,
     "train": cmd_train, "train-creator": cmd_train_creator, "text-model": cmd_text_model, "llm-baseline": cmd_llm_baseline, "evaluate": cmd_evaluate,
     "trend": cmd_trend, "audit": cmd_audit, "realloc-backtest": cmd_realloc_backtest,
-    "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
+    "plan": cmd_plan, "plan-backtest": cmd_plan_backtest, "chat": cmd_chat,
 }
 
 

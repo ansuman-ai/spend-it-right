@@ -1,0 +1,140 @@
+"""The co-pilot loop: Claude chooses tools, tools compute, Claude explains.
+
+Guarantees, enforced in code rather than by asking nicely:
+- numbers: every number in the answer must appear in a tool result or the user's
+  message (sir.copilot.numbers). One correction round, then a visible warning.
+- cost: a per-conversation spending cap from real token usage.
+- loop: at most `max_tool_rounds` tool rounds per question.
+- stop reasons: refusal / max_tokens / schema failures end the turn with a message
+  and never run tool calls from that response.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass, field
+
+from sir.copilot.numbers import check, collect
+from sir.copilot.tools import TOOLS, Toolbox
+
+log = logging.getLogger(__name__)
+
+SYSTEM = """You are the Spend It Right co-pilot for Indian brand marketers. You turn a \
+campaign goal and budget into a creator spending plan and answer follow-up questions.
+
+How you work:
+- Every number you state (views, rupees, percentages, ranges, counts above 12) must come \
+from a tool result in this conversation. Never estimate, compute or recall numbers \
+yourself; if a number is needed, call the tool that returns it. Rounding and writing \
+rupees in lakh/crore is fine.
+- Views are ranges: give the P50 with the 80% range (P10-P90), not a single number.
+- Prices come from an assumed rate card unless a quote was given; say so once per plan.
+- Creators are pseudonyms (cr_...). Never guess who they are.
+- Auditor notes are reasons to look closer, never accusations. Do not say fake, fraud, \
+bot or bought; say what the numbers show and that a person should review it.
+- When agents disagree (auditor vs forecast, trend vs forecast), say what each said, \
+what was decided and why, using the tool's own reasons.
+- For "why not X", use why_not. For budget changes, use change_budget. For live campaign \
+numbers, use mid_campaign_update.
+- Answer in the user's language (English or Hinglish). Be brief: lead with the decision, \
+then the key numbers, then caveats."""
+
+
+@dataclass
+class Cost:
+    max_usd: float
+    price_in: float  # USD per million tokens
+    price_out: float
+    spent: float = 0.0
+
+    def add(self, usage) -> None:
+        self.spent += (usage.input_tokens * self.price_in
+                       + usage.output_tokens * self.price_out) / 1e6
+
+
+@dataclass
+class Turn:
+    answer: str
+    tool_calls: list = field(default_factory=list)
+    unsupported_numbers: list = field(default_factory=list)
+    stop_reason: str = ""
+    usd: float = 0.0
+
+
+class Copilot:
+    def __init__(self, toolbox: Toolbox, client, cfg: dict):
+        self.tb, self.client, self.cfg = toolbox, client, cfg
+        self.messages: list = []
+        self.allowed: set[float] = set()
+        self.cost = Cost(cfg["max_usd_per_conversation"], cfg["price_in"], cfg["price_out"])
+
+    def _call(self):
+        if self.cost.spent >= self.cost.max_usd:
+            raise RuntimeError(f"conversation cost cap ${self.cost.max_usd} reached")
+        resp = self.client.beta.messages.create(
+            model=self.cfg["model"], max_tokens=self.cfg["max_tokens"], system=SYSTEM,
+            tools=TOOLS, messages=self.messages,
+            output_config={"effort": self.cfg["effort"]},
+            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+        )
+        self.cost.add(resp.usage)
+        return resp
+
+    def _run_tools(self, resp, trace: list) -> list[dict]:
+        results = []
+        for b in resp.content:
+            if b.type != "tool_use":
+                continue
+            try:
+                out = self.tb.run(b.name, dict(b.input))
+                content, err = json.dumps(out, ensure_ascii=False, default=str), False
+                collect(out, self.allowed)
+            except (ValueError, KeyError, TypeError) as e:
+                content, err = f"Error: {e}", True
+            trace.append({"tool": b.name, "input": dict(b.input), "error": err,
+                          "output": content[:4000]})
+            results.append({"type": "tool_result", "tool_use_id": b.id, "content": content,
+                            "is_error": err})
+        return results
+
+    @staticmethod
+    def _text(resp) -> str:
+        return "\n".join(b.text for b in resp.content if b.type == "text").strip()
+
+    def ask(self, question: str) -> Turn:
+        start = self.cost.spent
+        collect(question, self.allowed)
+        self.messages.append({"role": "user", "content": question})
+        trace: list = []
+        fixed = False
+        for _ in range(self.cfg["max_tool_rounds"] + 2):
+            resp = self._call()
+            self.messages.append({"role": "assistant", "content": resp.content})
+            if resp.stop_reason == "tool_use":
+                self.messages.append({"role": "user", "content": self._run_tools(resp, trace)})
+                if len(trace) > 3 * self.cfg["max_tool_rounds"]:
+                    break
+                continue
+            if resp.stop_reason == "pause_turn":
+                continue
+            if resp.stop_reason != "end_turn":
+                msg = {"refusal": "I can't help with that request.",
+                       "max_tokens": "The answer was cut off; please ask a narrower question."
+                       }.get(resp.stop_reason, f"Stopped early ({resp.stop_reason}).")
+                return Turn(msg, trace, [], resp.stop_reason, self.cost.spent - start)
+            answer = self._text(resp)
+            bad = check(answer, self.allowed)
+            if bad and not fixed:
+                fixed = True
+                self.messages.append({"role": "user", "content": (
+                    "[number check] These numbers in your answer are not in any tool result: "
+                    + ", ".join(bad) + ". Rewrite the answer using only numbers from tool "
+                    "results (call a tool if you need one).")})
+                continue
+            if bad:
+                answer += ("\n\n_Note: these figures could not be traced to a tool result and "
+                           "should be ignored: " + ", ".join(bad) + "._")
+            return Turn(answer, trace, bad, resp.stop_reason, self.cost.spent - start)
+        return Turn("I could not finish this within the tool-call limit; please narrow the "
+                    "question.", trace, [], "tool_limit", self.cost.spent - start)

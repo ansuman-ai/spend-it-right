@@ -32,7 +32,7 @@ ml = [
     "statsforecast", "mlflow", "matplotlib", "tqdm",
 ]
 app = ["fastapi", "uvicorn", "pydantic", "anthropic", "ortools"]
-dev = ["pytest>=8", "ruff"]
+dev = ["pytest>=8", "ruff", "fastapi", "httpx", "uvicorn"]
 
 [project.scripts]
 sir = "sir.cli:main"

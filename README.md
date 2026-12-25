@@ -25,7 +25,8 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | 3–4 | Influencer Intel: quantile LightGBM, ranker, conformal ranges, baselines, growth-curve labels, creator forecast, mDeBERTa text model, SHAP explanations | ✅ |
 | 5 | Trend Scout, Campaign Auditor, Bayesian mid-campaign reallocation | ✅ |
 | 6 | Arbitration, risk-aware optimizer with niche copula, counterfactuals, plan backtest | ✅ |
-| 7–8 | LLM orchestration, API, web app | ⏳ |
+| 7 | LLM co-pilot (Claude tool use, number guard, cost cap), FastAPI backend | ✅ |
+| 8 | Web app | ⏳ |
 | 9–10 | Evaluation report, deployment, demo | ⏳ |
 
 ## Setup (Windows + WSL2 Ubuntu 24.04, NVIDIA GPU)
@@ -130,6 +131,31 @@ python -m sir.cli plan --budget 1000000 --niches beauty_skincare,fashion --forma
 ```
 
 The full answer is saved to `data/models/plans/last_plan.json`. Prices come from an **assumed rate card** (`configs/plan.yaml`), because real creator quotes are not public. Pass `--quotes quotes.csv` (with `creator,cost` columns) to use real prices. Details are in [docs/day6.md](docs/day6.md).
+
+## Day 7: the co-pilot
+
+Claude chooses which tool to call and explains the result. **Every number comes from a tool.**
+
+- **Number guard:** the answer is checked, and any number that is not in a tool result or the user's message gets one correction round, then a visible warning.
+- **Cost cap:** spending is capped per conversation, from real token usage. The default is $1 (`configs/plan.yaml`).
+
+```bash
+pip install -e ".[app]"       # once: fastapi, uvicorn, anthropic
+make chat Q="Plan Rs 10 lakh for a skincare launch, mostly Shorts"
+python -m sir.cli chat "Plan Rs 10 lakh for skincare" "Why not cr_0123abcd4567?" "Cut the budget to Rs 6 lakh"
+make api                      # http://localhost:8000/docs
+```
+
+| Tool | Answers |
+|---|---|
+| `make_plan` | a budget plan with ranges, conflicts and assumptions |
+| `why_not` | why a creator is out, and the price or views that would get them in |
+| `change_budget` | what changes at a new budget |
+| `budget_curve`, `price_sensitivity` | where extra money stops paying, and how stable the plan is |
+| `creator_details`, `trend_outlook` | one creator's numbers and audit notes; the niche outlook |
+| `mid_campaign_update` | Bayesian reallocation from early view counts |
+
+Each question costs a few cents (Claude Opus 5.6 at $4/$20 per million tokens). All tests use a fake client, so they cost nothing. Details are in [docs/day7.md](docs/day7.md).
 
 ## Data and privacy
 

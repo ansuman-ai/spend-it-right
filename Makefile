@@ -102,3 +102,11 @@ plan-summary:     ## short summary of the last plan + backtest (paste into chat)
 
 .PHONY: plan plan-backtest plan-summary day6
 day6: train-creator plan plan-backtest
+
+api:              ## co-pilot + planner API on http://localhost:8000 (docs at /docs)
+	$(PY) -m uvicorn sir.api.app:app --port 8000
+
+chat:             ## ask the co-pilot one question from the terminal (paid, capped)
+	$(PY) -m sir.cli chat "$(Q)"
+
+.PHONY: api chat
