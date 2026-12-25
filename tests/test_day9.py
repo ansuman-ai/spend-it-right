@@ -142,3 +142,27 @@ def test_real_noise_shape_keeps_plan_totals_honest_when_normal_overstates():
     drawn = np.exp(draw_noise(rng, 50000, 1.0, s["quantiles"])).mean()
     assert abs(drawn - real) / real < 0.05
     assert len(s["quantiles"]) == len(NOISE_PROBS)
+
+
+def test_post_noise_uses_young_validation_posts_not_old_training_posts():
+    """Old training posts carry late viral runs (long right tail); young 'val' posts do not.
+    The plan-total noise must come from the young validation posts."""
+    import numpy as np
+    import pandas as pd
+
+    from sir.plan.calibrate import VALIDATION_SPLITS, post_residuals, residual_summary
+
+    rng = np.random.default_rng(0)
+    rows = []
+    for split, age, tail in (("train", 300, True), ("val", 90, False), ("test", 40, False)):
+        for c in range(80):
+            for i in range(9):
+                y = 10 + rng.normal(0, 0.5) + (rng.exponential(2.5) if tail and i == 0 else 0)
+                rows.append({"split": split, "channel_id": f"{split}{c}", "y_log_views": y,
+                             "label_source": "matured", "age_at_fetch_days": age,
+                             "published_at": pd.Timestamp("2026-01-01") + pd.Timedelta(days=i)})
+    df = pd.DataFrame(rows)
+    old = residual_summary(post_residuals(df))
+    young = residual_summary(post_residuals(df, 30, VALIDATION_SPLITS, max_age_days=120))
+    assert young and young["n"] == 80 * 9
+    assert old["mean_multiplier_real"] > young["mean_multiplier_real"] + 0.3

@@ -101,7 +101,7 @@ def s_for_coverage(posts: pd.DataFrame, target: float = 0.8) -> float:
 NOISE_PROBS = np.linspace(0.0025, 0.9975, 200)
 
 
-VALIDATION_SPLITS = ("early_stop", "calibration", "validation")
+VALIDATION_SPLITS = ("val",)   # the dataset's validation split label
 
 
 def post_residuals(df: pd.DataFrame, horizon_days: int = 30, splits=("train",),
