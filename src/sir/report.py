@@ -262,8 +262,10 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                     f"{_pct(cov.get('rules'))}, rules then model "
                     f"{_pct(cov.get('rules then model'))}."), ""]
             if content.get("test_gold"):
-                md += [("Against gold labels on held-out creators (labels made by an LLM from "
-                        "title, tags and description; spot-check advised):"), "",
+                gn = next(iter(content["test_gold"].values()))["n"]
+                md += [(f"Against gold labels on held-out creators (n={gn}; labels made by an "
+                        "LLM from title, tags and description; spot-check advised"
+                        + ("; too few to read as accuracy" if gn < 60 else "") + "):"), "",
                        "| Method | Accuracy | Macro F1 | Labelled (not other) |",
                        "|---|---|---|---|"]
                 for k, v in content["test_gold"].items():

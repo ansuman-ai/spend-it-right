@@ -363,6 +363,7 @@ def test_creator_training_end_to_end(data_dir):
     assert a["total_views_p10_p50_p90"] == b["total_views_p10_p50_p90"]
     assert [x["creator"] for x in a["allocation"]] == [x["creator"] for x in b["allocation"]]
     assert "answer" in demo.why_not(demo.candidates["creator"].iloc[-1])
+    assert cli.main(["data-check"]) == 0
     assert cli.main(["report"]) == 0
     rep = (data_dir.parent / "reports" / "eval_report.md").read_text()
     for section in ("## Headline", "creator-level forecast", "Example plan", "Planner backtest",

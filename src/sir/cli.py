@@ -208,9 +208,12 @@ def _content_inputs(settings, con):
 
 
 def cmd_content_gold(args, settings, con) -> dict:
+    import numpy as np
+
     from sir.audit.content import CONTENT_VERSION, run_gold
 
-    v, _ = _content_inputs(settings, con)
+    v, emb = _content_inputs(settings, con)
+    v = v[np.isfinite(emb).all(axis=1)]   # only videos the classifier can read
     return run_gold(v, load_yaml("scout.yaml")["content"],
                     _models_dir(settings) / CONTENT_VERSION / "gold_llm.parquet",
                     n=args.n, max_usd=args.max_usd, dry_run=args.dry_run)
@@ -423,6 +426,51 @@ def cmd_evaluate(args, settings, con) -> dict:
     return {"written": [str(mdir / "evaluation.json"), str(mdir / "evaluation.md")]}
 
 
+def cmd_data_check(args, settings, con) -> dict:
+    """Is every model built on the data that is in the database now?"""
+    from datetime import UTC, datetime
+
+    import pandas as pd
+
+    q = lambda sql: con.execute(sql).fetchone()[0]
+    out: dict = {"database": {
+        "channels_selected": q("SELECT COUNT(*) FROM channels WHERE selected = 1"),
+        "channels_ingested": q("SELECT COUNT(*) FROM ingest_state WHERE status = 'done'"),
+        "videos_of_selected": q("SELECT COUNT(*) FROM videos v JOIN channels c "
+                                "ON c.channel_id = v.channel_id WHERE c.selected = 1"),
+        "last_ingest": q("SELECT MAX(updated_at) FROM ingest_state")}}
+    fdir, mdir = _features_dir(settings), _models_dir(settings)
+
+    def built(p):
+        return (datetime.fromtimestamp(p.stat().st_mtime, UTC).isoformat(timespec="minutes")
+                if p.exists() else None)
+
+    ds = fdir / "dataset_v1.parquet"
+    if ds.exists():
+        d = pd.read_parquet(ds, columns=["video_id", "channel_id", "baseline"])
+        out["dataset"] = {"built": built(ds), "videos": len(d),
+                          "channels": int(d["channel_id"].nunique()),
+                          "channels_with_baseline": int(d.loc[d["baseline"].notna(),
+                                                              "channel_id"].nunique())}
+    ep = fdir / "embeddings_v1.parquet"
+    if ep.exists():
+        e = pd.read_parquet(ep, columns=["video_id"])
+        out["embeddings"] = {"built": built(ep), "videos": len(e)}
+    for name in ("intel_v1/metrics.json", "creator_v1/metrics.json", "audit_v1/metrics.json",
+                 "content_v1/metrics.json", "plans/backtest.json"):
+        out.setdefault("models_built", {})[name.split("/")[0]] = built(mdir / name)
+    gp = mdir / "content_v1" / "gold_llm.parquet"
+    if gp.exists() and ep.exists():
+        g = pd.read_parquet(gp)
+        out["gold_labels"] = {"rows": len(g),
+                              "with_embedding": int(g["video_id"].isin(e["video_id"]).sum())}
+    db_ch = out["database"]["channels_ingested"]
+    ds_ch = out.get("dataset", {}).get("channels", 0)
+    out["verdict"] = ("models are behind the database: rebuild (make rebuild)"
+                      if ds_ch < 0.9 * db_ch else "dataset covers the ingested channels")
+    return out
+
+
 def cmd_status(args, settings, con) -> dict:
     q = lambda sql: con.execute(sql).fetchone()[0]
     quota = QuotaTracker(con, settings.daily_quota, settings.quota_reserve)
@@ -521,6 +569,7 @@ def build_parser() -> argparse.ArgumentParser:
     pp.add_argument("--full", action="store_true", help="print the whole allocation")
     sub.add_parser("plan-backtest", help="planner vs most-followed / most-viewed / random")
     sub.add_parser("report", help="reports/eval_report.md from every saved result")
+    sub.add_parser("data-check", help="are the models built on the data in the database now?")
     cg = sub.add_parser("content-gold", help="LLM labels a fixed sample (paid, capped)")
     cg.add_argument("--n", type=int, default=None)
     cg.add_argument("--max-usd", type=float, default=None)
@@ -543,7 +592,7 @@ COMMANDS = {
     "plan": cmd_plan, "plan-backtest": cmd_plan_backtest,
     "plan-calibrate": cmd_plan_calibrate, "report": cmd_report,
     "export-demo": cmd_export_demo,
-    "content-gold": cmd_content_gold, "content": cmd_content, "chat": cmd_chat,
+    "data-check": cmd_data_check, "content-gold": cmd_content_gold, "content": cmd_content, "chat": cmd_chat,
 }
 
 
