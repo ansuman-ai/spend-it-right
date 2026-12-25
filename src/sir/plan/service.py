@@ -68,6 +68,8 @@ class Planner:
         Drops the real channel ID and subscriber counts; creators stay cr_ pseudonyms."""
         out.mkdir(parents=True, exist_ok=True)
         c = self.candidates.drop(columns=[x for x in self.BUNDLE_DROP if x in self.candidates])
+        if "last_post" in c:   # day, not the exact second: harder to match to a real upload
+            c = c.assign(last_post=pd.to_datetime(c["last_post"]).dt.floor("D"))
         c.to_json(out / "candidates.json", orient="records", date_format="iso", indent=0)
         meta = {"now": str(self.now), "evidence": self.evidence,
                 "optimizer": {k: self.cfg["optimizer"][k]
