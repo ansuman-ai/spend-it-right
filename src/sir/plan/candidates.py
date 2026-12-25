@@ -2,8 +2,8 @@
 other agents' views (audit notes, niche trend), ready for arbitration and the optimizer.
 
 Prices: real creator quotes are not public, so the default price per post is a rate
-card (configs/plan.yaml): a cost per 1,000 expected views by format, with a minimum
-fee. Every plan states this assumption; real quotes can replace it (`quotes`).
+card (configs/plan.yaml): a cost per 1,000 of the creator's usual views (recent
+typical views, as the market sees them) by format, with a minimum fee. Every plan states this assumption; real quotes can replace it (`quotes`).
 """
 
 from __future__ import annotations
@@ -47,7 +47,10 @@ def build_candidates(df: pd.DataFrame, creator_model, cfg: dict,
         c[f"log_views_{q}"] = c["baseline"] + pred[f"lift_{q}"].to_numpy()
         c[f"views_{q}"] = np.expm1(c[f"log_views_{q}"]).round()
     c["forecast_source"] = pred["source"].to_numpy()
-    c["cost"] = rate_card(c["views_p50"], c["main_format"], cfg["rate_card"])
+    # the market prices a creator on their usual views (recent typical views), not on
+    # our forecast; the planner's edge is creators expected to beat their usual level
+    c["usual_views"] = np.expm1(c["baseline"]).round()
+    c["cost"] = rate_card(c["usual_views"], c["main_format"], cfg["rate_card"])
     c["price_source"] = "rate card (assumed)"
     if quotes is not None and len(quotes):
         q = quotes.set_index("creator")["cost"]

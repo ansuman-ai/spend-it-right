@@ -327,6 +327,12 @@ def test_creator_training_end_to_end(data_dir):
     assert "text_pred" in df2
     run_creator_training(df2, spec2, cfg, out)
     pl = Planner(data_dir, load_yaml("plan.yaml"))
+    # prices follow usual views, not the forecast (else every creator has the same
+    # views per rupee and the optimizer has nothing to choose on)
+    cand = pl.candidates
+    from sir.plan.candidates import rate_card
+    assert np.allclose(cand["cost"], rate_card(np.expm1(cand["baseline"]).round(),
+                                               cand["main_format"], pl.cfg["rate_card"]))
     plan = pl.plan(200_000)
     assert 0 < plan["spent"] <= 200_000 and plan["creators"] >= 1
     lo, mid, hi = plan["total_views_p10_p50_p90"]

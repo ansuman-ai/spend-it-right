@@ -6,7 +6,7 @@ All numbers come from code. The Day 7 co-pilot calls `sir.plan.service.Planner` 
 
 Each creator gets one row. The creator forecast (`CreatorModel`) is applied to the features of the creator's newest post, which gives P10/P50/P90 of log 30-day views per post. Cold-start creators get their niche's range.
 
-**Price:** the rate card is cost per 1,000 expected views (long ₹900, Shorts ₹300) with a minimum of ₹3,000. **This is an assumption**, it is stated in every plan, and `--quotes` replaces it with real prices.
+**Price:** the rate card is cost per 1,000 of the creator's **usual views** (recent typical views, which is how the market sees them, not our forecast) (long ₹900, Shorts ₹300) with a minimum of ₹3,000. **This is an assumption**, it is stated in every plan, and `--quotes` replaces it with real prices.
 
 ## Arbitration (`plan/arbitration.py`)
 
