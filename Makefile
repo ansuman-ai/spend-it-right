@@ -1,4 +1,4 @@
-PY ?= python
+PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 .PHONY: setup test lint init discover select ingest snapshot wiki status day1
 
