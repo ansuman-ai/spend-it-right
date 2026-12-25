@@ -68,7 +68,8 @@ def test_toolbox_mid_campaign_update():
     good, bad = a[0]["creator"], a[1]["creator"]
     readings = [{"creator": good, "age_days": 7, "views": 50 * a[0]["adj_views_p50"]},
                 {"creator": bad, "age_days": 7, "views": a[1]["adj_views_p50"] / 50}]
-    r = tb.run("mid_campaign_update", {"readings": readings, "budget_left_inr": 200000})
+    r = tb.run("mid_campaign_update", {"readings": readings})
+    assert r["budget_left"] == r["booked_cost_left"] and "warning" not in r
     ch = {x["creator"]: x["change"] for x in r["creators"]}
     assert ch[bad] <= 0 <= ch[good]
     assert 0 <= r["simulation"]["p_new_beats_old"] <= 1
@@ -183,6 +184,13 @@ def test_api_plan_tool_and_chat():
     assert len(w["result"]["curve"]) == 2
     assert c.post("/tool/nope", json={}).status_code == 404
     assert c.post("/plan", json={"budget_inr": -5}).status_code == 422
+    m = c.get("/meta").json()
+    assert m["niches"] == ["beauty", "food", "tech"] and "rate_card" in m
+    cands = c.get(f"/candidates?session_id={sid}").json()["candidates"]
+    assert sum(x["in_plan"] for x in cands) == r["plan"]["creators"]
+    page = c.get("/")
+    assert page.status_code == 200 and "Spend It Right" in page.text
+    assert c.get("/static/app.js").status_code == 200
     ch = c.post("/chat", json={"message": "hi", "session_id": sid}).json()
     assert ch["answer"] == "hello" and ch["session_id"] == sid
 

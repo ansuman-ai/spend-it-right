@@ -26,7 +26,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | 5 | Trend Scout, Campaign Auditor, Bayesian mid-campaign reallocation | ✅ |
 | 6 | Arbitration, risk-aware optimizer with niche copula, counterfactuals, plan backtest | ✅ |
 | 7 | LLM co-pilot (Claude tool use, number guard, cost cap), FastAPI backend | ✅ |
-| 8 | Web app | ⏳ |
+| 8 | Web app: brief, plan with ranges, what-if curve, why-not, conflicts, audit notes, mid-campaign update, chat | ✅ |
 | 9–10 | Evaluation report, deployment, demo | ⏳ |
 
 ## Setup (Windows + WSL2 Ubuntu 24.04, NVIDIA GPU)
@@ -156,6 +156,23 @@ make api                      # http://localhost:8000/docs
 | `mid_campaign_update` | Bayesian reallocation from early view counts |
 
 Each question costs a few cents (Claude Opus 5.6 at $4/$20 per million tokens). All tests use a fake client, so they cost nothing. Details are in [docs/day7.md](docs/day7.md).
+
+## Day 8: the web app
+
+```bash
+make api        # then open http://localhost:8000
+```
+
+The app is a single page served by the API, with no build step:
+- **Brief:** budget, niches, format and risk
+- **Plan:** headline tiles, the 80% view range for each creator, spend by niche, and the full table
+- **What if:** a budget curve with an 80% band, re-planning at another budget, and price sensitivity
+- **Why not:** pick any creator who is out of the plan and see why, or click a creator for details
+- **Agent conflicts and auditor notes**
+- **Mid-campaign update** from early view counts
+- **Chat** with the co-pilot. Each answer shows the tool calls it made and a check that every number traces to a tool
+
+Everything except chat works without a Claude API key. The app supports light and dark mode.
 
 ## Data and privacy
 

@@ -23,6 +23,7 @@ optimizer:
   scenarios: 2000
   seed: 0
   swap_rounds: 2
+  polish_top: 8                 # then try forcing in the 8 best creators left out
 
 backtest:
   budget_fractions: [0.1, 0.25] # budget = share of the cost of buying every candidate

@@ -14,14 +14,18 @@ from __future__ import annotations
 import os
 import uuid
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from sir.config import get_settings, load_yaml
 from sir.copilot.tools import TOOLS, Toolbox
 
 TOOL_NAMES = {t["name"] for t in TOOLS}
+STATIC = Path(__file__).parent / "static"
 
 
 class ChatIn(BaseModel):
@@ -73,6 +77,33 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
         return {"ok": True, "llm_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
                 "sessions": len(sessions)}
 
+    @app.get("/meta")
+    def meta():
+        pl = get_planner()
+        c = pl.candidates
+        flagged = c[c["audit_review"].isin(["closer look advised", "minor note"])]
+        return {
+            "niches": sorted(c["niche"].unique().tolist()),
+            "candidates": len(c),
+            "rate_card": cfg["rate_card"], "risk_default": cfg["optimizer"]["risk"],
+            "evidence": pl.evidence,
+            "audit": [{"creator": r.creator, "niche": r.niche, "review": r.audit_review,
+                       "notes": r.audit_notes} for r in flagged.itertuples()],
+            "llm_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
+        }
+
+    @app.get("/candidates")
+    def candidates(session_id: str | None = None, limit: int = 300):
+        sid, s = session(session_id)
+        pl = s["toolbox"].pl
+        c = pl.c if pl.c is not None else pl.candidates
+        chosen = {a["creator"] for a in pl.plan_["allocation"]} if pl.plan_ else set()
+        cols = [x for x in ("creator", "niche", "main_format", "cost", "status",
+                            "adj_views_p50", "views_p50", "audit_review") if x in c]
+        rows = c[cols].assign(in_plan=c["creator"].isin(chosen)).head(limit)
+        rows = rows.astype(object).where(rows.notna(), None)
+        return {"session_id": sid, "candidates": rows.to_dict(orient="records")}
+
     @app.post("/chat")
     def chat(body: ChatIn):
         from sir.copilot.agent import Copilot
@@ -106,6 +137,13 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             return {"session_id": sid, "result": s["toolbox"].run(name, args)}
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
+
+    if STATIC.exists():
+        app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+        @app.get("/", include_in_schema=False)
+        def index():
+            return FileResponse(STATIC / "index.html")
 
     return app
 

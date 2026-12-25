@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spend It Right</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">₹</span> Spend It Right <span class="sub">creator budget co-pilot</span></div>
+  <button id="theme" class="ghost" title="Switch light / dark">◐</button>
+</header>
+
+<main class="layout">
+  <!-- left: brief + chat -->
+  <aside class="side">
+    <section class="card">
+      <h2>Campaign brief</h2>
+      <label>Budget <span class="hint" id="budget-words">₹10 lakh</span>
+        <input id="budget" type="number" min="10000" step="10000" value="1000000">
+      </label>
+      <label>Niches <span class="hint">none selected = all</span>
+        <div id="niches" class="chips"></div>
+      </label>
+      <label>Format
+        <div class="seg" id="format">
+          <button data-v="any" class="on">Any</button><button data-v="long">Long videos</button><button data-v="short">Shorts</button>
+        </div>
+      </label>
+      <label>Risk <span class="hint" id="risk-words">balanced</span>
+        <input id="risk" type="range" min="0" max="1" step="0.1" value="0.3">
+        <div class="ends"><span>more expected views</span><span>protect the bad case</span></div>
+      </label>
+      <button id="go" class="primary">Build plan</button>
+      <p class="fine" id="assume"></p>
+    </section>
+
+    <section class="card chat">
+      <h2>Ask the co-pilot</h2>
+      <div id="log" class="log" aria-live="polite">
+        <div class="msg bot">Ask in English or Hinglish, e.g. <em>"Why not cr_…?"</em> or <em>"Budget 6 lakh kar do"</em>. Every number I give comes from the planner's tools.</div>
+      </div>
+      <form id="ask" class="ask">
+        <input id="q" placeholder="Ask about the plan…" autocomplete="off">
+        <button class="primary">Send</button>
+      </form>
+    </section>
+  </aside>
+
+  <!-- right: results -->
+  <section class="main">
+    <div id="empty" class="card empty">Set a brief and press <b>Build plan</b>.</div>
+    <div id="results" hidden>
+      <div class="tiles" id="tiles"></div>
+
+      <div class="grid2">
+        <section class="card">
+          <h2>Expected views per creator <span class="hint">dot = P50, line = 80% range</span></h2>
+          <div id="ranges" class="chart"></div>
+        </section>
+        <section class="card">
+          <h2>Spend by niche</h2>
+          <div id="niche-bars" class="chart"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>What if the budget changes? <span class="hint">band = 80% range of total views</span></h2>
+        <div id="curve" class="chart"></div>
+        <div class="row">
+          <label class="inline">Re-plan at <input id="newbudget" type="number" step="50000" value="600000"></label>
+          <button id="rebudget">Compare</button>
+          <button id="sens" class="ghost">Price sensitivity</button>
+        </div>
+        <div id="rebudget-out"></div>
+      </section>
+
+      <section class="card">
+        <h2>Plan <span class="hint" id="plan-sum"></span></h2>
+        <div class="table-wrap"><table id="alloc"></table></div>
+      </section>
+
+      <div class="grid2">
+        <section class="card">
+          <h2>Why not this creator?</h2>
+          <div class="row">
+            <select id="wn-pick"></select>
+            <button id="wn-go">Explain</button>
+          </div>
+          <div id="wn-out"></div>
+        </section>
+        <section class="card">
+          <h2>Agents disagreed <span class="hint">and how it was decided</span></h2>
+          <div id="conflicts"></div>
+          <h3>Auditor notes</h3>
+          <p class="fine">Reasons to look closer before booking, not evidence of wrongdoing.</p>
+          <div id="audit"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Mid-campaign update <span class="hint">enter early views of live posts</span></h2>
+        <div id="mid-form" class="mid"></div>
+        <div class="row">
+          <label class="inline">Budget left ₹ <input id="mid-left" type="number" step="10000"></label>
+          <button id="mid-go">Update plan</button>
+        </div>
+        <div id="mid-out"></div>
+      </section>
+    </div>
+  </section>
+</main>
+<div id="tip" class="tip" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

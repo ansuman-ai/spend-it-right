@@ -47,8 +47,32 @@ def objective(T: np.ndarray, risk: float) -> np.ndarray:
 
 def optimize(c: pd.DataFrame, budget: float, cfg: dict, risk: float | None = None,
              forced: dict | None = None, banned: set | None = None,
-             V: np.ndarray | None = None) -> dict:
-    """c: arbitrated candidates (status, m, tau_adj, cost, niche, creator).
+             V: np.ndarray | None = None, polish: bool = True) -> dict:
+    """Greedy + swaps, then a polish pass: the best creators left out are each forced in
+    (which can drop several cheaper posts at once, a move single swaps cannot make) and
+    kept when the objective improves."""
+    best = _optimize(c, budget, cfg, risk, forced, banned, V)
+    n = cfg["optimizer"].get("polish_top", 0) if polish else 0
+    if not n:
+        return best
+    pool, posts = best["_pool"], best["_posts"]
+    val = (np.expm1(pool["m"]) / pool["cost"]).to_numpy()
+    cap = cfg["optimizer"]["max_budget_share"] * budget
+    order = [j for j in np.argsort(-val)
+             if posts[j] == 0 and pool["cost"].iat[j] <= cap][:n]
+    for j in order:
+        f = dict(forced or {}) | {pool["creator"].iat[j]: 1}
+        cand = _optimize(c, budget, cfg, risk, f, banned, best["_V"])
+        if cand["objective"] > best["objective"] * (1 + 1e-4):
+            best = cand
+    return best
+
+
+def _optimize(c: pd.DataFrame, budget: float, cfg: dict, risk: float | None = None,
+              forced: dict | None = None, banned: set | None = None,
+              V: np.ndarray | None = None) -> dict:
+    """One greedy + swap run.
+    c: arbitrated candidates (status, m, tau_adj, cost, niche, creator).
     forced: creator -> minimum posts; banned: creators never chosen.
     V: scenarios from an earlier call on the same pool (common random numbers make
     plan-to-plan differences exact rather than simulation noise)."""

@@ -62,10 +62,11 @@ TOOLS = [
          "readings": {"type": "array", "items": {"type": "object", "properties": {
              "creator": {"type": "string"}, "age_days": {"type": "number"},
              "views": {"type": "number"}}, "required": ["creator", "age_days", "views"]}},
-         "budget_left_inr": {"type": "number"},
+         "budget_left_inr": {"type": "number", "description": "unspent budget; default: "
+                             "the cost of the booked posts not yet live"},
          "cancellable": {"type": "boolean", "description": "booked posts not yet live "
                          "can be cancelled (default true)"}},
-         "required": ["readings", "budget_left_inr"]}},
+         "required": ["readings"]}},
 ]
 
 
@@ -164,7 +165,7 @@ class Toolbox:
                     self.pl.evidence.get("trend_creator_spearman"),
                 "note": "a weak link means trends are only a tie-breaker"}
 
-    def t_mid_campaign_update(self, readings, budget_left_inr, cancellable=True):
+    def t_mid_campaign_update(self, readings, budget_left_inr=None, cancellable=True):
         from sir.plan.realloc import reallocate
 
         self._need()
@@ -184,6 +185,13 @@ class Toolbox:
         unknown = seen - {r["creator"] for r in rows}
         if unknown:
             raise ValueError(f"not in the current plan: {sorted(unknown)}")
+        st = pd.DataFrame(rows)
+        booked_left = float(((st["booked"] - st["delivered"]).clip(lower=0) * st["cost"]).sum())
+        left = booked_left if budget_left_inr is None else float(budget_left_inr)
         cfg = self.realloc_cfg or {"s_post": self.pl.cfg["optimizer"]["s_post"]}
-        return reallocate(pd.DataFrame(rows), pd.DataFrame(readings), float(budget_left_inr),
-                          self.curve, cfg)
+        out = reallocate(st, pd.DataFrame(readings), left, self.curve, cfg)
+        out["booked_cost_left"] = booked_left
+        if left < booked_left:
+            out["warning"] = ("budget left is below the cost of the posts already booked, so "
+                              "posts must be cut; compare with care")
+        return out
