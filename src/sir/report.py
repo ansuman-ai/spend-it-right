@@ -42,6 +42,10 @@ def _f(x, nd=3) -> str:
     return str(x)
 
 
+AUDIT_SIGNALS = ("low_engagement", "high_engagement", "comment_like_ratio", "views_per_sub",
+                 "hit_dependence", "late_view_jumps", "subscriber_jumps")
+
+
 def _pct(x) -> str:
     return "–" if x is None else f"{100 * x:.1f}%"
 
@@ -63,6 +67,18 @@ def _gain(overall: dict, model: str, base: str) -> str | None:
         d = 100 * (1 - a / b)
         return f"{abs(d):.1f}% {'lower' if d >= 0 else 'higher'}"
     return None
+
+
+def _paired_words(paired: list, other: str) -> str:
+    for p in paired:
+        if p["other"] == other:
+            lo, hi = p["ci95"]
+            if lo < 0 < hi:
+                return (f" (difference {p['mae_diff']:+.3f}, 95% interval {lo:+.3f} to "
+                        f"{hi:+.3f}: no clear difference in typical error)")
+            return (f" (difference {p['mae_diff']:+.3f}, 95% interval {lo:+.3f} to {hi:+.3f}: "
+                    f"{'model lower' if hi < 0 else 'model higher'})")
+    return ""
 
 
 def _coverage_words(c: float) -> str:
@@ -110,7 +126,10 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
         o = evaluation["llm_subset"]["overall"]
         head.append(f"- **vs an LLM guess** (same {evaluation['llm_subset']['n_test']} posts): "
                     f"model MAE {_f(o.get('M2_lgbm_cqr', {}).get('mae'))}, LLM "
-                    f"{_f(o.get('B2_llm', {}).get('mae'))}.")
+                    f"{_f(o.get('B2_llm', {}).get('mae'))}"
+                    + _paired_words(evaluation["llm_subset"].get("paired", []), "B2_llm")
+                    + f"; model ranges hold {_pct(o.get('M2_lgbm_cqr', {}).get('coverage'))}, "
+                    f"the LLM's {_pct(o.get('B2_llm', {}).get('coverage'))}.")
     for k, v in (plan_bt or {}).items():
         if k.startswith("budget_") and isinstance(v, dict):
             head.append(f"- **Plan backtest ({k.replace('budget_', '').replace('pct', '% of pool cost')})**: "
@@ -155,6 +174,21 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
     if evaluation and evaluation.get("llm_subset"):
         md += [(f"All models scored on the {evaluation['llm_subset']['n_test']} test posts the "
                "LLM answered:"), ""] + model_table(evaluation["llm_subset"]["overall"]) + [""]
+        paired = evaluation["llm_subset"].get("paired", [])
+        if paired:
+            md += [("Paired difference in error (same posts; the 95% interval resamples whole "
+                   "creators):"), "", "| Comparison | MAE difference | 95% interval | Reading |",
+                   "|---|---|---|---|"]
+            for p in paired:
+                md.append(f"| {p['model']} − {p['other']} | {p['mae_diff']:+.3f} | "
+                          f"{p['ci95'][0]:+.3f} to {p['ci95'][1]:+.3f} | "
+                          f"{p['verdict'].split(': ', 1)[-1]} |")
+            md += ["", ("Negative means the model's error is lower. On typical error the model "
+                        "and an LLM can be close; the difference that matters for planning is "
+                        "the range: a plan built on ranges that hold less often than promised "
+                        "takes risk it does not show. The LLM's answers also cannot be "
+                        "reproduced exactly or traced to data, which is why the co-pilot never "
+                        "lets the language model produce numbers."), ""]
     else:
         md += [("_Not run yet (paid). `make llm-estimate` prints the cost, `make llm-baseline` "
                "runs it with a hard cap, then `make evaluate`._"), ""]
@@ -202,9 +236,20 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
     # ---- audit
     md += ["## Campaign Auditor", ""]
     if audit is not None:
-        counts = audit["audit_review"].value_counts().to_dict() if "audit_review" in audit else {}
+        col = next((c for c in ("review", "audit_review") if c in audit), None)
+        counts = audit[col].value_counts().to_dict() if col else {}
         md += [f"{len(audit)} creators reviewed: " +
-               ", ".join(f"{v} {k}" for k, v in counts.items()) + ".",
+               (", ".join(f"{v} {k}" for k, v in counts.items()) or "no review column") + ".",
+               ""]
+        if "main_content_type" in audit:
+            mix = audit["main_content_type"].value_counts().head(6)
+            md += ["Main content type per creator (content classification): " +
+                   ", ".join(f"{k} {v}" for k, v in mix.items()) + ".", ""]
+        sig = [c for c in AUDIT_SIGNALS if c in audit]
+        if sig:
+            md += ["Signals raised (creators): " + ", ".join(
+                f"{c.replace('_', ' ')} {int(audit[c].sum())}" for c in sig) + ".", ""]
+        md += [
                ("Notes are reasons for a person to look closer before booking, never evidence "
                "of wrongdoing. There is no ground truth for unusual activity in public data, "
                "so this agent is reported by what it flags, not by accuracy."), ""]
@@ -260,10 +305,18 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
         if pf.get("coverage_80"):
             md += [(f"Plan totals: {pf['portfolios']} random portfolios of "
                    f"{pf['creators_each']} real test creators (their real posts, up to 3 each):"),
-                   "", "| Simulation | 80% range held the real total | Range width / P50 |",
-                   "|---|---|---|"]
+                   "", ("| Simulation | 80% range held the real total | Real total below P10 "
+                        "| above P90 | Range width / P50 |"),
+                   "|---|---|---|---|---|"]
             for k, v in pf["coverage_80"].items():
-                md.append(f"| {k} | {_pct(v)} | {pf['range_width_vs_p50'][k]} |")
+                md.append(f"| {k} | {_pct(v)} | {_pct(pf.get('below_p10', {}).get(k))} | "
+                          f"{_pct(pf.get('above_p90', {}).get(k))} | "
+                          f"{pf['range_width_vs_p50'][k]} |")
+            if pf.get("by_window"):
+                md += ["", "Real total ÷ simulated P50 by start window (planner setting; 1.0 is "
+                       "on target): " + ", ".join(
+                           f"{w['start']} {w['real_total_vs_p50_median']}"
+                           for w in pf["by_window"]) + "."]
             first = next(iter(pf["coverage_80"]))
             md += ["", (f"Target is 80%. The planner's setting is "
                         f"{_coverage_words(pf['coverage_80'][first])}. The other rows show "

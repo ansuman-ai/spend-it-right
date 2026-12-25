@@ -69,3 +69,57 @@ def test_run_plan_calibration_recommends_the_training_estimate():
     r = run_plan_calibration(df, pred, rho=0.2, s_post_config=0.7)
     assert abs(r["recommended_s_post"] - 0.6) < 0.08
     assert "portfolio" in r and r["test_posts"] > 0
+
+
+def test_paired_bootstrap_sees_a_real_gap_and_not_a_fake_one():
+    import numpy as np
+    import pandas as pd
+
+    from sir.intel.evaluate import paired_mae_diff
+
+    rng = np.random.default_rng(1)
+    n = 3000
+    y = rng.normal(size=n)
+    d = pd.DataFrame({"y": y, "anon_id": rng.integers(0, 150, n),
+                      "A_p50": y + rng.normal(0, 0.5, n),
+                      "B_p50": y + rng.normal(0, 1.0, n),
+                      "C_p50": y + rng.normal(0, 0.5, n)})
+    assert paired_mae_diff(d, "A", "B")["ci95"][1] < 0
+    same = paired_mae_diff(d, "A", "C")
+    assert same["ci95"][0] < 0 < same["ci95"][1] and "no clear" in same["verdict"]
+
+
+def test_report_renders_audit_llm_comparison_and_range_bias(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from sir.report import build_report
+
+    m, f = tmp_path / "models", tmp_path / "features"
+    (m / "intel_v1").mkdir(parents=True)
+    (m / "audit_v1").mkdir()
+    (m / "plans").mkdir()
+    f.mkdir()
+    row = {"n": 299, "mae": 1.03, "spearman": 0.1, "top10_precision": 0.1,
+           "coverage": 0.86, "width": 3.8}
+    (m / "intel_v1" / "evaluation.json").write_text(json.dumps({"llm_subset": {
+        "n_test": 299, "overall": {"M2_lgbm_cqr": row, "B2_llm": row | {"coverage": 0.69}},
+        "paired": [{"model": "M2_lgbm_cqr", "other": "B2_llm", "mae_diff": -0.005,
+                    "ci95": [-0.05, 0.04], "clusters": 90,
+                    "verdict": "M2_lgbm_cqr vs B2_llm: no clear difference"}]}}))
+    pd.DataFrame({"anon_id": ["cr_a", "cr_b"], "review": ["no notes", "minor note"],
+                  "main_content_type": ["gaming", "tech"], "low_engagement": [False, True]}
+                 ).to_parquet(m / "audit_v1" / "creator_audit.parquet")
+    k = "planner (rho, s_post from train)"
+    (m / "plans" / "calibration.json").write_text(json.dumps({
+        "s_post_train_estimate": {"s_post": 0.96, "pairs": 10, "by_format": {}},
+        "portfolio": {"portfolios": 200, "creators_each": 20, "coverage_80": {k: 0.77},
+                      "range_width_vs_p50": {k: 1.3}, "below_p10": {k: 0.2},
+                      "above_p90": {k: 0.03},
+                      "by_window": [{"start": "2026-11-05", "creators": 40,
+                                     "real_total_vs_p50_median": 0.7}]}}))
+    rep = build_report(m, f)[0]
+    assert "1 no notes, 1 minor note" in rep and "low engagement 1" in rep
+    assert "no clear difference" in rep and "the LLM's 69.0%" in rep
+    assert "| 20.0% | 3.0% |" in rep and "2026-11-05 0.7" in rep

@@ -355,7 +355,7 @@ def cmd_llm_baseline(args, settings, con) -> dict:
 def cmd_evaluate(args, settings, con) -> dict:
     import pandas as pd
 
-    from sir.intel.evaluate import evaluate_frame, markdown_table
+    from sir.intel.evaluate import evaluate_frame, markdown_table, paired_mae_diff
     from sir.intel.llm_baseline import as_lift
     from sir.intel.train import MODEL_VERSION
 
@@ -368,7 +368,11 @@ def cmd_evaluate(args, settings, con) -> dict:
     llm_path = _models_dir(settings) / "llm_baseline_v1.parquet"
     if llm_path.exists():
         # every model scored on the same posts the LLM answered: a fair comparison
-        report["llm_subset"] = evaluate_frame(as_lift(pd.read_parquet(llm_path), pred))
+        sub = as_lift(pd.read_parquet(llm_path), pred)
+        report["llm_subset"] = evaluate_frame(sub)
+        report["llm_subset"]["paired"] = [
+            paired_mae_diff(sub, "M2_lgbm_cqr", o) for o in ("B2_llm", "B1_recent_median")
+            if f"{o}_p50" in sub and "M2_lgbm_cqr_p50" in sub]
     md = ["## All test posts", markdown_table(report["all_test"])]
     if "llm_subset" in report:
         md += ["", f"## Posts the LLM answered (n={report['llm_subset']['n_test']})",

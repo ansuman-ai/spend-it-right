@@ -118,8 +118,11 @@ def portfolio_coverage(posts: pd.DataFrame, settings: dict, size: int = 20,
     p = posts.assign(start=posts["anchor_time"].dt.floor("14D"))
     res = {k: [] for k in settings}
     width = {k: [] for k in settings}
+    side = {k: [] for k in settings}   # -1 real total below P10, +1 above P90, 0 inside
     windows = 0
-    for _, g in p.groupby("start"):
+    per_window = []
+    first = next(iter(settings))
+    for start, g in p.groupby("start"):
         g = g.sort_values("published_at").groupby(["channel_id", "anchor_time"]).head(max_posts)
         cr = g.groupby("channel_id").agg(m=("m", "first"), tau=("tau", "first"),
                                          niche=("niche", "first"), n=("y_log_views", "size"),
@@ -130,6 +133,7 @@ def portfolio_coverage(posts: pd.DataFrame, settings: dict, size: int = 20,
         niches = {n: i for i, n in enumerate(cr["niche"].unique())}
         nidx = cr["niche"].map(niches).to_numpy()
         k = min(size, len(cr))
+        ratios = []
         for _ in range(portfolios):
             pick = rng.choice(len(cr), k, replace=False)
             x = cr.iloc[pick]
@@ -138,13 +142,22 @@ def portfolio_coverage(posts: pd.DataFrame, settings: dict, size: int = 20,
                 tot = _simulate_totals(x["m"].to_numpy(), x["tau"].to_numpy(), nidx[pick],
                                        len(niches), rho, s, x["n"].to_numpy(), scenarios, rng)
                 lo, mid, hi = np.quantile(tot, [0.1, 0.5, 0.9])
+                if name == first:
+                    ratios.append(actual / mid)
                 res[name].append(lo <= actual <= hi)
+                side[name].append(-1 if actual < lo else (1 if actual > hi else 0))
                 width[name].append((hi - lo) / mid)
+        if ratios:
+            per_window.append({"start": str(pd.Timestamp(start).date()), "creators": len(cr),
+                               "real_total_vs_p50_median": round(float(np.median(ratios)), 3)})
     if not windows:
         return {"windows": 0, "note": f"no 14-day window with {min_creators}+ test creators"}
     return {"windows": windows, "portfolios": windows * portfolios, "creators_each": size,
             "coverage_80": {k: round(float(np.mean(v)), 3) for k, v in res.items()},
-            "range_width_vs_p50": {k: round(float(np.median(v)), 2) for k, v in width.items()}}
+            "range_width_vs_p50": {k: round(float(np.median(v)), 2) for k, v in width.items()},
+            "below_p10": {k: round(float(np.mean(np.array(v) < 0)), 3) for k, v in side.items()},
+            "above_p90": {k: round(float(np.mean(np.array(v) > 0)), 3) for k, v in side.items()},
+            "by_window": per_window}
 
 
 def run_plan_calibration(df: pd.DataFrame, pred: pd.DataFrame, rho: float,

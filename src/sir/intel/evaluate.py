@@ -56,6 +56,27 @@ def evaluate_frame(pred: pd.DataFrame, quantiles=(0.1, 0.5, 0.9), min_slice: int
     return out
 
 
+def paired_mae_diff(pred: pd.DataFrame, model: str, other: str, n_boot: int = 2000,
+                    seed: int = 0) -> dict:
+    """MAE(model) - MAE(other) on the same rows, with a 95% bootstrap interval that
+    resamples whole creators (posts of one creator are not independent)."""
+    e = (pred["y"] - pred[f"{model}_p50"]).abs() - (pred["y"] - pred[f"{other}_p50"]).abs()
+    key = next((c for c in ("channel_id", "anon_id", "creator") if c in pred), None)
+    groups = pred[key].to_numpy() if key else np.arange(len(pred))
+    sums = pd.Series(e.to_numpy()).groupby(groups).agg(["sum", "size"])
+    s, n = sums["sum"].to_numpy(), sums["size"].to_numpy()
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(s), size=(n_boot, len(s)))
+    boot = s[idx].sum(axis=1) / n[idx].sum(axis=1)
+    lo, hi = np.quantile(boot, [0.025, 0.975])
+    d = float(e.mean())
+    verdict = ("lower error" if hi < 0 else "higher error" if lo > 0
+               else "no clear difference")
+    return {"model": model, "other": other, "mae_diff": round(d, 4),
+            "ci95": [round(float(lo), 4), round(float(hi), 4)], "clusters": len(s),
+            "verdict": f"{model} vs {other}: {verdict}"}
+
+
 def markdown_table(report: dict) -> str:
     rows = ["| Model | MAE | Spearman | Top-10% precision | 80% range coverage | Range width |",
             "|---|---|---|---|---|---|"]
