@@ -336,6 +336,21 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                           f"{t['random']:,} | {t['oracle']:,} | "
                           f"{v['planner_vs_most_followed_pct']:+.1f}% | "
                           f"{_pct(v['planner_share_of_oracle'])} |")
+        prom = [(k, v["promise"]) for k, v in plan_bt.items()
+                if k.startswith("budget_") and isinstance(v, dict) and v.get("promise")]
+        if prom:
+            md += ["", ("Did the planner's own picks deliver what it promised? An optimizer picks "
+                        "the creators whose forecasts look best, so those forecasts can be too "
+                        "high (winner's curse). Real total ÷ the forecast it bought (sum of P50s), "
+                        "against the same ratio over every candidate:"), "",
+                   ("| Budget | Planner: real ÷ promised | Whole pool: real ÷ forecast "
+                   "| Picked creators inside their 80% range |"), "|---|---|---|---|"]
+            for k, pr in prom:
+                md.append(f"| {k.replace('budget_', '').replace('pct', '%')} | "
+                          f"{_f(pr['planner_real_vs_promised'], 2)} | "
+                          f"{_f(pr['pool_real_vs_promised'], 2)} | "
+                          f"{_pct(pr['planner_creators_in_80pct_range'])} "
+                          f"(n={pr['planner_creators']}) |")
         if plan_bt["campaigns"] < 20:
             md += ["", (f"_Only {plan_bt['campaigns']} campaigns: read as indicative, not "
                    "significant. More collection days add campaigns._")]

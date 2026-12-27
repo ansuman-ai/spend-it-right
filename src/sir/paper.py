@@ -329,6 +329,17 @@ the creator forecast pushed simulated totals above what real plans got.
              f"{v['planner_vs_most_followed_pct']:+.1f}%", f"{v['planner_vs_random_pct']:+.1f}%",
              pct(v.get("planner_beats_most_followed_share"), 0),
              pct(v.get("planner_share_of_oracle"), 0)] for k, v in budgets]
+    proms = [(k.replace("budget_", "").replace("pct", "%"), v["promise"]) for k, v in budgets
+             if v.get("promise")]
+    promise_txt = ""
+    if proms:
+        promise_txt = ("<b>Promise check (winner's curse).</b> The planner's picks delivered "
+                       + ", ".join(f"{num(p['planner_real_vs_promised'], 2)}× ({b})" for b, p in proms)
+                       + " of the forecast it bought, against "
+                       + ", ".join(f"{num(p['pool_real_vs_promised'], 2)}×" for _, p in proms)
+                       + " over all candidates; "
+                       + ", ".join(pct(p["planner_creators_in_80pct_range"], 0) for _, p in proms)
+                       + " of picked creators landed inside their own 80% range. ")
     s.append(f"""<h3>4.4 Test the plan</h3>
 <p>Each campaign starts on a date in the test period. The planner sees only what was known then and
 spends the budget (a share of the cost of buying every candidate once) at the assumed prices; so do the
@@ -336,7 +347,7 @@ alternatives. We then sum the <b>real</b> views of the posts each strategy bough
 {e(bt.get('note', '')).capitalize()}.</p>
 {backtest_chart(bt)}
 {table(["Budget", "Campaigns", "vs most followed", "vs random", "Beats most followed in", "Share of hindsight pick"], brow) if brow else NOT_RUN}
-<p>{f"Only {bt.get('campaigns')} campaigns: read as indicative, not significant." if bt.get('campaigns') and bt['campaigns'] < 20 else ""}
+<p>{promise_txt}{f"Only {bt.get('campaigns')} campaigns: read as indicative, not significant." if bt.get('campaigns') and bt['campaigns'] < 20 else ""}
 {f"Mid-campaign reallocation (enter early views, move the remaining budget only when the new plan wins most simulations), replayed on {realloc.get('campaigns')} campaigns: median gain {realloc.get('median_gain_pct')}%, {pct(realloc.get('share_campaigns_improved'), 0)} improved, bad case (P10) {realloc.get('p10_gain_pct')}%." if realloc.get('campaigns') else ""}</p></section>""")
 
     # ---- 5 other agents

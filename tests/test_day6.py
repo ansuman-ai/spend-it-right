@@ -194,3 +194,8 @@ def test_plan_backtest_beats_random_with_informative_forecast():
     assert r["campaigns"] >= 3
     assert b["planner_vs_random_pct"] > 0 and b["planner_vs_most_followed_pct"] > 0
     assert b["planner_share_of_oracle"] <= 1.0
+    # winner's curse is measured: picking the best-looking noisy forecasts means the picks
+    # deliver less of their forecast than the pool does
+    pr = b["promise"]
+    assert pr["planner_creators"] > 0 and 0 <= pr["planner_creators_in_80pct_range"] <= 1
+    assert pr["planner_real_vs_promised"] < pr["pool_real_vs_promised"]

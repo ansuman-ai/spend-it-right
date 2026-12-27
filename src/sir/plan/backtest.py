@@ -12,7 +12,13 @@ start), so every strategy pays the same prices. Strategies with the same budget:
   oracle         knows the real outcome (the ceiling)
 
 Outcome: real views of the creator's posts in the window (median label, log scale,
-converted back), summed over the chosen creators. Subscriber counts are as of
+converted back), summed over the chosen creators.
+
+Promise check (winner's curse): an optimizer picks the creators whose forecasts look
+best, so their forecasts may be too high exactly where it matters. For the planner's
+picks we compare the real total with the forecast it bought (sum of P50s) and count
+how many picked creators landed in their own 80% range; the same ratio over the whole
+pool is the reference. Subscriber counts are as of
 collection, which slightly favours most_followed (stated in the report).
 """
 
@@ -70,6 +76,11 @@ def run_plan_backtest(pred: pd.DataFrame, subscribers: pd.DataFrame, cfg: dict,
                 "oracle": _greedy(np.argsort(-actual / cost), cost, budget),
             }
             row = {"start": str(start.date()), "budget_fraction": frac, "candidates": len(g)}
+            p10, p50, p90 = (cand[f"adj_views_{q}"].to_numpy() for q in ("p10", "p50", "p90"))
+            row["planner_promised"] = float(p50[chosen].sum())
+            row["pool_promised"], row["pool_views"] = float(p50.sum()), float(actual.sum())
+            inr = (actual >= p10) & (actual <= p90)
+            row["planner_in_range"], row["planner_n"] = float(inr[chosen].sum()), int(chosen.sum())
             for k, pick in res.items():
                 row[f"{k}_views"] = float(actual[pick].sum())
                 row[f"{k}_spend"] = float(cost[pick].sum())
@@ -98,5 +109,11 @@ def run_plan_backtest(pred: pd.DataFrame, subscribers: pd.DataFrame, cfg: dict,
             "planner_share_of_oracle": round(tot["planner"] / tot["oracle"], 3),
             "planner_beats_most_followed_share": round(float(
                 (x["planner_views"] > x["most_followed_views"]).mean()), 3),
+            "promise": {
+                "planner_real_vs_promised": round(tot["planner"] / x["planner_promised"].sum(), 3),
+                "pool_real_vs_promised": round(x["pool_views"].sum() / x["pool_promised"].sum(), 3),
+                "planner_creators_in_80pct_range": round(
+                    x["planner_in_range"].sum() / max(x["planner_n"].sum(), 1), 3),
+                "planner_creators": int(x["planner_n"].sum())},
         }
     return out
