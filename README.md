@@ -2,7 +2,7 @@
 
 An AI-native co-pilot for planning creator campaigns, built for **EnCode (Udgam '27, E-Cell IIT Guwahati) x Live2.ai**.
 
-**Live prototype:** https://spend-it-right-oook.onrender.com (free instance: the first load can take about a minute) · **Report:** `make report && make paper` writes `reports/spend_it_right_report.pdf` from saved results.
+**Live prototype:** https://spend-it-right-oook.onrender.com (free instance: the first load can take about a minute) · **Demo video (2 min):** [Google Drive](https://drive.google.com/file/d/1lk9kkKEYA7mmud-3bODAUK-b7i1Sofrg/view?usp=sharing) · **Report:** `make report && make paper` writes `reports/spend_it_right_report.pdf` from saved results.
 
 A brand manager writes a goal and a budget in plain words ("We are launching a sunscreen for college students and we have ₹10 lakh"). The system works out which creators to back, how much to spend on each and what result to expect, explains why, and re-plans when the manager pushes back.
 
@@ -30,7 +30,7 @@ See [`docs/system_design.md`](docs/system_design.md) for the architecture and [`
 | 7 | LLM co-pilot (Claude tool use, number guard, cost cap), FastAPI backend | ✅ |
 | 8 | Web app: brief, plan with ranges, what-if curve, why-not, conflicts, audit notes, mid-campaign update, chat | ✅ |
 | 9 | Range calibration (s_post from training posts, plan-total coverage), one evaluation report, demo bundle + Docker deploy | ✅ |
-| 10 | PDF report, video | ⏳ |
+| 10 | PDF report, video | ✅ |
 
 ## Setup (Windows + WSL2 Ubuntu 24.04, NVIDIA GPU)
 

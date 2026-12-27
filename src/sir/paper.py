@@ -18,7 +18,7 @@ from pathlib import Path
 
 LIVE_URL = "https://spend-it-right-oook.onrender.com"
 REPO = "github.com/ansuman-ai/spend-it-right"
-VIDEO_URL = os.environ.get("SIR_VIDEO_URL", "")   # the 2-minute demo video
+VIDEO_URL = os.environ.get("SIR_VIDEO_URL", "https://drive.google.com/file/d/1lk9kkKEYA7mmud-3bODAUK-b7i1Sofrg/view?usp=sharing")   # the 2-minute demo video
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -143,7 +143,7 @@ creator spending plan a manager can question, change and approve, backed by a mo
 YouTube posts and honest about how sure it is.</p>
 <div class="links"><span><b>Live prototype</b> <a href="{LIVE_URL}">{LIVE_URL.removeprefix("https://")}</a></span>
 <span><b>Code &amp; docs</b> <a href="https://{REPO}">{REPO}</a></span>
-<span><b>Demo video (2 min)</b> {f'<a href="{e(VIDEO_URL)}">{e(VIDEO_URL.removeprefix("https://"))}</a>' if VIDEO_URL else "see README"}</span></div>
+<span><b>Demo video (2 min)</b> {f'<a href="{e(VIDEO_URL)}">watch on Google Drive</a>' if VIDEO_URL else "see README"}</span></div>
 <p class="meta">Report generated {e(generated)} from saved results (<code>make report && make paper</code>).
 The live site is a free instance: the first load can take about a minute.</p></header>""")
 
