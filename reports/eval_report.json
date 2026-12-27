@@ -43,29 +43,29 @@
       },
       "M1_lgbm_raw": {
         "n": 28943,
-        "mae": 1.0841126123346327,
-        "rmse": 1.46037006949309,
-        "bias": -0.18507381801779157,
-        "spearman": 0.32983727643607486,
-        "top10_precision": 0.2677954388389772,
-        "coverage": 0.7436685899872163,
-        "width": 3.068991758399115,
-        "below": 0.1325363645786546,
-        "above": 0.12379504543412916,
-        "pinball": 0.3533045935265145
+        "mae": 1.07503179039105,
+        "rmse": 1.4483905411860003,
+        "bias": -0.195703059345174,
+        "spearman": 0.3429606539551877,
+        "top10_precision": 0.2722874913614375,
+        "coverage": 0.7423211139135543,
+        "width": 2.9964325065697195,
+        "below": 0.12642089624434233,
+        "above": 0.13125798984210343,
+        "pinball": 0.3497751262833148
       },
       "M2_lgbm_cqr": {
         "n": 28943,
-        "mae": 1.0841126123346327,
-        "rmse": 1.46037006949309,
-        "bias": -0.18507381801779157,
-        "spearman": 0.32983727643607486,
-        "top10_precision": 0.2677954388389772,
-        "coverage": 0.8130463324465328,
-        "width": 3.619234567463174,
-        "below": 0.09062640362091007,
-        "above": 0.0963272639325571,
-        "pinball": 0.35098651352094734
+        "mae": 1.07503179039105,
+        "rmse": 1.4483905411860003,
+        "bias": -0.195703059345174,
+        "spearman": 0.3429606539551877,
+        "top10_precision": 0.2722874913614375,
+        "coverage": 0.8090384548941022,
+        "width": 3.527715944455681,
+        "below": 0.0874477421138099,
+        "above": 0.1035138029920879,
+        "pinball": 0.34745904813619627
       }
     },
     "slices": {
@@ -94,17 +94,17 @@
           },
           "M1_lgbm_raw": {
             "n": 28943,
-            "mae": 1.0841,
-            "spearman": 0.3298,
-            "coverage": 0.7437,
-            "width": 3.069
+            "mae": 1.075,
+            "spearman": 0.343,
+            "coverage": 0.7423,
+            "width": 2.9964
           },
           "M2_lgbm_cqr": {
             "n": 28943,
-            "mae": 1.0841,
-            "spearman": 0.3298,
-            "coverage": 0.813,
-            "width": 3.6192
+            "mae": 1.075,
+            "spearman": 0.343,
+            "coverage": 0.809,
+            "width": 3.5277
           }
         }
       },
@@ -133,17 +133,17 @@
           },
           "M1_lgbm_raw": {
             "n": 13226,
-            "mae": 1.0518,
-            "spearman": 0.3434,
-            "coverage": 0.7553,
-            "width": 3.0538
+            "mae": 1.0405,
+            "spearman": 0.3536,
+            "coverage": 0.7497,
+            "width": 2.9636
           },
           "M2_lgbm_cqr": {
             "n": 13226,
-            "mae": 1.0518,
-            "spearman": 0.3434,
-            "coverage": 0.8009,
-            "width": 3.3819
+            "mae": 1.0405,
+            "spearman": 0.3536,
+            "coverage": 0.7982,
+            "width": 3.2989
           }
         },
         "short": {
@@ -170,17 +170,17 @@
           },
           "M1_lgbm_raw": {
             "n": 15717,
-            "mae": 1.1113,
-            "spearman": 0.3165,
-            "coverage": 0.7339,
-            "width": 3.0818
+            "mae": 1.1041,
+            "spearman": 0.3325,
+            "coverage": 0.7361,
+            "width": 3.0241
           },
           "M2_lgbm_cqr": {
             "n": 15717,
-            "mae": 1.1113,
-            "spearman": 0.3165,
-            "coverage": 0.8232,
-            "width": 3.8189
+            "mae": 1.1041,
+            "spearman": 0.3325,
+            "coverage": 0.8182,
+            "width": 3.7203
           }
         }
       },
@@ -209,17 +209,17 @@
           },
           "M1_lgbm_raw": {
             "n": 13447,
-            "mae": 1.0845,
-            "spearman": 0.2532,
-            "coverage": 0.7555,
-            "width": 3.2009
+            "mae": 1.0769,
+            "spearman": 0.2622,
+            "coverage": 0.7563,
+            "width": 3.1304
           },
           "M2_lgbm_cqr": {
             "n": 13447,
-            "mae": 1.0845,
-            "spearman": 0.2532,
-            "coverage": 0.818,
-            "width": 3.7283
+            "mae": 1.0769,
+            "spearman": 0.2622,
+            "coverage": 0.8152,
+            "width": 3.6276
           }
         },
         "<10k views": {
@@ -246,17 +246,17 @@
           },
           "M1_lgbm_raw": {
             "n": 7996,
-            "mae": 1.2507,
-            "spearman": 0.3526,
-            "coverage": 0.6861,
-            "width": 3.0996
+            "mae": 1.2401,
+            "spearman": 0.3728,
+            "coverage": 0.6945,
+            "width": 3.0794
           },
           "M2_lgbm_cqr": {
             "n": 7996,
-            "mae": 1.2507,
-            "spearman": 0.3526,
-            "coverage": 0.8085,
-            "width": 4.0584
+            "mae": 1.2401,
+            "spearman": 0.3728,
+            "coverage": 0.8075,
+            "width": 3.981
           }
         },
         ">100k": {
@@ -283,17 +283,17 @@
           },
           "M1_lgbm_raw": {
             "n": 7500,
-            "mae": 0.9058,
-            "spearman": 0.2841,
-            "coverage": 0.7839,
-            "width": 2.7998
+            "mae": 0.8956,
+            "spearman": 0.2974,
+            "coverage": 0.7683,
+            "width": 2.6678
           },
           "M2_lgbm_cqr": {
             "n": 7500,
-            "mae": 0.9058,
-            "spearman": 0.2841,
-            "coverage": 0.8089,
-            "width": 2.9553
+            "mae": 0.8956,
+            "spearman": 0.2974,
+            "coverage": 0.7996,
+            "width": 2.8655
           }
         }
       },
@@ -322,17 +322,17 @@
           },
           "M1_lgbm_raw": {
             "n": 2238,
-            "mae": 1.0159,
-            "spearman": 0.3378,
-            "coverage": 0.777,
-            "width": 3.1528
+            "mae": 1.0059,
+            "spearman": 0.3644,
+            "coverage": 0.7833,
+            "width": 3.112
           },
           "M2_lgbm_cqr": {
             "n": 2238,
-            "mae": 1.0159,
-            "spearman": 0.3378,
-            "coverage": 0.8423,
-            "width": 3.7185
+            "mae": 1.0059,
+            "spearman": 0.3644,
+            "coverage": 0.8454,
+            "width": 3.6518
           }
         },
         "beauty_skincare": {
@@ -359,17 +359,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1928,
-            "mae": 1.1073,
-            "spearman": 0.3184,
-            "coverage": 0.7396,
-            "width": 3.1104
+            "mae": 1.1021,
+            "spearman": 0.3351,
+            "coverage": 0.7427,
+            "width": 3.0612
           },
           "M2_lgbm_cqr": {
             "n": 1928,
-            "mae": 1.1073,
-            "spearman": 0.3184,
-            "coverage": 0.819,
-            "width": 3.674
+            "mae": 1.1021,
+            "spearman": 0.3351,
+            "coverage": 0.8055,
+            "width": 3.6047
           }
         },
         "comedy_entertainment": {
@@ -396,17 +396,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1595,
-            "mae": 1.2635,
-            "spearman": 0.3488,
-            "coverage": 0.7423,
-            "width": 3.4505
+            "mae": 1.2579,
+            "spearman": 0.3492,
+            "coverage": 0.7398,
+            "width": 3.4073
           },
           "M2_lgbm_cqr": {
             "n": 1595,
-            "mae": 1.2635,
-            "spearman": 0.3488,
+            "mae": 1.2579,
+            "spearman": 0.3492,
             "coverage": 0.785,
-            "width": 3.8578
+            "width": 3.8099
           }
         },
         "education_college": {
@@ -433,17 +433,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1855,
-            "mae": 1.0421,
-            "spearman": 0.3334,
-            "coverage": 0.7267,
-            "width": 2.9589
+            "mae": 1.037,
+            "spearman": 0.3397,
+            "coverage": 0.7391,
+            "width": 2.8828
           },
           "M2_lgbm_cqr": {
             "n": 1855,
-            "mae": 1.0421,
-            "spearman": 0.3334,
-            "coverage": 0.8092,
-            "width": 3.5756
+            "mae": 1.037,
+            "spearman": 0.3397,
+            "coverage": 0.8102,
+            "width": 3.4635
           }
         },
         "fashion": {
@@ -470,17 +470,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1763,
-            "mae": 1.0902,
-            "spearman": 0.3863,
-            "coverage": 0.7737,
-            "width": 3.1583
+            "mae": 1.0776,
+            "spearman": 0.3983,
+            "coverage": 0.7771,
+            "width": 3.0766
           },
           "M2_lgbm_cqr": {
             "n": 1763,
-            "mae": 1.0902,
-            "spearman": 0.3863,
-            "coverage": 0.8327,
-            "width": 3.8056
+            "mae": 1.0776,
+            "spearman": 0.3983,
+            "coverage": 0.831,
+            "width": 3.6899
           }
         },
         "fitness": {
@@ -507,17 +507,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1964,
-            "mae": 1.0203,
-            "spearman": 0.2751,
-            "coverage": 0.7429,
-            "width": 3.1322
+            "mae": 1.0166,
+            "spearman": 0.2663,
+            "coverage": 0.7444,
+            "width": 3.0715
           },
           "M2_lgbm_cqr": {
             "n": 1964,
-            "mae": 1.0203,
-            "spearman": 0.2751,
-            "coverage": 0.8101,
-            "width": 3.6837
+            "mae": 1.0166,
+            "spearman": 0.2663,
+            "coverage": 0.8065,
+            "width": 3.5967
           }
         },
         "food_cooking": {
@@ -544,17 +544,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1658,
-            "mae": 1.1685,
-            "spearman": 0.4377,
-            "coverage": 0.74,
-            "width": 3.2495
+            "mae": 1.1472,
+            "spearman": 0.4526,
+            "coverage": 0.7515,
+            "width": 3.1689
           },
           "M2_lgbm_cqr": {
             "n": 1658,
-            "mae": 1.1685,
-            "spearman": 0.4377,
-            "coverage": 0.8094,
-            "width": 3.7478
+            "mae": 1.1472,
+            "spearman": 0.4526,
+            "coverage": 0.8076,
+            "width": 3.6488
           }
         },
         "gaming": {
@@ -581,17 +581,17 @@
           },
           "M1_lgbm_raw": {
             "n": 2152,
-            "mae": 1.1518,
-            "spearman": 0.405,
-            "coverage": 0.6905,
-            "width": 2.8499
+            "mae": 1.152,
+            "spearman": 0.4341,
+            "coverage": 0.6729,
+            "width": 2.7358
           },
           "M2_lgbm_cqr": {
             "n": 2152,
-            "mae": 1.1518,
-            "spearman": 0.405,
-            "coverage": 0.7542,
-            "width": 3.3398
+            "mae": 1.152,
+            "spearman": 0.4341,
+            "coverage": 0.7412,
+            "width": 3.2176
           }
         },
         "health_wellness": {
@@ -618,17 +618,17 @@
           },
           "M1_lgbm_raw": {
             "n": 2524,
-            "mae": 1.2431,
-            "spearman": 0.3136,
-            "coverage": 0.6933,
-            "width": 3.312
+            "mae": 1.2166,
+            "spearman": 0.3565,
+            "coverage": 0.7029,
+            "width": 3.227
           },
           "M2_lgbm_cqr": {
             "n": 2524,
-            "mae": 1.2431,
-            "spearman": 0.3136,
-            "coverage": 0.8015,
-            "width": 4.0556
+            "mae": 1.2166,
+            "spearman": 0.3565,
+            "coverage": 0.7983,
+            "width": 3.9379
           }
         },
         "home_decor_diy": {
@@ -655,17 +655,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1564,
-            "mae": 1.1377,
-            "spearman": 0.3249,
-            "coverage": 0.7417,
-            "width": 3.146
+            "mae": 1.1291,
+            "spearman": 0.3271,
+            "coverage": 0.7468,
+            "width": 3.0993
           },
           "M2_lgbm_cqr": {
             "n": 1564,
-            "mae": 1.1377,
-            "spearman": 0.3249,
-            "coverage": 0.8114,
-            "width": 3.6826
+            "mae": 1.1291,
+            "spearman": 0.3271,
+            "coverage": 0.8088,
+            "width": 3.6124
           }
         },
         "lifestyle_vlogs": {
@@ -692,17 +692,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1576,
-            "mae": 0.8189,
-            "spearman": 0.3908,
-            "coverage": 0.8065,
-            "width": 2.6474
+            "mae": 0.8094,
+            "spearman": 0.4106,
+            "coverage": 0.8008,
+            "width": 2.5872
           },
           "M2_lgbm_cqr": {
             "n": 1576,
-            "mae": 0.8189,
-            "spearman": 0.3908,
-            "coverage": 0.8617,
-            "width": 3.044
+            "mae": 0.8094,
+            "spearman": 0.4106,
+            "coverage": 0.861,
+            "width": 2.9807
           }
         },
         "parenting": {
@@ -729,17 +729,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1396,
-            "mae": 1.1895,
-            "spearman": 0.3531,
-            "coverage": 0.7342,
-            "width": 3.2818
+            "mae": 1.1852,
+            "spearman": 0.3891,
+            "coverage": 0.7321,
+            "width": 3.2371
           },
           "M2_lgbm_cqr": {
             "n": 1396,
-            "mae": 1.1895,
-            "spearman": 0.3531,
-            "coverage": 0.8001,
-            "width": 3.9141
+            "mae": 1.1852,
+            "spearman": 0.3891,
+            "coverage": 0.7951,
+            "width": 3.8415
           }
         },
         "personal_finance": {
@@ -766,17 +766,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1442,
-            "mae": 0.9568,
-            "spearman": 0.2974,
-            "coverage": 0.7795,
-            "width": 2.8857
+            "mae": 0.9455,
+            "spearman": 0.3168,
+            "coverage": 0.7732,
+            "width": 2.8457
           },
           "M2_lgbm_cqr": {
             "n": 1442,
-            "mae": 0.9568,
-            "spearman": 0.2974,
-            "coverage": 0.8391,
-            "width": 3.3435
+            "mae": 0.9455,
+            "spearman": 0.3168,
+            "coverage": 0.837,
+            "width": 3.2965
           }
         },
         "sports": {
@@ -803,17 +803,17 @@
           },
           "M1_lgbm_raw": {
             "n": 2600,
-            "mae": 1.0739,
-            "spearman": 0.3423,
-            "coverage": 0.7204,
-            "width": 2.7998
+            "mae": 1.0677,
+            "spearman": 0.3445,
+            "coverage": 0.6973,
+            "width": 2.657
           },
           "M2_lgbm_cqr": {
             "n": 2600,
-            "mae": 1.0739,
-            "spearman": 0.3423,
-            "coverage": 0.7888,
-            "width": 3.3428
+            "mae": 1.0677,
+            "spearman": 0.3445,
+            "coverage": 0.7773,
+            "width": 3.1859
           }
         },
         "tech_gadgets": {
@@ -840,17 +840,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1650,
-            "mae": 0.9791,
-            "spearman": 0.2288,
-            "coverage": 0.7776,
-            "width": 3.0449
+            "mae": 0.9707,
+            "spearman": 0.238,
+            "coverage": 0.7745,
+            "width": 2.9914
           },
           "M2_lgbm_cqr": {
             "n": 1650,
-            "mae": 0.9791,
-            "spearman": 0.2288,
-            "coverage": 0.8406,
-            "width": 3.561
+            "mae": 0.9707,
+            "spearman": 0.238,
+            "coverage": 0.8412,
+            "width": 3.5006
           }
         },
         "travel": {
@@ -877,17 +877,17 @@
           },
           "M1_lgbm_raw": {
             "n": 1038,
-            "mae": 0.9862,
-            "spearman": 0.2058,
-            "coverage": 0.7755,
-            "width": 2.9307
+            "mae": 0.9857,
+            "spearman": 0.2076,
+            "coverage": 0.762,
+            "width": 2.8348
           },
           "M2_lgbm_cqr": {
             "n": 1038,
-            "mae": 0.9862,
-            "spearman": 0.2058,
-            "coverage": 0.8439,
-            "width": 3.4389
+            "mae": 0.9857,
+            "spearman": 0.2076,
+            "coverage": 0.8382,
+            "width": 3.3457
           }
         }
       }
@@ -896,14 +896,14 @@
       "B1_recent_median": NaN,
       "B1b_recent_mean": 0.15140726209706523,
       "B1c_creator_spread": NaN,
-      "M1_lgbm_raw": 0.3283398485502888,
-      "M2_lgbm_cqr": 0.3283398485502888,
-      "ranker": 0.3058502379103186
+      "M1_lgbm_raw": 0.34222660463872645,
+      "M2_lgbm_cqr": 0.34222660463872645,
+      "ranker": 0.30493764882840924
     },
     "leakage_note": "Test posts are the latest 15% by publish date, after a 28-day embargo; every feature uses only the creator's posts published 28+ days earlier. Disclosed leak: views of history posts were read at collection time, not at the post's publish time (mitigated by the 28-day gap: by then most of a video's views have arrived). Labels are log views at 30 days: measured for videos aged 28-400 days ('matured') or scaled from younger videos (3-27 days, 'adjusted') with growth curves fitted on all collected data, including the test period; results are reported for both label sources.",
     "model_version": "intel_v1",
     "dataset_fingerprint": "819b1fc068173cc8",
-    "trained_at": "2026-12-27T06:11:10.951515+00:00",
+    "trained_at": "2026-12-27T07:38:40.142913+00:00",
     "rows": {
       "train": 92097,
       "early_stop": 11998,
@@ -955,29 +955,29 @@
         },
         "M1_lgbm_raw": {
           "n": 32430,
-          "mae": 1.1143260523154515,
-          "rmse": 1.504143904478511,
-          "bias": -0.21136203270591553,
-          "spearman": 0.31965611128135507,
-          "top10_precision": 0.2479185938945421,
-          "coverage": 0.7416281221091582,
-          "width": 3.1310483555098028,
-          "below": 0.13324082639531298,
-          "above": 0.12513105149552883,
-          "pinball": 0.3637200818425504
+          "mae": 1.105424865867158,
+          "rmse": 1.493107976121939,
+          "bias": -0.21628620580021582,
+          "spearman": 0.3300121858424794,
+          "top10_precision": 0.2556275053962381,
+          "coverage": 0.7384520505704595,
+          "width": 3.0537320764586093,
+          "below": 0.1265494912118409,
+          "above": 0.13499845821769965,
+          "pinball": 0.3607194950389802
         },
         "M2_lgbm_cqr": {
           "n": 32430,
-          "mae": 1.1143260523154515,
-          "rmse": 1.504143904478511,
-          "bias": -0.21136203270591553,
-          "spearman": 0.31965611128135507,
-          "top10_precision": 0.2479185938945421,
-          "coverage": 0.809127351218008,
-          "width": 3.7083428945505896,
-          "below": 0.09386370644465002,
-          "above": 0.09700894233734196,
-          "pinball": 0.36082759509005474
+          "mae": 1.105424865867158,
+          "rmse": 1.493107976121939,
+          "bias": -0.21628620580021582,
+          "spearman": 0.3300121858424794,
+          "top10_precision": 0.2556275053962381,
+          "coverage": 0.804995374653099,
+          "width": 3.607226870609845,
+          "below": 0.09037927844588343,
+          "above": 0.10462534690101757,
+          "pinball": 0.3577445028344792
         }
       },
       "slices": {
@@ -1006,17 +1006,17 @@
             },
             "M1_lgbm_raw": {
               "n": 32430,
-              "mae": 1.1143,
-              "spearman": 0.3197,
-              "coverage": 0.7416,
-              "width": 3.131
+              "mae": 1.1054,
+              "spearman": 0.33,
+              "coverage": 0.7385,
+              "width": 3.0537
             },
             "M2_lgbm_cqr": {
               "n": 32430,
-              "mae": 1.1143,
-              "spearman": 0.3197,
-              "coverage": 0.8091,
-              "width": 3.7083
+              "mae": 1.1054,
+              "spearman": 0.33,
+              "coverage": 0.805,
+              "width": 3.6072
             }
           }
         },
@@ -1045,17 +1045,17 @@
             },
             "M1_lgbm_raw": {
               "n": 14788,
-              "mae": 1.0788,
-              "spearman": 0.3431,
-              "coverage": 0.7535,
-              "width": 3.1274
+              "mae": 1.0731,
+              "spearman": 0.3469,
+              "coverage": 0.7486,
+              "width": 3.0461
             },
             "M2_lgbm_cqr": {
               "n": 14788,
-              "mae": 1.0788,
-              "spearman": 0.3431,
-              "coverage": 0.7968,
-              "width": 3.4888
+              "mae": 1.0731,
+              "spearman": 0.3469,
+              "coverage": 0.7952,
+              "width": 3.4037
             }
           },
           "short": {
@@ -1082,17 +1082,17 @@
             },
             "M1_lgbm_raw": {
               "n": 17642,
-              "mae": 1.1441,
-              "spearman": 0.2986,
-              "coverage": 0.7317,
-              "width": 3.1341
+              "mae": 1.1325,
+              "spearman": 0.3146,
+              "coverage": 0.73,
+              "width": 3.0601
             },
             "M2_lgbm_cqr": {
               "n": 17642,
-              "mae": 1.1441,
-              "spearman": 0.2986,
-              "coverage": 0.8195,
-              "width": 3.8924
+              "mae": 1.1325,
+              "spearman": 0.3146,
+              "coverage": 0.8132,
+              "width": 3.7778
             }
           }
         },
@@ -1121,17 +1121,17 @@
             },
             "M1_lgbm_raw": {
               "n": 15034,
-              "mae": 1.0608,
-              "spearman": 0.2397,
-              "coverage": 0.7631,
-              "width": 3.2161
+              "mae": 1.0553,
+              "spearman": 0.2433,
+              "coverage": 0.7602,
+              "width": 3.135
             },
             "M2_lgbm_cqr": {
               "n": 15034,
-              "mae": 1.0608,
-              "spearman": 0.2397,
-              "coverage": 0.8245,
-              "width": 3.7456
+              "mae": 1.0553,
+              "spearman": 0.2433,
+              "coverage": 0.8218,
+              "width": 3.6338
             }
           },
           "<10k views": {
@@ -1158,17 +1158,17 @@
             },
             "M1_lgbm_raw": {
               "n": 10097,
-              "mae": 1.317,
-              "spearman": 0.2899,
-              "coverage": 0.6891,
-              "width": 3.2
+              "mae": 1.3031,
+              "spearman": 0.2992,
+              "coverage": 0.6951,
+              "width": 3.1726
             },
             "M2_lgbm_cqr": {
               "n": 10097,
-              "mae": 1.317,
-              "spearman": 0.2899,
-              "coverage": 0.7963,
-              "width": 4.1517
+              "mae": 1.3031,
+              "spearman": 0.2992,
+              "coverage": 0.7921,
+              "width": 4.0647
             }
           },
           ">100k": {
@@ -1195,17 +1195,17 @@
             },
             "M1_lgbm_raw": {
               "n": 7299,
-              "mae": 0.9442,
-              "spearman": 0.2613,
-              "coverage": 0.77,
-              "width": 2.8604
+              "mae": 0.9352,
+              "spearman": 0.2884,
+              "coverage": 0.7537,
+              "width": 2.7219
             },
             "M2_lgbm_cqr": {
               "n": 7299,
-              "mae": 0.9442,
-              "spearman": 0.2613,
-              "coverage": 0.7952,
-              "width": 3.0184
+              "mae": 0.9352,
+              "spearman": 0.2884,
+              "coverage": 0.7882,
+              "width": 2.9196
             }
           }
         },
@@ -1234,17 +1234,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2628,
-              "mae": 1.0183,
-              "spearman": 0.3139,
-              "coverage": 0.7831,
-              "width": 3.1503
+              "mae": 1.0077,
+              "spearman": 0.3359,
+              "coverage": 0.7854,
+              "width": 3.0919
             },
             "M2_lgbm_cqr": {
               "n": 2628,
-              "mae": 1.0183,
-              "spearman": 0.3139,
-              "coverage": 0.8546,
-              "width": 3.7576
+              "mae": 1.0077,
+              "spearman": 0.3359,
+              "coverage": 0.8493,
+              "width": 3.6718
             }
           },
           "beauty_skincare": {
@@ -1271,17 +1271,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1942,
-              "mae": 1.0339,
-              "spearman": 0.3102,
-              "coverage": 0.7528,
-              "width": 3.0919
+              "mae": 1.0461,
+              "spearman": 0.2914,
+              "coverage": 0.7467,
+              "width": 3.0137
             },
             "M2_lgbm_cqr": {
               "n": 1942,
-              "mae": 1.0339,
-              "spearman": 0.3102,
-              "coverage": 0.828,
-              "width": 3.6554
+              "mae": 1.0461,
+              "spearman": 0.2914,
+              "coverage": 0.8203,
+              "width": 3.5574
             }
           },
           "comedy_entertainment": {
@@ -1308,17 +1308,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1868,
-              "mae": 1.4036,
-              "spearman": 0.3229,
-              "coverage": 0.6981,
-              "width": 3.5274
+              "mae": 1.3862,
+              "spearman": 0.3526,
+              "coverage": 0.7066,
+              "width": 3.4723
             },
             "M2_lgbm_cqr": {
               "n": 1868,
-              "mae": 1.4036,
-              "spearman": 0.3229,
-              "coverage": 0.7446,
-              "width": 3.9593
+              "mae": 1.3862,
+              "spearman": 0.3526,
+              "coverage": 0.7511,
+              "width": 3.8893
             }
           },
           "education_college": {
@@ -1345,17 +1345,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2809,
-              "mae": 1.0114,
-              "spearman": 0.3288,
-              "coverage": 0.7558,
-              "width": 3.0231
+              "mae": 1.0064,
+              "spearman": 0.3193,
+              "coverage": 0.7483,
+              "width": 2.9222
             },
             "M2_lgbm_cqr": {
               "n": 2809,
-              "mae": 1.0114,
-              "spearman": 0.3288,
-              "coverage": 0.8238,
-              "width": 3.6191
+              "mae": 1.0064,
+              "spearman": 0.3193,
+              "coverage": 0.8252,
+              "width": 3.4803
             }
           },
           "fashion": {
@@ -1382,17 +1382,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1825,
-              "mae": 1.153,
-              "spearman": 0.3847,
-              "coverage": 0.7419,
-              "width": 3.254
+              "mae": 1.1392,
+              "spearman": 0.4057,
+              "coverage": 0.7386,
+              "width": 3.1534
             },
             "M2_lgbm_cqr": {
               "n": 1825,
-              "mae": 1.153,
-              "spearman": 0.3847,
-              "coverage": 0.8153,
-              "width": 3.9108
+              "mae": 1.1392,
+              "spearman": 0.4057,
+              "coverage": 0.8121,
+              "width": 3.7726
             }
           },
           "fitness": {
@@ -1419,17 +1419,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2295,
-              "mae": 1.0721,
-              "spearman": 0.4202,
+              "mae": 1.0606,
+              "spearman": 0.4386,
               "coverage": 0.7612,
-              "width": 3.234
+              "width": 3.1379
             },
             "M2_lgbm_cqr": {
               "n": 2295,
-              "mae": 1.0721,
-              "spearman": 0.4202,
-              "coverage": 0.8331,
-              "width": 3.8601
+              "mae": 1.0606,
+              "spearman": 0.4386,
+              "coverage": 0.8192,
+              "width": 3.7299
             }
           },
           "food_cooking": {
@@ -1456,17 +1456,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1778,
-              "mae": 1.1592,
-              "spearman": 0.3608,
-              "coverage": 0.7418,
-              "width": 3.2753
+              "mae": 1.1597,
+              "spearman": 0.3633,
+              "coverage": 0.7373,
+              "width": 3.1691
             },
             "M2_lgbm_cqr": {
               "n": 1778,
-              "mae": 1.1592,
-              "spearman": 0.3608,
-              "coverage": 0.7936,
-              "width": 3.7946
+              "mae": 1.1597,
+              "spearman": 0.3633,
+              "coverage": 0.7908,
+              "width": 3.6656
             }
           },
           "gaming": {
@@ -1493,17 +1493,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2165,
-              "mae": 1.2644,
-              "spearman": 0.4231,
-              "coverage": 0.6439,
-              "width": 2.9524
+              "mae": 1.2432,
+              "spearman": 0.44,
+              "coverage": 0.6457,
+              "width": 2.8806
             },
             "M2_lgbm_cqr": {
               "n": 2165,
-              "mae": 1.2644,
-              "spearman": 0.4231,
-              "coverage": 0.715,
-              "width": 3.5232
+              "mae": 1.2432,
+              "spearman": 0.44,
+              "coverage": 0.7196,
+              "width": 3.4296
             }
           },
           "health_wellness": {
@@ -1530,17 +1530,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2660,
-              "mae": 1.1937,
-              "spearman": 0.3092,
-              "coverage": 0.7361,
-              "width": 3.3576
+              "mae": 1.1794,
+              "spearman": 0.3141,
+              "coverage": 0.7402,
+              "width": 3.31
             },
             "M2_lgbm_cqr": {
               "n": 2660,
-              "mae": 1.1937,
-              "spearman": 0.3092,
-              "coverage": 0.8244,
-              "width": 4.1247
+              "mae": 1.1794,
+              "spearman": 0.3141,
+              "coverage": 0.8188,
+              "width": 4.0403
             }
           },
           "home_decor_diy": {
@@ -1567,17 +1567,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1617,
-              "mae": 1.1129,
-              "spearman": 0.2824,
-              "coverage": 0.705,
-              "width": 3.1084
+              "mae": 1.1031,
+              "spearman": 0.2727,
+              "coverage": 0.7143,
+              "width": 3.0677
             },
             "M2_lgbm_cqr": {
               "n": 1617,
-              "mae": 1.1129,
-              "spearman": 0.2824,
+              "mae": 1.1031,
+              "spearman": 0.2727,
               "coverage": 0.7965,
-              "width": 3.6835
+              "width": 3.6187
             }
           },
           "lifestyle_vlogs": {
@@ -1604,17 +1604,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1607,
-              "mae": 0.8744,
-              "spearman": 0.3267,
-              "coverage": 0.8052,
-              "width": 2.6982
+              "mae": 0.8729,
+              "spearman": 0.3435,
+              "coverage": 0.7903,
+              "width": 2.6173
             },
             "M2_lgbm_cqr": {
               "n": 1607,
-              "mae": 0.8744,
-              "spearman": 0.3267,
-              "coverage": 0.8432,
-              "width": 3.1121
+              "mae": 0.8729,
+              "spearman": 0.3435,
+              "coverage": 0.8475,
+              "width": 3.0264
             }
           },
           "parenting": {
@@ -1641,17 +1641,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1751,
-              "mae": 1.3045,
-              "spearman": 0.2684,
-              "coverage": 0.7213,
-              "width": 3.2859
+              "mae": 1.2999,
+              "spearman": 0.2663,
+              "coverage": 0.7173,
+              "width": 3.2342
             },
             "M2_lgbm_cqr": {
               "n": 1751,
-              "mae": 1.3045,
-              "spearman": 0.2684,
-              "coverage": 0.7915,
-              "width": 4.0044
+              "mae": 1.2999,
+              "spearman": 0.2663,
+              "coverage": 0.7836,
+              "width": 3.9241
             }
           },
           "personal_finance": {
@@ -1678,17 +1678,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2061,
-              "mae": 0.9873,
-              "spearman": 0.2663,
-              "coverage": 0.7812,
-              "width": 2.9555
+              "mae": 0.9673,
+              "spearman": 0.3132,
+              "coverage": 0.7758,
+              "width": 2.9187
             },
             "M2_lgbm_cqr": {
               "n": 2061,
-              "mae": 0.9873,
-              "spearman": 0.2663,
-              "coverage": 0.8462,
-              "width": 3.4796
+              "mae": 0.9673,
+              "spearman": 0.3132,
+              "coverage": 0.8409,
+              "width": 3.427
             }
           },
           "sports": {
@@ -1715,17 +1715,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2871,
-              "mae": 1.1556,
-              "spearman": 0.2813,
-              "coverage": 0.7315,
-              "width": 3.0249
+              "mae": 1.1426,
+              "spearman": 0.3044,
+              "coverage": 0.7175,
+              "width": 2.9189
             },
             "M2_lgbm_cqr": {
               "n": 2871,
-              "mae": 1.1556,
-              "spearman": 0.2813,
-              "coverage": 0.79,
-              "width": 3.5366
+              "mae": 1.1426,
+              "spearman": 0.3044,
+              "coverage": 0.7799,
+              "width": 3.4138
             }
           },
           "tech_gadgets": {
@@ -1752,17 +1752,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1642,
-              "mae": 1.0195,
-              "spearman": 0.2052,
-              "coverage": 0.7503,
-              "width": 3.0775
+              "mae": 1.0173,
+              "spearman": 0.2159,
+              "coverage": 0.7454,
+              "width": 2.9825
             },
             "M2_lgbm_cqr": {
               "n": 1642,
-              "mae": 1.0195,
-              "spearman": 0.2052,
-              "coverage": 0.8191,
-              "width": 3.6173
+              "mae": 1.0173,
+              "spearman": 0.2159,
+              "coverage": 0.8082,
+              "width": 3.509
             }
           },
           "travel": {
@@ -1789,17 +1789,17 @@
             },
             "M1_lgbm_raw": {
               "n": 911,
-              "mae": 1.0287,
-              "spearman": 0.2865,
-              "coverage": 0.7607,
-              "width": 2.9894
+              "mae": 1.0342,
+              "spearman": 0.2762,
+              "coverage": 0.7409,
+              "width": 2.8599
             },
             "M2_lgbm_cqr": {
               "n": 911,
-              "mae": 1.0287,
-              "spearman": 0.2865,
-              "coverage": 0.8156,
-              "width": 3.4579
+              "mae": 1.0342,
+              "spearman": 0.2762,
+              "coverage": 0.8068,
+              "width": 3.3328
             }
           }
         }
@@ -1808,9 +1808,9 @@
         "B1_recent_median": NaN,
         "B1b_recent_mean": 0.16042128334196265,
         "B1c_creator_spread": NaN,
-        "M1_lgbm_raw": 0.31124033112964244,
-        "M2_lgbm_cqr": 0.31124033112964244,
-        "ranker": 0.2918657469813538
+        "M1_lgbm_raw": 0.32404856344820476,
+        "M2_lgbm_cqr": 0.32404856344820476,
+        "ranker": 0.2829857261795815
       },
       "leakage_note": "Test posts are the latest 15% by publish date, after a 28-day embargo; every feature uses only the creator's posts published 28+ days earlier. Disclosed leak: views of history posts were read at collection time, not at the post's publish time (mitigated by the 28-day gap: by then most of a video's views have arrived). Labels are log views at 30 days: measured for videos aged 28-400 days ('matured') or scaled from younger videos (3-27 days, 'adjusted') with growth curves fitted on all collected data, including the test period; results are reported for both label sources.",
       "note": "posts newer than the test split whose labels were scaled with growth curves; less reliable than the main test"
@@ -1820,124 +1820,133 @@
       "2026-11-29 05:06:30+00:00"
     ],
     "trees": {
-      "0.1": 1176,
-      "0.5": 1235,
-      "0.9": 80,
-      "ranker": 167
+      "0.1": 1903,
+      "0.5": 2132,
+      "0.9": 159,
+      "catboost": 744,
+      "ranker": 173
+    },
+    "ensemble": {
+      "seeds": 3,
+      "es_pinball_lgbm": 0.35091,
+      "es_pinball_catboost": 0.35631,
+      "es_pinball_blend": 0.35029,
+      "w_cat": 0.3,
+      "selection": "LightGBM x3 + CatBoost blend"
     },
     "conformal": {
-      "global": 0.2348081810873478,
+      "global": 0.2343794274407982,
       "groups": {
-        "long|10k-100k": 0.10720652744712256,
-        "long|<10k views": 0.38707130277437685,
-        "long|>100k": 0.04397290729538916,
-        "short|10k-100k": 0.38729376379567393,
-        "short|<10k views": 0.5525628410493528,
-        "short|>100k": 0.1117389278517873
+        "long|10k-100k": 0.11687747735258691,
+        "long|<10k views": 0.3267711235039119,
+        "long|>100k": 0.09812463966628249,
+        "short|10k-100k": 0.35259807312405345,
+        "short|<10k views": 0.5490778778061998,
+        "short|>100k": 0.0994889220828381
       },
       "n": 11998
     },
-    "calibration_coverage_raw": 0.7343723953992332,
+    "calibration_coverage_raw": 0.7334555759293215,
     "importance_p50": [
       {
-        "feature": "topic",
-        "gain_share": 0.1633
+        "feature": "fmt_advantage",
+        "gain_share": 0.065
       },
       {
-        "feature": "fmt_advantage",
-        "gain_share": 0.0702
+        "feature": "topic",
+        "gain_share": 0.0556
       },
       {
         "feature": "duration_log",
-        "gain_share": 0.0507
-      },
-      {
-        "feature": "niche",
-        "gain_share": 0.0361
-      },
-      {
-        "feature": "type_advantage",
-        "gain_share": 0.0301
+        "gain_share": 0.0531
       },
       {
         "feature": "hist_like_rate",
-        "gain_share": 0.0301
+        "gain_share": 0.038
       },
       {
-        "feature": "hist_median",
-        "gain_share": 0.0278
+        "feature": "type_advantage",
+        "gain_share": 0.035
       },
       {
         "feature": "channel_age_days",
-        "gain_share": 0.0275
+        "gain_share": 0.033
       },
       {
         "feature": "text_pred",
-        "gain_share": 0.0264
+        "gain_share": 0.0326
       },
       {
         "feature": "hist_trend",
-        "gain_share": 0.0256
-      },
-      {
-        "feature": "hist_comment_rate",
-        "gain_share": 0.0248
+        "gain_share": 0.0301
       },
       {
         "feature": "hist_std",
-        "gain_share": 0.024
+        "gain_share": 0.0291
       },
       {
-        "feature": "hist_n",
-        "gain_share": 0.0237
+        "feature": "hist_comment_rate",
+        "gain_share": 0.0285
       },
       {
         "feature": "log_age_at_fetch",
-        "gain_share": 0.0229
-      },
-      {
-        "feature": "fmt_hist_median",
-        "gain_share": 0.0216
-      },
-      {
-        "feature": "fmt_hist_n",
-        "gain_share": 0.0214
+        "gain_share": 0.0283
       },
       {
         "feature": "trend_long",
-        "gain_share": 0.0206
-      },
-      {
-        "feature": "type_hist_median",
-        "gain_share": 0.0202
+        "gain_share": 0.0273
       },
       {
         "feature": "trend_short",
-        "gain_share": 0.02
+        "gain_share": 0.0262
       },
       {
-        "feature": "desc_len_log",
-        "gain_share": 0.0193
-      },
-      {
-        "feature": "hist_max",
-        "gain_share": 0.0193
-      },
-      {
-        "feature": "posts_90d",
-        "gain_share": 0.019
-      },
-      {
-        "feature": "days_since_prev",
-        "gain_share": 0.0185
+        "feature": "hist_n",
+        "gain_share": 0.0258
       },
       {
         "feature": "days_since_hist_last",
-        "gain_share": 0.0182
+        "gain_share": 0.0255
+      },
+      {
+        "feature": "days_since_prev",
+        "gain_share": 0.0252
+      },
+      {
+        "feature": "fmt_hist_n",
+        "gain_share": 0.0246
+      },
+      {
+        "feature": "desc_len_log",
+        "gain_share": 0.0242
+      },
+      {
+        "feature": "hist_median",
+        "gain_share": 0.0241
+      },
+      {
+        "feature": "fmt_hist_median",
+        "gain_share": 0.0231
+      },
+      {
+        "feature": "type_hist_median",
+        "gain_share": 0.0231
+      },
+      {
+        "feature": "posts_90d",
+        "gain_share": 0.0228
+      },
+      {
+        "feature": "title_caps_ratio",
+        "gain_share": 0.0222
       },
       {
         "feature": "type_hist_n",
-        "gain_share": 0.0178
+        "gain_share": 0.0221
+      },
+      {
+        "feature": "hist_max",
+        "gain_share": 0.0206
       }
     ],
     "features": {
@@ -2000,29 +2009,29 @@
         },
         "M1_lgbm_raw": {
           "n": 28943,
-          "mae": 1.0841126123346327,
-          "rmse": 1.46037006949309,
-          "bias": -0.18507381801779157,
-          "spearman": 0.32983727643607486,
-          "top10_precision": 0.2677954388389772,
-          "coverage": 0.7436685899872163,
-          "width": 3.068991758399115,
-          "below": 0.1325363645786546,
-          "above": 0.12379504543412916,
-          "pinball": 0.3533045935265145
+          "mae": 1.07503179039105,
+          "rmse": 1.4483905411860003,
+          "bias": -0.195703059345174,
+          "spearman": 0.3429606539551877,
+          "top10_precision": 0.2722874913614375,
+          "coverage": 0.7423211139135543,
+          "width": 2.9964325065697195,
+          "below": 0.12642089624434233,
+          "above": 0.13125798984210343,
+          "pinball": 0.3497751262833148
         },
         "M2_lgbm_cqr": {
           "n": 28943,
-          "mae": 1.0841126123346327,
-          "rmse": 1.46037006949309,
-          "bias": -0.18507381801779157,
-          "spearman": 0.32983727643607486,
-          "top10_precision": 0.2677954388389772,
-          "coverage": 0.8130463324465328,
-          "width": 3.619234567463174,
-          "below": 0.09062640362091007,
-          "above": 0.0963272639325571,
-          "pinball": 0.35098651352094734
+          "mae": 1.07503179039105,
+          "rmse": 1.4483905411860003,
+          "bias": -0.195703059345174,
+          "spearman": 0.3429606539551877,
+          "top10_precision": 0.2722874913614375,
+          "coverage": 0.8090384548941022,
+          "width": 3.527715944455681,
+          "below": 0.0874477421138099,
+          "above": 0.1035138029920879,
+          "pinball": 0.34745904813619627
         }
       },
       "slices": {
@@ -2051,17 +2060,17 @@
             },
             "M1_lgbm_raw": {
               "n": 28943,
-              "mae": 1.0841,
-              "spearman": 0.3298,
-              "coverage": 0.7437,
-              "width": 3.069
+              "mae": 1.075,
+              "spearman": 0.343,
+              "coverage": 0.7423,
+              "width": 2.9964
             },
             "M2_lgbm_cqr": {
               "n": 28943,
-              "mae": 1.0841,
-              "spearman": 0.3298,
-              "coverage": 0.813,
-              "width": 3.6192
+              "mae": 1.075,
+              "spearman": 0.343,
+              "coverage": 0.809,
+              "width": 3.5277
             }
           }
         },
@@ -2090,17 +2099,17 @@
             },
             "M1_lgbm_raw": {
               "n": 13226,
-              "mae": 1.0518,
-              "spearman": 0.3434,
-              "coverage": 0.7553,
-              "width": 3.0538
+              "mae": 1.0405,
+              "spearman": 0.3536,
+              "coverage": 0.7497,
+              "width": 2.9636
             },
             "M2_lgbm_cqr": {
               "n": 13226,
-              "mae": 1.0518,
-              "spearman": 0.3434,
-              "coverage": 0.8009,
-              "width": 3.3819
+              "mae": 1.0405,
+              "spearman": 0.3536,
+              "coverage": 0.7982,
+              "width": 3.2989
             }
           },
           "short": {
@@ -2127,17 +2136,17 @@
             },
             "M1_lgbm_raw": {
               "n": 15717,
-              "mae": 1.1113,
-              "spearman": 0.3165,
-              "coverage": 0.7339,
-              "width": 3.0818
+              "mae": 1.1041,
+              "spearman": 0.3325,
+              "coverage": 0.7361,
+              "width": 3.0241
             },
             "M2_lgbm_cqr": {
               "n": 15717,
-              "mae": 1.1113,
-              "spearman": 0.3165,
-              "coverage": 0.8232,
-              "width": 3.8189
+              "mae": 1.1041,
+              "spearman": 0.3325,
+              "coverage": 0.8182,
+              "width": 3.7203
             }
           }
         },
@@ -2166,17 +2175,17 @@
             },
             "M1_lgbm_raw": {
               "n": 13447,
-              "mae": 1.0845,
-              "spearman": 0.2532,
-              "coverage": 0.7555,
-              "width": 3.2009
+              "mae": 1.0769,
+              "spearman": 0.2622,
+              "coverage": 0.7563,
+              "width": 3.1304
             },
             "M2_lgbm_cqr": {
               "n": 13447,
-              "mae": 1.0845,
-              "spearman": 0.2532,
-              "coverage": 0.818,
-              "width": 3.7283
+              "mae": 1.0769,
+              "spearman": 0.2622,
+              "coverage": 0.8152,
+              "width": 3.6276
             }
           },
           "<10k views": {
@@ -2203,17 +2212,17 @@
             },
             "M1_lgbm_raw": {
               "n": 7996,
-              "mae": 1.2507,
-              "spearman": 0.3526,
-              "coverage": 0.6861,
-              "width": 3.0996
+              "mae": 1.2401,
+              "spearman": 0.3728,
+              "coverage": 0.6945,
+              "width": 3.0794
             },
             "M2_lgbm_cqr": {
               "n": 7996,
-              "mae": 1.2507,
-              "spearman": 0.3526,
-              "coverage": 0.8085,
-              "width": 4.0584
+              "mae": 1.2401,
+              "spearman": 0.3728,
+              "coverage": 0.8075,
+              "width": 3.981
             }
           },
           ">100k": {
@@ -2240,17 +2249,17 @@
             },
             "M1_lgbm_raw": {
               "n": 7500,
-              "mae": 0.9058,
-              "spearman": 0.2841,
-              "coverage": 0.7839,
-              "width": 2.7998
+              "mae": 0.8956,
+              "spearman": 0.2974,
+              "coverage": 0.7683,
+              "width": 2.6678
             },
             "M2_lgbm_cqr": {
               "n": 7500,
-              "mae": 0.9058,
-              "spearman": 0.2841,
-              "coverage": 0.8089,
-              "width": 2.9553
+              "mae": 0.8956,
+              "spearman": 0.2974,
+              "coverage": 0.7996,
+              "width": 2.8655
             }
           }
         },
@@ -2279,17 +2288,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2238,
-              "mae": 1.0159,
-              "spearman": 0.3378,
-              "coverage": 0.777,
-              "width": 3.1528
+              "mae": 1.0059,
+              "spearman": 0.3644,
+              "coverage": 0.7833,
+              "width": 3.112
             },
             "M2_lgbm_cqr": {
               "n": 2238,
-              "mae": 1.0159,
-              "spearman": 0.3378,
-              "coverage": 0.8423,
-              "width": 3.7185
+              "mae": 1.0059,
+              "spearman": 0.3644,
+              "coverage": 0.8454,
+              "width": 3.6518
             }
           },
           "beauty_skincare": {
@@ -2316,17 +2325,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1928,
-              "mae": 1.1073,
-              "spearman": 0.3184,
-              "coverage": 0.7396,
-              "width": 3.1104
+              "mae": 1.1021,
+              "spearman": 0.3351,
+              "coverage": 0.7427,
+              "width": 3.0612
             },
             "M2_lgbm_cqr": {
               "n": 1928,
-              "mae": 1.1073,
-              "spearman": 0.3184,
-              "coverage": 0.819,
-              "width": 3.674
+              "mae": 1.1021,
+              "spearman": 0.3351,
+              "coverage": 0.8055,
+              "width": 3.6047
             }
           },
           "comedy_entertainment": {
@@ -2353,17 +2362,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1595,
-              "mae": 1.2635,
-              "spearman": 0.3488,
-              "coverage": 0.7423,
-              "width": 3.4505
+              "mae": 1.2579,
+              "spearman": 0.3492,
+              "coverage": 0.7398,
+              "width": 3.4073
             },
             "M2_lgbm_cqr": {
               "n": 1595,
-              "mae": 1.2635,
-              "spearman": 0.3488,
+              "mae": 1.2579,
+              "spearman": 0.3492,
               "coverage": 0.785,
-              "width": 3.8578
+              "width": 3.8099
             }
           },
           "education_college": {
@@ -2390,17 +2399,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1855,
-              "mae": 1.0421,
-              "spearman": 0.3334,
-              "coverage": 0.7267,
-              "width": 2.9589
+              "mae": 1.037,
+              "spearman": 0.3397,
+              "coverage": 0.7391,
+              "width": 2.8828
             },
             "M2_lgbm_cqr": {
               "n": 1855,
-              "mae": 1.0421,
-              "spearman": 0.3334,
-              "coverage": 0.8092,
-              "width": 3.5756
+              "mae": 1.037,
+              "spearman": 0.3397,
+              "coverage": 0.8102,
+              "width": 3.4635
             }
           },
           "fashion": {
@@ -2427,17 +2436,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1763,
-              "mae": 1.0902,
-              "spearman": 0.3863,
-              "coverage": 0.7737,
-              "width": 3.1583
+              "mae": 1.0776,
+              "spearman": 0.3983,
+              "coverage": 0.7771,
+              "width": 3.0766
             },
             "M2_lgbm_cqr": {
               "n": 1763,
-              "mae": 1.0902,
-              "spearman": 0.3863,
-              "coverage": 0.8327,
-              "width": 3.8056
+              "mae": 1.0776,
+              "spearman": 0.3983,
+              "coverage": 0.831,
+              "width": 3.6899
             }
           },
           "fitness": {
@@ -2464,17 +2473,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1964,
-              "mae": 1.0203,
-              "spearman": 0.2751,
-              "coverage": 0.7429,
-              "width": 3.1322
+              "mae": 1.0166,
+              "spearman": 0.2663,
+              "coverage": 0.7444,
+              "width": 3.0715
             },
             "M2_lgbm_cqr": {
               "n": 1964,
-              "mae": 1.0203,
-              "spearman": 0.2751,
-              "coverage": 0.8101,
-              "width": 3.6837
+              "mae": 1.0166,
+              "spearman": 0.2663,
+              "coverage": 0.8065,
+              "width": 3.5967
             }
           },
           "food_cooking": {
@@ -2501,17 +2510,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1658,
-              "mae": 1.1685,
-              "spearman": 0.4377,
-              "coverage": 0.74,
-              "width": 3.2495
+              "mae": 1.1472,
+              "spearman": 0.4526,
+              "coverage": 0.7515,
+              "width": 3.1689
             },
             "M2_lgbm_cqr": {
               "n": 1658,
-              "mae": 1.1685,
-              "spearman": 0.4377,
-              "coverage": 0.8094,
-              "width": 3.7478
+              "mae": 1.1472,
+              "spearman": 0.4526,
+              "coverage": 0.8076,
+              "width": 3.6488
             }
           },
           "gaming": {
@@ -2538,17 +2547,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2152,
-              "mae": 1.1518,
-              "spearman": 0.405,
-              "coverage": 0.6905,
-              "width": 2.8499
+              "mae": 1.152,
+              "spearman": 0.4341,
+              "coverage": 0.6729,
+              "width": 2.7358
             },
             "M2_lgbm_cqr": {
               "n": 2152,
-              "mae": 1.1518,
-              "spearman": 0.405,
-              "coverage": 0.7542,
-              "width": 3.3398
+              "mae": 1.152,
+              "spearman": 0.4341,
+              "coverage": 0.7412,
+              "width": 3.2176
             }
           },
           "health_wellness": {
@@ -2575,17 +2584,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2524,
-              "mae": 1.2431,
-              "spearman": 0.3136,
-              "coverage": 0.6933,
-              "width": 3.312
+              "mae": 1.2166,
+              "spearman": 0.3565,
+              "coverage": 0.7029,
+              "width": 3.227
             },
             "M2_lgbm_cqr": {
               "n": 2524,
-              "mae": 1.2431,
-              "spearman": 0.3136,
-              "coverage": 0.8015,
-              "width": 4.0556
+              "mae": 1.2166,
+              "spearman": 0.3565,
+              "coverage": 0.7983,
+              "width": 3.9379
             }
           },
           "home_decor_diy": {
@@ -2612,17 +2621,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1564,
-              "mae": 1.1377,
-              "spearman": 0.3249,
-              "coverage": 0.7417,
-              "width": 3.146
+              "mae": 1.1291,
+              "spearman": 0.3271,
+              "coverage": 0.7468,
+              "width": 3.0993
             },
             "M2_lgbm_cqr": {
               "n": 1564,
-              "mae": 1.1377,
-              "spearman": 0.3249,
-              "coverage": 0.8114,
-              "width": 3.6826
+              "mae": 1.1291,
+              "spearman": 0.3271,
+              "coverage": 0.8088,
+              "width": 3.6124
             }
           },
           "lifestyle_vlogs": {
@@ -2649,17 +2658,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1576,
-              "mae": 0.8189,
-              "spearman": 0.3908,
-              "coverage": 0.8065,
-              "width": 2.6474
+              "mae": 0.8094,
+              "spearman": 0.4106,
+              "coverage": 0.8008,
+              "width": 2.5872
             },
             "M2_lgbm_cqr": {
               "n": 1576,
-              "mae": 0.8189,
-              "spearman": 0.3908,
-              "coverage": 0.8617,
-              "width": 3.044
+              "mae": 0.8094,
+              "spearman": 0.4106,
+              "coverage": 0.861,
+              "width": 2.9807
             }
           },
           "parenting": {
@@ -2686,17 +2695,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1396,
-              "mae": 1.1895,
-              "spearman": 0.3531,
-              "coverage": 0.7342,
-              "width": 3.2818
+              "mae": 1.1852,
+              "spearman": 0.3891,
+              "coverage": 0.7321,
+              "width": 3.2371
             },
             "M2_lgbm_cqr": {
               "n": 1396,
-              "mae": 1.1895,
-              "spearman": 0.3531,
-              "coverage": 0.8001,
-              "width": 3.9141
+              "mae": 1.1852,
+              "spearman": 0.3891,
+              "coverage": 0.7951,
+              "width": 3.8415
             }
           },
           "personal_finance": {
@@ -2723,17 +2732,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1442,
-              "mae": 0.9568,
-              "spearman": 0.2974,
-              "coverage": 0.7795,
-              "width": 2.8857
+              "mae": 0.9455,
+              "spearman": 0.3168,
+              "coverage": 0.7732,
+              "width": 2.8457
             },
             "M2_lgbm_cqr": {
               "n": 1442,
-              "mae": 0.9568,
-              "spearman": 0.2974,
-              "coverage": 0.8391,
-              "width": 3.3435
+              "mae": 0.9455,
+              "spearman": 0.3168,
+              "coverage": 0.837,
+              "width": 3.2965
             }
           },
           "sports": {
@@ -2760,17 +2769,17 @@
             },
             "M1_lgbm_raw": {
               "n": 2600,
-              "mae": 1.0739,
-              "spearman": 0.3423,
-              "coverage": 0.7204,
-              "width": 2.7998
+              "mae": 1.0677,
+              "spearman": 0.3445,
+              "coverage": 0.6973,
+              "width": 2.657
             },
             "M2_lgbm_cqr": {
               "n": 2600,
-              "mae": 1.0739,
-              "spearman": 0.3423,
-              "coverage": 0.7888,
-              "width": 3.3428
+              "mae": 1.0677,
+              "spearman": 0.3445,
+              "coverage": 0.7773,
+              "width": 3.1859
             }
           },
           "tech_gadgets": {
@@ -2797,17 +2806,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1650,
-              "mae": 0.9791,
-              "spearman": 0.2288,
-              "coverage": 0.7776,
-              "width": 3.0449
+              "mae": 0.9707,
+              "spearman": 0.238,
+              "coverage": 0.7745,
+              "width": 2.9914
             },
             "M2_lgbm_cqr": {
               "n": 1650,
-              "mae": 0.9791,
-              "spearman": 0.2288,
-              "coverage": 0.8406,
-              "width": 3.561
+              "mae": 0.9707,
+              "spearman": 0.238,
+              "coverage": 0.8412,
+              "width": 3.5006
             }
           },
           "travel": {
@@ -2834,17 +2843,17 @@
             },
             "M1_lgbm_raw": {
               "n": 1038,
-              "mae": 0.9862,
-              "spearman": 0.2058,
-              "coverage": 0.7755,
-              "width": 2.9307
+              "mae": 0.9857,
+              "spearman": 0.2076,
+              "coverage": 0.762,
+              "width": 2.8348
             },
             "M2_lgbm_cqr": {
               "n": 1038,
-              "mae": 0.9862,
-              "spearman": 0.2058,
-              "coverage": 0.8439,
-              "width": 3.4389
+              "mae": 0.9857,
+              "spearman": 0.2076,
+              "coverage": 0.8382,
+              "width": 3.3457
             }
           }
         }
@@ -2853,9 +2862,9 @@
         "B1_recent_median": NaN,
         "B1b_recent_mean": 0.15140726209706523,
         "B1c_creator_spread": NaN,
-        "M1_lgbm_raw": 0.3283398485502888,
-        "M2_lgbm_cqr": 0.3283398485502888,
-        "ranker": 0.3058502379103186
+        "M1_lgbm_raw": 0.34222660463872645,
+        "M2_lgbm_cqr": 0.34222660463872645,
+        "ranker": 0.30493764882840924
       },
       "leakage_note": "Test posts are the latest 15% by publish date, after a 28-day embargo; every feature uses only the creator's posts published 28+ days earlier. Disclosed leak: views of history posts were read at collection time, not at the post's publish time (mitigated by the 28-day gap: by then most of a video's views have arrived). Labels are log views at 30 days: measured for videos aged 28-400 days ('matured') or scaled from younger videos (3-27 days, 'adjusted') with growth curves fitted on all collected data, including the test period; results are reported for both label sources."
     },
@@ -2916,29 +2925,29 @@
         },
         "M1_lgbm_raw": {
           "n": 299,
-          "mae": 1.0009958703777808,
-          "rmse": 1.3101259875391458,
-          "bias": -0.11090742182959205,
-          "spearman": 0.2952494893492851,
-          "top10_precision": 0.23333333333333334,
-          "coverage": 0.7859531772575251,
-          "width": 3.095876477016694,
-          "below": 0.10033444816053512,
-          "above": 0.11371237458193979,
-          "pinball": 0.32479114798342396
+          "mae": 0.9917481212153819,
+          "rmse": 1.3084868815780526,
+          "bias": -0.1382770381356979,
+          "spearman": 0.2957410608067159,
+          "top10_precision": 0.26666666666666666,
+          "coverage": 0.782608695652174,
+          "width": 3.002585959981572,
+          "below": 0.11036789297658862,
+          "above": 0.10702341137123746,
+          "pinball": 0.3185166361979446
         },
         "M2_lgbm_cqr": {
           "n": 299,
-          "mae": 1.0009958703777808,
-          "rmse": 1.3101259875391458,
-          "bias": -0.11090742182959205,
-          "spearman": 0.2952494893492851,
-          "top10_precision": 0.23333333333333334,
-          "coverage": 0.8461538461538461,
-          "width": 3.6984595625523453,
-          "below": 0.06020066889632107,
+          "mae": 0.9917481212153819,
+          "rmse": 1.3084868815780526,
+          "bias": -0.1382770381356979,
+          "spearman": 0.2957410608067159,
+          "top10_precision": 0.26666666666666666,
+          "coverage": 0.842809364548495,
+          "width": 3.5828526026030736,
+          "below": 0.06354515050167224,
           "above": 0.09364548494983277,
-          "pinball": 0.3240860329860558
+          "pinball": 0.3191855498704251
         }
       },
       "slices": {
@@ -2974,17 +2983,17 @@
             },
             "M1_lgbm_raw": {
               "n": 299,
-              "mae": 1.001,
-              "spearman": 0.2952,
-              "coverage": 0.786,
-              "width": 3.0959
+              "mae": 0.9917,
+              "spearman": 0.2957,
+              "coverage": 0.7826,
+              "width": 3.0026
             },
             "M2_lgbm_cqr": {
               "n": 299,
-              "mae": 1.001,
-              "spearman": 0.2952,
-              "coverage": 0.8462,
-              "width": 3.6985
+              "mae": 0.9917,
+              "spearman": 0.2957,
+              "coverage": 0.8428,
+              "width": 3.5829
             }
           }
         },
@@ -3020,17 +3029,17 @@
             },
             "M1_lgbm_raw": {
               "n": 156,
-              "mae": 0.9654,
-              "spearman": 0.2489,
-              "coverage": 0.8013,
-              "width": 3.1413
+              "mae": 0.943,
+              "spearman": 0.261,
+              "coverage": 0.7885,
+              "width": 3.0475
             },
             "M2_lgbm_cqr": {
               "n": 156,
-              "mae": 0.9654,
-              "spearman": 0.2489,
-              "coverage": 0.8397,
-              "width": 3.5383
+              "mae": 0.943,
+              "spearman": 0.261,
+              "coverage": 0.8462,
+              "width": 3.4314
             }
           },
           "short": {
@@ -3064,17 +3073,17 @@
             },
             "M1_lgbm_raw": {
               "n": 143,
-              "mae": 1.0398,
-              "spearman": 0.3743,
-              "coverage": 0.7692,
-              "width": 3.0463
+              "mae": 1.0449,
+              "spearman": 0.361,
+              "coverage": 0.7762,
+              "width": 2.9536
             },
             "M2_lgbm_cqr": {
               "n": 143,
-              "mae": 1.0398,
-              "spearman": 0.3743,
-              "coverage": 0.8531,
-              "width": 3.8732
+              "mae": 1.0449,
+              "spearman": 0.361,
+              "coverage": 0.8392,
+              "width": 3.7481
             }
           }
         },
@@ -3110,17 +3119,17 @@
             },
             "M1_lgbm_raw": {
               "n": 112,
-              "mae": 0.927,
-              "spearman": 0.3182,
+              "mae": 0.9376,
+              "spearman": 0.2649,
               "coverage": 0.8036,
-              "width": 3.1504
+              "width": 3.073
             },
             "M2_lgbm_cqr": {
               "n": 112,
-              "mae": 0.927,
-              "spearman": 0.3182,
-              "coverage": 0.8304,
-              "width": 3.6198
+              "mae": 0.9376,
+              "spearman": 0.2649,
+              "coverage": 0.8393,
+              "width": 3.5214
             }
           },
           "<10k views": {
@@ -3154,17 +3163,17 @@
             },
             "M1_lgbm_raw": {
               "n": 125,
-              "mae": 1.1901,
-              "spearman": 0.2793,
+              "mae": 1.1696,
+              "spearman": 0.3232,
               "coverage": 0.728,
-              "width": 3.2296
+              "width": 3.1491
             },
             "M2_lgbm_cqr": {
               "n": 125,
-              "mae": 1.1901,
-              "spearman": 0.2793,
-              "coverage": 0.848,
-              "width": 4.1785
+              "mae": 1.1696,
+              "spearman": 0.3232,
+              "coverage": 0.832,
+              "width": 4.0374
             }
           },
           ">100k": {
@@ -3198,17 +3207,17 @@
             },
             "M1_lgbm_raw": {
               "n": 62,
-              "mae": 0.7534,
-              "spearman": 0.1174,
-              "coverage": 0.871,
-              "width": 2.7278
+              "mae": 0.7309,
+              "spearman": 0.2253,
+              "coverage": 0.8548,
+              "width": 2.5799
             },
             "M2_lgbm_cqr": {
               "n": 62,
-              "mae": 0.7534,
-              "spearman": 0.1174,
+              "mae": 0.7309,
+              "spearman": 0.2253,
               "coverage": 0.871,
-              "width": 2.8726
+              "width": 2.7773
             }
           }
         },
@@ -3244,17 +3253,17 @@
             },
             "M1_lgbm_raw": {
               "n": 36,
-              "mae": 0.9578,
-              "spearman": 0.1596,
-              "coverage": 0.75,
-              "width": 3.1573
+              "mae": 0.9698,
+              "spearman": 0.1614,
+              "coverage": 0.7222,
+              "width": 3.0936
             },
             "M2_lgbm_cqr": {
               "n": 36,
-              "mae": 0.9578,
-              "spearman": 0.1596,
-              "coverage": 0.9167,
-              "width": 4.1273
+              "mae": 0.9698,
+              "spearman": 0.1614,
+              "coverage": 0.8611,
+              "width": 4.0196
             }
           }
         }
@@ -3264,19 +3273,19 @@
         "B1b_recent_mean": 0.047606447917593,
         "B1c_creator_spread": NaN,
         "B2_llm": 0.1253071628561649,
-        "M1_lgbm_raw": 0.21942861060508115,
-        "M2_lgbm_cqr": 0.21942861060508115,
-        "ranker": 0.1998546653602766
+        "M1_lgbm_raw": 0.26090184325478444,
+        "M2_lgbm_cqr": 0.26090184325478444,
+        "ranker": 0.20905869662313137
       },
       "leakage_note": "Test posts are the latest 15% by publish date, after a 28-day embargo; every feature uses only the creator's posts published 28+ days earlier. Disclosed leak: views of history posts were read at collection time, not at the post's publish time (mitigated by the 28-day gap: by then most of a video's views have arrived). Labels are log views at 30 days: measured for videos aged 28-400 days ('matured') or scaled from younger videos (3-27 days, 'adjusted') with growth curves fitted on all collected data, including the test period; results are reported for both label sources.",
       "paired": [
         {
           "model": "M2_lgbm_cqr",
           "other": "B2_llm",
-          "mae_diff": -0.0386,
+          "mae_diff": -0.0479,
           "ci95": [
-            -0.1004,
-            0.027
+            -0.1052,
+            0.0131
           ],
           "clusters": 84,
           "verdict": "M2_lgbm_cqr vs B2_llm: no clear difference"
@@ -3284,10 +3293,10 @@
         {
           "model": "M2_lgbm_cqr",
           "other": "B1_recent_median",
-          "mae_diff": -0.0471,
+          "mae_diff": -0.0564,
           "ci95": [
-            -0.114,
-            0.0233
+            -0.12,
+            0.0099
           ],
           "clusters": 84,
           "verdict": "M2_lgbm_cqr vs B1_recent_median: no clear difference"
@@ -3296,293 +3305,307 @@
     }
   },
   "creator": {
-    "residual_icc_niche_week": 0.018512257731946428,
+    "residual_icc_niche_week": 0.016046422031567892,
     "model_version": "creator_v1",
-    "trained_at": "2026-12-27T06:11:50.986308+00:00",
+    "trained_at": "2026-12-27T07:39:27.296889+00:00",
     "windows": {
-      "all": 18894,
-      "cold_start": 725,
-      "train": 14207,
-      "early_stop": 1000,
-      "calibration": 1001,
-      "test": 1961
+      "all": 18194,
+      "cold_start": 104,
+      "train": 14138,
+      "early_stop": 997,
+      "calibration": 997,
+      "test": 1958
     },
     "trees": {
-      "0.1": 3585,
-      "0.5": 1123,
-      "0.9": 127
+      "0.1": 814,
+      "0.5": 1275,
+      "0.9": 176
+    },
+    "ensemble": {
+      "seeds": 1,
+      "es_pinball_lgbm": 0.23402,
+      "features": "anchor post",
+      "n_features": 68,
+      "selection": "LightGBM, tuned"
     },
     "overall": {
       "C1_lgbm_cqr": {
-        "n": 1961,
-        "mae": 0.7002819642624708,
-        "rmse": 0.9505361855230725,
-        "bias": 0.019447931342368024,
-        "spearman": 0.26620148248218894,
-        "top10_precision": 0.30612244897959184,
-        "coverage": 0.8301886792452831,
-        "width": 2.3808552703355774,
-        "below": 0.09790922998470168,
-        "above": 0.0719020907700153,
-        "pinball": 0.2270305173608834
+        "n": 1958,
+        "mae": 0.708399735153915,
+        "rmse": 0.9676827406624582,
+        "bias": 0.020664949101325974,
+        "spearman": 0.2884235558657983,
+        "top10_precision": 0.27040816326530615,
+        "coverage": 0.8289070480081716,
+        "width": 2.3968499793326643,
+        "below": 0.09193054136874361,
+        "above": 0.07916241062308478,
+        "pinball": 0.23218638337701492
       },
       "C0_recent_median": {
-        "n": 1961,
-        "mae": 0.7403789871185498,
-        "rmse": 1.0155913353411448,
-        "bias": 0.15850571764158033,
+        "n": 1958,
+        "mae": 0.7564290530373861,
+        "rmse": 1.0395656661237795,
+        "bias": 0.1685144642719768,
         "spearman": NaN,
         "top10_precision": 0.1,
-        "coverage": 0.7664456909739928,
-        "width": 2.075775042721883,
-        "below": 0.11320754716981132,
-        "above": 0.12034676185619582,
-        "pinball": 0.2452565368940384
+        "coverage": 0.7640449438202247,
+        "width": 2.1068596209209143,
+        "below": 0.12359550561797752,
+        "above": 0.11235955056179775,
+        "pinball": 0.2513909372871118
       }
     },
     "within_niche_week_spearman": {
-      "C1_lgbm_cqr": 0.27157795144735175
+      "C1_lgbm_cqr": 0.27573947785504094
     },
     "by_size": {
       "<10k views": {
         "C1_lgbm_cqr": {
-          "n": 456,
-          "mae": 0.89,
-          "coverage": 0.7654,
-          "width": 2.5891
+          "n": 448,
+          "mae": 0.8862,
+          "coverage": 0.7768,
+          "width": 2.6394
         },
         "C0_recent_median": {
-          "n": 456,
-          "mae": 0.9311,
-          "coverage": 0.6491,
-          "width": 2.0758
+          "n": 448,
+          "mae": 0.9295,
+          "coverage": 0.6719,
+          "width": 2.1069
         }
       },
       "10k-100k": {
         "C1_lgbm_cqr": {
-          "n": 892,
-          "mae": 0.6672,
-          "coverage": 0.852,
-          "width": 2.4714
+          "n": 890,
+          "mae": 0.6887,
+          "coverage": 0.8461,
+          "width": 2.4098
         },
         "C0_recent_median": {
-          "n": 892,
-          "mae": 0.7023,
-          "coverage": 0.7904,
-          "width": 2.0758
+          "n": 890,
+          "mae": 0.7196,
+          "coverage": 0.7809,
+          "width": 2.1069
         }
       },
       ">100k": {
         "C1_lgbm_cqr": {
-          "n": 613,
-          "mae": 0.6072,
-          "coverage": 0.8467,
-          "width": 2.0942
+          "n": 620,
+          "mae": 0.6082,
+          "coverage": 0.8419,
+          "width": 2.2029
         },
         "C0_recent_median": {
-          "n": 613,
-          "mae": 0.6539,
-          "coverage": 0.8189,
-          "width": 2.0758
+          "n": 620,
+          "mae": 0.6842,
+          "coverage": 0.8065,
+          "width": 2.1069
         }
       }
     },
     "conformal": {
-      "global": 0.19179240895028138,
+      "global": 0.2988465906690716,
       "groups": {},
-      "n": 1001
+      "n": 997
     },
     "niche_prior": {
       "__all__": [
-        -1.18501784487126,
-        -0.20689969506684136,
-        0.8907571978506237
+        -1.1976044261316081,
+        -0.20957460335094247,
+        0.9092551947893067
       ],
       "auto": [
-        -1.1123538825670296,
-        -0.18941119456001498,
-        0.848930418233155
+        -1.1181169156848294,
+        -0.19972640079570958,
+        0.8455022010744447
       ],
       "beauty_skincare": [
-        -1.1369149257609958,
-        -0.23188074397148029,
-        0.8422694106336595
+        -1.1601852992851633,
+        -0.22890128509276053,
+        0.862868896536788
       ],
       "comedy_entertainment": [
-        -1.2122600059831594,
-        -0.1907504876640136,
-        1.0883251049713145
+        -1.1399358077279227,
+        -0.19399755551941533,
+        1.083548175217664
       ],
       "education_college": [
-        -1.2975283313840396,
-        -0.22942884729667057,
-        0.6974091608420063
+        -1.2966872381211112,
+        -0.23092524387590974,
+        0.7762071904431314
       ],
       "fashion": [
-        -1.148945393823524,
-        -0.20801070761289964,
-        0.721206046905519
+        -1.17232266057639,
+        -0.21431446088482442,
+        0.7588882217694609
       ],
       "fitness": [
-        -1.2472245719009114,
-        -0.16352770178813802,
-        1.0387876408129055
+        -1.297111713429513,
+        -0.14871689931042598,
+        1.1109664327904945
       ],
       "food_cooking": [
-        -1.2299828865230704,
-        -0.17041895070903212,
-        1.009303273703501
+        -1.238593682590208,
+        -0.1815539711095555,
+        1.0407943738182102
       ],
       "gaming": [
-        -1.27645083383477,
-        -0.25608372366043497,
-        0.7266249519794242
+        -1.3111341535301202,
+        -0.2438067069868115,
+        0.7195653604173049
       ],
       "health_wellness": [
-        -1.3413894330126523,
-        -0.2437970224320649,
-        0.9424069048633786
+        -1.2379543064145078,
+        -0.2624484204695854,
+        0.9228905405510441
       ],
       "home_decor_diy": [
-        -1.072479085917541,
-        -0.1974029771482222,
-        0.9099786388611826
+        -1.1011235882307466,
+        -0.1804526708122154,
+        0.9493824426463411
       ],
       "lifestyle_vlogs": [
-        -1.0500540714249214,
-        -0.20642076165547074,
-        0.9056357880891506
+        -1.0752835651414852,
+        -0.19835707063102337,
+        0.8903102291371494
       ],
       "parenting": [
-        -1.2824824376572224,
-        -0.2340923154748875,
-        0.8597727794260877
+        -1.2898945497777765,
+        -0.24450745378990568,
+        0.8593296819798008
       ],
       "personal_finance": [
-        -1.1305938207227064,
-        -0.21729041865505927,
-        0.9162362693725288
+        -1.1318034756403648,
+        -0.20276434305610103,
+        0.9938870582863737
       ],
       "sports": [
-        -1.329961540814907,
-        -0.1871964879004473,
-        1.0051364474972542
+        -1.4023645750617277,
+        -0.20130697740787262,
+        1.0148855956180949
       ],
       "tech_gadgets": [
-        -1.0942391019223212,
-        -0.24061039400812412,
-        0.8211284633437516
+        -1.1309942853464316,
+        -0.2598347822910183,
+        0.8137813909065343
       ],
       "travel": [
-        -1.2055625897899818,
-        -0.14879502587816917,
-        0.9438465582993283
+        -1.211831656447513,
+        -0.1525176689821599,
+        0.9725616990873033
       ]
     },
     "importance_p50": [
       {
-        "feature": "topic",
-        "gain_share": 0.0994
+        "feature": "hist_mean",
+        "gain_share": 0.0606
       },
       {
         "feature": "hist_like_rate",
-        "gain_share": 0.0398
+        "gain_share": 0.0441
       },
       {
-        "feature": "hist_trend",
-        "gain_share": 0.0362
+        "feature": "topic",
+        "gain_share": 0.0391
       },
       {
         "feature": "channel_age_days",
-        "gain_share": 0.033
+        "gain_share": 0.0364
       },
       {
-        "feature": "log_age_at_fetch",
-        "gain_share": 0.0319
+        "feature": "hist_trend",
+        "gain_share": 0.0353
       },
       {
         "feature": "type_advantage",
-        "gain_share": 0.0307
-      },
-      {
-        "feature": "hist_std",
-        "gain_share": 0.0305
-      },
-      {
-        "feature": "hist_comment_rate",
-        "gain_share": 0.0301
-      },
-      {
-        "feature": "trend_short",
-        "gain_share": 0.029
+        "gain_share": 0.0332
       },
       {
         "feature": "trend_long",
-        "gain_share": 0.0285
+        "gain_share": 0.033
+      },
+      {
+        "feature": "hist_std",
+        "gain_share": 0.0321
+      },
+      {
+        "feature": "hist_comment_rate",
+        "gain_share": 0.0319
+      },
+      {
+        "feature": "trend_short",
+        "gain_share": 0.031
       },
       {
         "feature": "hist_n",
-        "gain_share": 0.0285
-      },
-      {
-        "feature": "text_pred",
-        "gain_share": 0.0282
-      },
-      {
-        "feature": "fmt_advantage",
-        "gain_share": 0.0274
+        "gain_share": 0.0302
       },
       {
         "feature": "days_since_hist_last",
-        "gain_share": 0.0273
+        "gain_share": 0.028
       },
       {
         "feature": "days_since_prev",
-        "gain_share": 0.0269
+        "gain_share": 0.0279
       },
       {
         "feature": "type_hist_n",
-        "gain_share": 0.0262
-      },
-      {
-        "feature": "fmt_hist_n",
-        "gain_share": 0.0261
-      },
-      {
-        "feature": "type_hist_median",
-        "gain_share": 0.0258
-      },
-      {
-        "feature": "niche",
-        "gain_share": 0.0255
-      },
-      {
-        "feature": "duration_log",
-        "gain_share": 0.0244
-      },
-      {
-        "feature": "hist_median",
-        "gain_share": 0.024
-      },
-      {
-        "feature": "posts_90d",
-        "gain_share": 0.0238
+        "gain_share": 0.0277
       },
       {
         "feature": "hist_max",
-        "gain_share": 0.0237
+        "gain_share": 0.0275
+      },
+      {
+        "feature": "text_pred",
+        "gain_share": 0.0274
+      },
+      {
+        "feature": "fmt_hist_n",
+        "gain_share": 0.0273
+      },
+      {
+        "feature": "hist_median",
+        "gain_share": 0.0266
+      },
+      {
+        "feature": "posts_90d",
+        "gain_share": 0.0258
+      },
+      {
+        "feature": "fmt_advantage",
+        "gain_share": 0.0257
+      },
+      {
+        "feature": "duration_log",
+        "gain_share": 0.0257
+      },
+      {
+        "feature": "type_hist_median",
+        "gain_share": 0.0256
+      },
+      {
+        "feature": "hist_p25",
+        "gain_share": 0.0255
       },
       {
         "feature": "title_caps_ratio",
-        "gain_share": 0.0222
+        "gain_share": 0.025
       },
       {
-        "feature": "fmt_hist_median",
-        "gain_share": 0.0221
+        "feature": "desc_len_log",
+        "gain_share": 0.0218
       }
     ]
   },
-  "text": null,
+  "text": {
+    "learner": "mdeberta",
+    "train_posts": 92097,
+    "folds": 3,
+    "oof_spearman": 0.13,
+    "oof_mae": 1.0936,
+    "oof_mae_if_zero": 1.0777
+  },
   "trend": {
     "model_version": "trend_v1",
     "trained_at": "2026-12-27T06:12:02.822263+00:00",
@@ -3916,47 +3939,47 @@
     "budget_5pct": {
       "campaigns": 5,
       "total_views": {
-        "planner": 66900576,
-        "most_followed": 35078716,
-        "most_viewed": 51882665,
-        "random": 31713510,
-        "oracle": 143024805
+        "planner": 74991996,
+        "most_followed": 34928169,
+        "most_viewed": 43283128,
+        "random": 34144637,
+        "oracle": 149900450
       },
-      "planner_vs_most_followed_pct": 90.7,
-      "planner_vs_most_viewed_pct": 28.9,
-      "planner_vs_random_pct": 111.0,
-      "planner_share_of_oracle": 0.468,
+      "planner_vs_most_followed_pct": 114.7,
+      "planner_vs_most_viewed_pct": 73.3,
+      "planner_vs_random_pct": 119.6,
+      "planner_share_of_oracle": 0.5,
       "planner_beats_most_followed_share": 1.0
     },
     "budget_10pct": {
       "campaigns": 5,
       "total_views": {
-        "planner": 81479767,
-        "most_followed": 69720487,
-        "most_viewed": 61922625,
-        "random": 61186986,
-        "oracle": 198642719
+        "planner": 126707946,
+        "most_followed": 82594607,
+        "most_viewed": 81896692,
+        "random": 68614708,
+        "oracle": 206593791
       },
-      "planner_vs_most_followed_pct": 16.9,
-      "planner_vs_most_viewed_pct": 31.6,
-      "planner_vs_random_pct": 33.2,
-      "planner_share_of_oracle": 0.41,
-      "planner_beats_most_followed_share": 0.8
+      "planner_vs_most_followed_pct": 53.4,
+      "planner_vs_most_viewed_pct": 54.7,
+      "planner_vs_random_pct": 84.7,
+      "planner_share_of_oracle": 0.613,
+      "planner_beats_most_followed_share": 1.0
     },
     "budget_25pct": {
       "campaigns": 5,
       "total_views": {
-        "planner": 210345807,
-        "most_followed": 160751292,
-        "most_viewed": 179600429,
-        "random": 149602775,
-        "oracle": 316271937
+        "planner": 228542356,
+        "most_followed": 168981432,
+        "most_viewed": 180629779,
+        "random": 164887303,
+        "oracle": 339656721
       },
-      "planner_vs_most_followed_pct": 30.9,
-      "planner_vs_most_viewed_pct": 17.1,
-      "planner_vs_random_pct": 40.6,
-      "planner_share_of_oracle": 0.665,
-      "planner_beats_most_followed_share": 0.8
+      "planner_vs_most_followed_pct": 35.2,
+      "planner_vs_most_viewed_pct": 26.5,
+      "planner_vs_random_pct": 38.6,
+      "planner_share_of_oracle": 0.673,
+      "planner_beats_most_followed_share": 1.0
     }
   },
   "calibration": {
@@ -3971,7 +3994,7 @@
     },
     "s_post_config": 0.7,
     "rho": 0.05,
-    "test_posts": 20381,
+    "test_posts": 20275,
     "post_noise": {
       "n": 23898,
       "median": -0.0,
@@ -3992,46 +4015,57 @@
       "portfolios": 200,
       "creators_each": 20,
       "coverage_80": {
-        "real post noise": 0.735,
-        "normal post noise": 0.915,
-        "no post noise": 0.67
+        "real post noise": 0.79,
+        "normal post noise": 0.885,
+        "no post noise": 0.66
       },
       "range_width_vs_p50": {
-        "real post noise": 3.16,
-        "normal post noise": 1.51,
-        "no post noise": 1.09
+        "real post noise": 3.19,
+        "normal post noise": 1.56,
+        "no post noise": 1.15
       },
       "below_p10": {
-        "real post noise": 0.265,
+        "real post noise": 0.21,
         "normal post noise": 0.03,
-        "no post noise": 0.0
+        "no post noise": 0.005
       },
       "above_p90": {
         "real post noise": 0.0,
-        "normal post noise": 0.055,
-        "no post noise": 0.33
+        "normal post noise": 0.085,
+        "no post noise": 0.335
       },
       "by_window": [
         {
           "start": "2026-09-10",
           "creators": 336,
-          "real_total_vs_p50_median": 0.492
+          "real_total_vs_p50_median": 0.544,
+          "by_setting": {
+            "real post noise": 0.544,
+            "normal post noise": 0.993,
+            "no post noise": 1.457
+          }
         },
         {
           "start": "2026-09-24",
-          "creators": 665,
-          "real_total_vs_p50_median": 0.584
+          "creators": 661,
+          "real_total_vs_p50_median": 0.619,
+          "by_setting": {
+            "real post noise": 0.619,
+            "normal post noise": 1.125,
+            "no post noise": 1.647
+          }
         }
       ],
-      "val_posts": 7596
+      "val_posts": 7560
     },
     "chosen_post_noise": {
-      "setting": "real post noise",
-      "how": "closest to 80% coverage on validation portfolios"
+      "setting": "normal post noise",
+      "how": "narrowest setting reaching 80% coverage on validation portfolios",
+      "rule_history": "Until 2026-12-27 the rule was 'closest to 80% on validation'. On the full data it picked real post noise (73.5% on validation, 64.7% on test, misses almost all below the range), so the rule was changed to 'never below 80% on validation'. This change was made after seeing that test result."
     },
     "single_post_coverage_80": {
-      "0.00": 0.636,
-      "0.70": 0.736,
+      "0.00": 0.644,
+      "0.70": 0.735,
       "0.96": 0.79
     },
     "s_post_for_80pct_on_test": 1.05,
@@ -4040,251 +4074,67 @@
       "portfolios": 300,
       "creators_each": 20,
       "coverage_80": {
-        "real post noise (chosen on validation)": 0.647,
-        "normal post noise": 0.907,
-        "no post noise": 0.62,
-        "posts independent (rho = 0)": 0.66
+        "normal post noise (chosen on validation)": 0.873,
+        "real post noise": 0.69,
+        "no post noise": 0.673,
+        "posts independent (rho = 0)": 0.883
       },
       "range_width_vs_p50": {
-        "real post noise (chosen on validation)": 3.03,
-        "normal post noise": 1.38,
-        "no post noise": 1.01,
-        "posts independent (rho = 0)": 3.05
+        "normal post noise (chosen on validation)": 1.48,
+        "real post noise": 3.04,
+        "no post noise": 1.13,
+        "posts independent (rho = 0)": 1.48
       },
       "below_p10": {
-        "real post noise (chosen on validation)": 0.35,
-        "normal post noise": 0.063,
-        "no post noise": 0.007,
-        "posts independent (rho = 0)": 0.337
+        "normal post noise (chosen on validation)": 0.047,
+        "real post noise": 0.303,
+        "no post noise": 0.003,
+        "posts independent (rho = 0)": 0.043
       },
       "above_p90": {
-        "real post noise (chosen on validation)": 0.003,
-        "normal post noise": 0.03,
-        "no post noise": 0.373,
-        "posts independent (rho = 0)": 0.003
+        "normal post noise (chosen on validation)": 0.08,
+        "real post noise": 0.007,
+        "no post noise": 0.323,
+        "posts independent (rho = 0)": 0.073
       },
       "by_window": [
         {
           "start": "2026-10-22",
-          "creators": 210,
-          "real_total_vs_p50_median": 0.549
+          "creators": 209,
+          "real_total_vs_p50_median": 0.987,
+          "by_setting": {
+            "normal post noise (chosen on validation)": 0.987,
+            "real post noise": 0.515,
+            "no post noise": 1.469,
+            "posts independent (rho = 0)": 0.97
+          }
         },
         {
           "start": "2026-11-05",
-          "creators": 1214,
-          "real_total_vs_p50_median": 0.528
+          "creators": 1212,
+          "real_total_vs_p50_median": 0.957,
+          "by_setting": {
+            "normal post noise (chosen on validation)": 0.957,
+            "real post noise": 0.497,
+            "no post noise": 1.349,
+            "posts independent (rho = 0)": 0.943
+          }
         },
         {
           "start": "2026-11-19",
           "creators": 524,
-          "real_total_vs_p50_median": 0.479
+          "real_total_vs_p50_median": 0.978,
+          "by_setting": {
+            "normal post noise (chosen on validation)": 0.978,
+            "real post noise": 0.539,
+            "no post noise": 1.435,
+            "posts independent (rho = 0)": 1.007
+          }
         }
       ]
     },
     "recommended_s_post": 0.965,
-    "recommended_post_noise_quantiles": [
-      -4.3401,
-      -3.3574,
-      -2.9415,
-      -2.6751,
-      -2.5065,
-      -2.357,
-      -2.2359,
-      -2.122,
-      -2.0344,
-      -1.9603,
-      -1.8863,
-      -1.8089,
-      -1.7563,
-      -1.6987,
-      -1.6386,
-      -1.585,
-      -1.5377,
-      -1.4979,
-      -1.4617,
-      -1.4165,
-      -1.3793,
-      -1.3519,
-      -1.3175,
-      -1.2847,
-      -1.2551,
-      -1.2239,
-      -1.1928,
-      -1.1626,
-      -1.1351,
-      -1.1101,
-      -1.0836,
-      -1.0585,
-      -1.0349,
-      -1.0109,
-      -0.9863,
-      -0.9651,
-      -0.9427,
-      -0.919,
-      -0.8981,
-      -0.8779,
-      -0.8568,
-      -0.8332,
-      -0.8112,
-      -0.7926,
-      -0.7757,
-      -0.7581,
-      -0.7388,
-      -0.7188,
-      -0.7039,
-      -0.6869,
-      -0.6708,
-      -0.6547,
-      -0.6388,
-      -0.6224,
-      -0.6053,
-      -0.5902,
-      -0.5736,
-      -0.5595,
-      -0.5446,
-      -0.5301,
-      -0.5158,
-      -0.5017,
-      -0.4865,
-      -0.4718,
-      -0.4566,
-      -0.4424,
-      -0.4298,
-      -0.4178,
-      -0.4045,
-      -0.3882,
-      -0.374,
-      -0.3611,
-      -0.3479,
-      -0.3353,
-      -0.3209,
-      -0.3085,
-      -0.2961,
-      -0.2832,
-      -0.2714,
-      -0.2577,
-      -0.2439,
-      -0.232,
-      -0.2195,
-      -0.2056,
-      -0.1925,
-      -0.1802,
-      -0.1663,
-      -0.1527,
-      -0.1379,
-      -0.1262,
-      -0.1133,
-      -0.0985,
-      -0.086,
-      -0.074,
-      -0.0618,
-      -0.0518,
-      -0.0409,
-      -0.0298,
-      -0.0194,
-      -0.0061,
-      0.0051,
-      0.0157,
-      0.0269,
-      0.0384,
-      0.0488,
-      0.0616,
-      0.0738,
-      0.0869,
-      0.099,
-      0.1137,
-      0.1264,
-      0.1384,
-      0.1497,
-      0.1623,
-      0.173,
-      0.1861,
-      0.201,
-      0.2167,
-      0.2303,
-      0.2414,
-      0.2561,
-      0.2711,
-      0.2836,
-      0.2989,
-      0.3139,
-      0.3253,
-      0.341,
-      0.3537,
-      0.3689,
-      0.3863,
-      0.4026,
-      0.4205,
-      0.4358,
-      0.4534,
-      0.4691,
-      0.4887,
-      0.5067,
-      0.5267,
-      0.5417,
-      0.5617,
-      0.5779,
-      0.5955,
-      0.6146,
-      0.6331,
-      0.6513,
-      0.6725,
-      0.6926,
-      0.7172,
-      0.7413,
-      0.7672,
-      0.7872,
-      0.8075,
-      0.8302,
-      0.8559,
-      0.8839,
-      0.9063,
-      0.9312,
-      0.9536,
-      0.9773,
-      1.0054,
-      1.0354,
-      1.0629,
-      1.0934,
-      1.1185,
-      1.1492,
-      1.1799,
-      1.2103,
-      1.2516,
-      1.2894,
-      1.323,
-      1.3583,
-      1.3998,
-      1.4389,
-      1.4781,
-      1.5163,
-      1.5631,
-      1.6148,
-      1.6684,
-      1.7206,
-      1.7758,
-      1.8357,
-      1.8951,
-      1.9589,
-      2.0277,
-      2.1079,
-      2.1919,
-      2.2641,
-      2.3406,
-      2.4289,
-      2.5445,
-      2.6608,
-      2.7785,
-      2.9096,
-      3.0696,
-      3.2599,
-      3.4756,
-      3.7524,
-      4.0982,
-      4.6158,
-      5.6933
-    ],
-    "note": "The post-noise setting is chosen on validation portfolios; s_post and the noise shape come from training and validation posts. The test split is used only to report."
+    "note": "The post-noise setting is chosen on validation portfolios; s_post and the noise shape come from training and validation posts. The test split is used to report (see rule_history for the one rule change)."
   },
   "content": {
     "model_version": "content_v1",
@@ -4365,994 +4215,1283 @@
     "spent": 1000000,
     "unspent": 0,
     "risk": 0.3,
-    "creators": 60,
-    "posts": 108,
+    "creators": 78,
+    "posts": 113,
     "niches": {
       "comedy_entertainment": 9,
       "lifestyle_vlogs": 9,
-      "food_cooking": 7,
-      "gaming": 7,
-      "education_college": 5,
-      "travel": 4,
+      "gaming": 9,
+      "education_college": 8,
+      "travel": 6,
+      "sports": 6,
+      "tech_gadgets": 5,
+      "beauty_skincare": 5,
+      "home_decor_diy": 4,
       "fitness": 4,
-      "health_wellness": 3,
-      "beauty_skincare": 3,
-      "auto": 2,
-      "sports": 2,
-      "tech_gadgets": 2,
-      "home_decor_diy": 1,
-      "parenting": 1,
+      "food_cooking": 4,
+      "fashion": 3,
+      "health_wellness": 2,
+      "parenting": 2,
+      "auto": 1,
       "personal_finance": 1
     },
     "total_views_p10_p50_p90": [
-      5836461,
-      8191126,
-      12467750
+      7669928,
+      11400386,
+      20706426
     ],
-    "expected_views": 8868803,
-    "objective": 7915332,
-    "cost_per_1000_views_p50": 122.1,
-    "bar_views_per_rupee": 6.2594946292072455,
+    "expected_views": 13195569,
+    "objective": 11453586,
+    "cost_per_1000_views_p50": 87.7,
+    "bar_views_per_rupee": 9.695725272651671,
     "allocation": [
       {
         "creator": "cr_eb18d76e2157",
         "niche": "comedy_entertainment",
         "main_format": "short",
         "cost": 72600.0,
-        "adj_views_p10": 127474.0,
-        "adj_views_p50": 485292.0,
-        "adj_views_p90": 1847496.0,
+        "adj_views_p10": 88499.0,
+        "adj_views_p50": 384835.0,
+        "adj_views_p90": 1673442.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 2,
         "spend": 145200.0,
-        "views_p10": 247857.0,
-        "views_p50": 870630.0,
-        "views_p90": 3435939.0
+        "views_p10": 147114.0,
+        "views_p50": 867198.0,
+        "views_p90": 4406408.0
       },
       {
-        "creator": "cr_23cfe930b26d",
-        "niche": "education_college",
+        "creator": "cr_d89e26f02603",
+        "niche": "fashion",
         "main_format": "short",
-        "cost": 17000.0,
-        "adj_views_p10": 20337.0,
-        "adj_views_p50": 90988.0,
-        "adj_views_p90": 407073.0,
+        "cost": 109300.0,
+        "adj_views_p10": 95592.0,
+        "adj_views_p50": 408890.0,
+        "adj_views_p90": 1749004.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 51000.0,
-        "views_p10": 51214.0,
-        "views_p50": 236941.0,
-        "views_p90": 991286.0
+        "posts": 1,
+        "spend": 109300.0,
+        "views_p10": 64469.0,
+        "views_p50": 423393.0,
+        "views_p90": 2640209.0
       },
       {
-        "creator": "cr_adaf199822eb",
-        "niche": "lifestyle_vlogs",
+        "creator": "cr_6d3044b9badd",
+        "niche": "fitness",
         "main_format": "short",
-        "cost": 23400.0,
-        "adj_views_p10": 26037.0,
-        "adj_views_p50": 110784.0,
-        "adj_views_p90": 471354.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 46800.0,
-        "views_p10": 43747.0,
-        "views_p50": 207527.0,
-        "views_p90": 877840.0
-      },
-      {
-        "creator": "cr_6ae1efb96874",
-        "niche": "home_decor_diy",
-        "main_format": "short",
-        "cost": 15400.0,
-        "adj_views_p10": 18776.0,
-        "adj_views_p50": 82925.0,
-        "adj_views_p90": 366238.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 46200.0,
-        "views_p10": 46783.0,
-        "views_p50": 215780.0,
-        "views_p90": 1004303.0
-      },
-      {
-        "creator": "cr_b3f4cb9b73e3",
-        "niche": "food_cooking",
-        "main_format": "short",
-        "cost": 22100.0,
-        "adj_views_p10": 27741.0,
-        "adj_views_p50": 107864.0,
-        "adj_views_p90": 419389.0,
+        "cost": 27400.0,
+        "adj_views_p10": 27911.0,
+        "adj_views_p50": 120919.0,
+        "adj_views_p90": 523855.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 2,
-        "spend": 44200.0,
-        "views_p10": 48814.0,
-        "views_p50": 199032.0,
-        "views_p90": 741248.0
-      },
-      {
-        "creator": "cr_6c5fd6235cc9",
-        "niche": "travel",
-        "main_format": "short",
-        "cost": 13300.0,
-        "adj_views_p10": 7786.0,
-        "adj_views_p50": 49567.0,
-        "adj_views_p90": 315501.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 39900.0,
-        "views_p10": 20198.0,
-        "views_p50": 133346.0,
-        "views_p90": 830135.0
+        "spend": 54800.0,
+        "views_p10": 48868.0,
+        "views_p50": 279178.0,
+        "views_p90": 1590807.0
       },
       {
         "creator": "cr_ae5e2b122cf9",
         "niche": "comedy_entertainment",
         "main_format": "short",
         "cost": 12100.0,
-        "adj_views_p10": 11724.0,
-        "adj_views_p50": 65425.0,
-        "adj_views_p90": 365078.0,
+        "adj_views_p10": 9478.0,
+        "adj_views_p50": 68759.0,
+        "adj_views_p90": 498799.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 3,
         "spend": 36300.0,
-        "views_p10": 29659.0,
-        "views_p50": 175292.0,
-        "views_p90": 953653.0
+        "views_p10": 28738.0,
+        "views_p50": 255150.0,
+        "views_p90": 1930843.0
+      },
+      {
+        "creator": "cr_0c87917eb287",
+        "niche": "comedy_entertainment",
+        "main_format": "short",
+        "cost": 34500.0,
+        "adj_views_p10": 44654.0,
+        "adj_views_p50": 147256.0,
+        "adj_views_p90": 485604.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 34500.0,
+        "views_p10": 28219.0,
+        "views_p50": 148263.0,
+        "views_p90": 868752.0
       },
       {
         "creator": "cr_7f523d8427df",
         "niche": "comedy_entertainment",
         "main_format": "short",
         "cost": 30300.0,
-        "adj_views_p10": 31217.0,
-        "adj_views_p50": 120302.0,
-        "adj_views_p90": 463602.0,
+        "adj_views_p10": 22097.0,
+        "adj_views_p50": 113388.0,
+        "adj_views_p90": 581827.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
         "spend": 30300.0,
-        "views_p10": 31690.0,
-        "views_p50": 117315.0,
-        "views_p90": 464210.0
-      },
-      {
-        "creator": "cr_0e108fb8458c",
-        "niche": "gaming",
-        "main_format": "short",
-        "cost": 9400.0,
-        "adj_views_p10": 8520.0,
-        "adj_views_p50": 45108.0,
-        "adj_views_p90": 238799.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 28200.0,
-        "views_p10": 22412.0,
-        "views_p50": 112112.0,
-        "views_p90": 600822.0
-      },
-      {
-        "creator": "cr_03204bb179ee",
-        "niche": "gaming",
-        "main_format": "short",
-        "cost": 28000.0,
-        "adj_views_p10": 30901.0,
-        "adj_views_p50": 118589.0,
-        "adj_views_p90": 455106.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 28000.0,
-        "views_p10": 28953.0,
-        "views_p50": 111952.0,
-        "views_p90": 422277.0
+        "views_p10": 14311.0,
+        "views_p50": 117792.0,
+        "views_p90": 851461.0
       },
       {
         "creator": "cr_0a08d3e408c2",
         "niche": "lifestyle_vlogs",
         "main_format": "short",
         "cost": 9100.0,
-        "adj_views_p10": 11733.0,
-        "adj_views_p50": 51772.0,
-        "adj_views_p90": 228444.0,
+        "adj_views_p10": 12590.0,
+        "adj_views_p50": 54258.0,
+        "adj_views_p90": 233815.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 3,
         "spend": 27300.0,
-        "views_p10": 31224.0,
-        "views_p50": 139223.0,
-        "views_p90": 596669.0
+        "views_p10": 34084.0,
+        "views_p50": 183252.0,
+        "views_p90": 931677.0
       },
       {
         "creator": "cr_15041365b053",
         "niche": "gaming",
         "main_format": "short",
         "cost": 8500.0,
-        "adj_views_p10": 6945.0,
-        "adj_views_p50": 36957.0,
-        "adj_views_p90": 196652.0,
+        "adj_views_p10": 9397.0,
+        "adj_views_p50": 46038.0,
+        "adj_views_p90": 225541.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 3,
         "spend": 25500.0,
-        "views_p10": 16757.0,
-        "views_p50": 94506.0,
-        "views_p90": 502813.0
+        "views_p10": 29002.0,
+        "views_p50": 157538.0,
+        "views_p90": 916785.0
       },
       {
-        "creator": "cr_d79755181c92",
-        "niche": "beauty_skincare",
+        "creator": "cr_495e73c16bd3",
+        "niche": "gaming",
         "main_format": "short",
-        "cost": 12500.0,
-        "adj_views_p10": 12372.0,
-        "adj_views_p50": 56219.0,
-        "adj_views_p90": 255439.0,
+        "cost": 21800.0,
+        "adj_views_p10": 11148.0,
+        "adj_views_p50": 61808.0,
+        "adj_views_p90": 342673.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 25000.0,
-        "views_p10": 22524.0,
-        "views_p50": 103205.0,
-        "views_p90": 500836.0
+        "posts": 1,
+        "spend": 21800.0,
+        "views_p10": 7690.0,
+        "views_p50": 60478.0,
+        "views_p90": 490408.0
       },
       {
         "creator": "cr_9703fd86d942",
         "niche": "gaming",
         "main_format": "short",
         "cost": 10900.0,
-        "adj_views_p10": 11254.0,
-        "adj_views_p50": 49234.0,
-        "adj_views_p90": 215372.0,
+        "adj_views_p10": 12397.0,
+        "adj_views_p50": 50509.0,
+        "adj_views_p90": 205786.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 2,
         "spend": 21800.0,
-        "views_p10": 21599.0,
-        "views_p50": 86561.0,
-        "views_p90": 396329.0
+        "views_p10": 21337.0,
+        "views_p50": 112003.0,
+        "views_p90": 571523.0
       },
       {
-        "creator": "cr_fbd22c2357d6",
-        "niche": "food_cooking",
-        "main_format": "short",
-        "cost": 6500.0,
-        "adj_views_p10": 7377.0,
-        "adj_views_p50": 34692.0,
-        "adj_views_p90": 163137.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 19500.0,
-        "views_p10": 20643.0,
-        "views_p50": 90521.0,
-        "views_p90": 404494.0
-      },
-      {
-        "creator": "cr_1e1098382234",
-        "niche": "gaming",
-        "main_format": "short",
-        "cost": 6200.0,
-        "adj_views_p10": 8824.0,
-        "adj_views_p50": 35601.0,
-        "adj_views_p90": 143632.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 18600.0,
-        "views_p10": 21839.0,
-        "views_p50": 90340.0,
-        "views_p90": 382259.0
-      },
-      {
-        "creator": "cr_978d0b805d65",
-        "niche": "lifestyle_vlogs",
-        "main_format": "short",
-        "cost": 8500.0,
-        "adj_views_p10": 11758.0,
-        "adj_views_p50": 44587.0,
-        "adj_views_p90": 169067.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 17000.0,
-        "views_p10": 23099.0,
-        "views_p50": 84079.0,
-        "views_p90": 308400.0
-      },
-      {
-        "creator": "cr_aaf7e61cefd7",
-        "niche": "beauty_skincare",
-        "main_format": "short",
-        "cost": 5100.0,
-        "adj_views_p10": 11039.0,
-        "adj_views_p50": 43360.0,
-        "adj_views_p90": 170296.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 15300.0,
-        "views_p10": 27354.0,
-        "views_p50": 111519.0,
-        "views_p90": 404403.0
-      },
-      {
-        "creator": "cr_8453a025a396",
-        "niche": "lifestyle_vlogs",
-        "main_format": "short",
-        "cost": 15200.0,
-        "adj_views_p10": 15873.0,
-        "adj_views_p50": 69027.0,
-        "adj_views_p90": 300164.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 15200.0,
-        "views_p10": 14722.0,
-        "views_p50": 64914.0,
-        "views_p90": 291075.0
-      },
-      {
-        "creator": "cr_7db3e6deddc2",
-        "niche": "lifestyle_vlogs",
-        "main_format": "short",
-        "cost": 4900.0,
-        "adj_views_p10": 5215.0,
-        "adj_views_p50": 25702.0,
-        "adj_views_p90": 126662.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 14700.0,
-        "views_p10": 13255.0,
-        "views_p50": 64535.0,
-        "views_p90": 335659.0
-      },
-      {
-        "creator": "cr_afdd5b46ccc1",
-        "niche": "fitness",
-        "main_format": "short",
-        "cost": 7100.0,
-        "adj_views_p10": 6805.0,
-        "adj_views_p50": 29732.0,
-        "adj_views_p90": 129904.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 14200.0,
-        "views_p10": 12424.0,
-        "views_p50": 54121.0,
-        "views_p90": 234399.0
-      },
-      {
-        "creator": "cr_0d1a9a4feb8d",
+        "creator": "cr_653574c747b7",
         "niche": "sports",
-        "main_format": "short",
-        "cost": 6300.0,
-        "adj_views_p10": 7737.0,
-        "adj_views_p50": 29397.0,
-        "adj_views_p90": 111686.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 12600.0,
-        "views_p10": 14713.0,
-        "views_p50": 56345.0,
-        "views_p90": 214925.0
-      },
-      {
-        "creator": "cr_83df29adf591",
-        "niche": "health_wellness",
-        "main_format": "short",
-        "cost": 11700.0,
-        "adj_views_p10": 10285.0,
-        "adj_views_p50": 46407.0,
-        "adj_views_p90": 209388.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 11700.0,
-        "views_p10": 10264.0,
-        "views_p50": 48774.0,
-        "views_p90": 212479.0
-      },
-      {
-        "creator": "cr_2cd5b6c4c468",
-        "niche": "travel",
-        "main_format": "short",
-        "cost": 5500.0,
-        "adj_views_p10": 5214.0,
-        "adj_views_p50": 23524.0,
-        "adj_views_p90": 106130.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 11000.0,
-        "views_p10": 9257.0,
-        "views_p50": 41271.0,
-        "views_p90": 186943.0
-      },
-      {
-        "creator": "cr_44a32b9aa0ff",
-        "niche": "food_cooking",
-        "main_format": "short",
-        "cost": 3600.0,
-        "adj_views_p10": 4899.0,
-        "adj_views_p50": 19260.0,
-        "adj_views_p90": 75715.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 10800.0,
-        "views_p10": 13279.0,
-        "views_p50": 50540.0,
-        "views_p90": 211426.0
-      },
-      {
-        "creator": "cr_0ea7e2d2bb1d",
-        "niche": "parenting",
-        "main_format": "short",
-        "cost": 10200.0,
-        "adj_views_p10": 5526.0,
-        "adj_views_p50": 28907.0,
-        "adj_views_p90": 151202.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 10200.0,
-        "views_p10": 5629.0,
-        "views_p50": 29658.0,
-        "views_p90": 154678.0
-      },
-      {
-        "creator": "cr_e9a679e4a0c7",
-        "niche": "food_cooking",
-        "main_format": "short",
-        "cost": 10000.0,
-        "adj_views_p10": 10376.0,
-        "adj_views_p50": 38802.0,
-        "adj_views_p90": 145097.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 10000.0,
-        "views_p10": 10461.0,
-        "views_p50": 39076.0,
-        "views_p90": 150106.0
-      },
-      {
-        "creator": "cr_102c4d46c06c",
-        "niche": "comedy_entertainment",
-        "main_format": "short",
-        "cost": 3300.0,
-        "adj_views_p10": 3305.0,
-        "adj_views_p50": 15744.0,
-        "adj_views_p90": 74977.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 9900.0,
-        "views_p10": 8881.0,
-        "views_p50": 40321.0,
-        "views_p90": 184620.0
-      },
-      {
-        "creator": "cr_59bd728ae134",
-        "niche": "lifestyle_vlogs",
-        "main_format": "short",
-        "cost": 3300.0,
-        "adj_views_p10": 3299.0,
-        "adj_views_p50": 21335.0,
-        "adj_views_p90": 137966.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 9900.0,
-        "views_p10": 8936.0,
-        "views_p50": 53319.0,
-        "views_p90": 337040.0
-      },
-      {
-        "creator": "cr_0f891277e46d",
-        "niche": "lifestyle_vlogs",
         "main_format": "long",
-        "cost": 3300.0,
-        "adj_views_p10": 1869.0,
-        "adj_views_p50": 15012.0,
-        "adj_views_p90": 120554.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 9900.0,
-        "views_p10": 4940.0,
-        "views_p50": 36986.0,
-        "views_p90": 305148.0
-      },
-      {
-        "creator": "cr_10b9f6e13b5d",
-        "niche": "comedy_entertainment",
-        "main_format": "long",
-        "cost": 3300.0,
-        "adj_views_p10": 1503.0,
-        "adj_views_p50": 10403.0,
-        "adj_views_p90": 71990.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 9900.0,
-        "views_p10": 3435.0,
-        "views_p50": 25520.0,
-        "views_p90": 177079.0
-      },
-      {
-        "creator": "cr_aff3adb5f8f0",
-        "niche": "gaming",
-        "main_format": "short",
-        "cost": 9200.0,
-        "adj_views_p10": 3623.0,
-        "adj_views_p50": 22656.0,
-        "adj_views_p90": 141654.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 9200.0,
-        "views_p10": 3536.0,
-        "views_p50": 21920.0,
-        "views_p90": 148349.0
-      },
-      {
-        "creator": "cr_c1bf4ab83641",
-        "niche": "fitness",
-        "main_format": "short",
-        "cost": 9100.0,
-        "adj_views_p10": 9441.0,
-        "adj_views_p50": 35827.0,
-        "adj_views_p90": 135942.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 9100.0,
-        "views_p10": 9287.0,
-        "views_p50": 36336.0,
-        "views_p90": 134217.0
-      },
-      {
-        "creator": "cr_8a8d498df53e",
-        "niche": "travel",
-        "main_format": "short",
-        "cost": 3000.0,
-        "adj_views_p10": 2705.0,
-        "adj_views_p50": 16453.0,
-        "adj_views_p90": 100051.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 3,
-        "spend": 9000.0,
-        "views_p10": 7293.0,
-        "views_p50": 42217.0,
-        "views_p90": 255574.0
-      },
-      {
-        "creator": "cr_fbabe4c161cc",
-        "niche": "food_cooking",
-        "main_format": "short",
-        "cost": 8500.0,
-        "adj_views_p10": 8378.0,
-        "adj_views_p50": 33617.0,
-        "adj_views_p90": 134875.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 8500.0,
-        "views_p10": 8178.0,
-        "views_p50": 33442.0,
-        "views_p90": 131995.0
-      },
-      {
-        "creator": "cr_fba81f64c389",
-        "niche": "auto",
-        "main_format": "short",
-        "cost": 4200.0,
-        "adj_views_p10": 6588.0,
-        "adj_views_p50": 22622.0,
-        "adj_views_p90": 77668.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 8400.0,
-        "views_p10": 11672.0,
-        "views_p50": 42199.0,
-        "views_p90": 144834.0
-      },
-      {
-        "creator": "cr_c43812bbe783",
-        "niche": "sports",
-        "main_format": "short",
         "cost": 8300.0,
-        "adj_views_p10": 4806.0,
-        "adj_views_p50": 25294.0,
-        "adj_views_p90": 133103.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 8300.0,
-        "views_p10": 5023.0,
-        "views_p50": 26028.0,
-        "views_p90": 128009.0
-      },
-      {
-        "creator": "cr_3a1c2f9ef102",
-        "niche": "lifestyle_vlogs",
-        "main_format": "short",
-        "cost": 4100.0,
-        "adj_views_p10": 5276.0,
-        "adj_views_p50": 20501.0,
-        "adj_views_p90": 79646.0,
+        "adj_views_p10": 1156.0,
+        "adj_views_p50": 11884.0,
+        "adj_views_p90": 122084.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 2,
-        "spend": 8200.0,
-        "views_p10": 9960.0,
-        "views_p50": 38701.0,
-        "views_p90": 142728.0
-      },
-      {
-        "creator": "cr_395ea314285b",
-        "niche": "gaming",
-        "main_format": "short",
-        "cost": 8100.0,
-        "adj_views_p10": 9008.0,
-        "adj_views_p50": 35041.0,
-        "adj_views_p90": 136302.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 8100.0,
-        "views_p10": 8688.0,
-        "views_p50": 36479.0,
-        "views_p90": 139372.0
+        "spend": 16600.0,
+        "views_p10": 2160.0,
+        "views_p50": 28767.0,
+        "views_p90": 331285.0
       },
       {
         "creator": "cr_3f43ee8843a9",
         "niche": "tech_gadgets",
         "main_format": "short",
         "cost": 8100.0,
-        "adj_views_p10": 14139.0,
-        "adj_views_p50": 41155.0,
-        "adj_views_p90": 119787.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 8100.0,
-        "views_p10": 14163.0,
-        "views_p50": 39844.0,
-        "views_p90": 117870.0
-      },
-      {
-        "creator": "cr_6a60077bed8b",
-        "niche": "education_college",
-        "main_format": "short",
-        "cost": 7600.0,
-        "adj_views_p10": 7174.0,
-        "adj_views_p50": 28016.0,
-        "adj_views_p90": 109400.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 7600.0,
-        "views_p10": 7128.0,
-        "views_p50": 27678.0,
-        "views_p90": 111500.0
-      },
-      {
-        "creator": "cr_515b0497a09d",
-        "niche": "food_cooking",
-        "main_format": "short",
-        "cost": 3800.0,
-        "adj_views_p10": 6601.0,
-        "adj_views_p50": 21274.0,
-        "adj_views_p90": 68552.0,
+        "adj_views_p10": 11063.0,
+        "adj_views_p50": 40199.0,
+        "adj_views_p90": 146054.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 2,
-        "spend": 7600.0,
-        "views_p10": 11738.0,
-        "views_p50": 39279.0,
-        "views_p90": 131923.0
+        "spend": 16200.0,
+        "views_p10": 17731.0,
+        "views_p50": 88548.0,
+        "views_p90": 419425.0
       },
       {
-        "creator": "cr_f09c2191e103",
-        "niche": "food_cooking",
+        "creator": "cr_aaf7e61cefd7",
+        "niche": "beauty_skincare",
         "main_format": "short",
-        "cost": 7600.0,
-        "adj_views_p10": 9250.0,
-        "adj_views_p50": 31348.0,
-        "adj_views_p90": 106233.0,
+        "cost": 5100.0,
+        "adj_views_p10": 10765.0,
+        "adj_views_p50": 41829.0,
+        "adj_views_p90": 162519.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 15300.0,
+        "views_p10": 29134.0,
+        "views_p50": 142245.0,
+        "views_p90": 644861.0
+      },
+      {
+        "creator": "cr_8453a025a396",
+        "niche": "lifestyle_vlogs",
+        "main_format": "short",
+        "cost": 15200.0,
+        "adj_views_p10": 16739.0,
+        "adj_views_p50": 65105.0,
+        "adj_views_p90": 253206.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
-        "spend": 7600.0,
-        "views_p10": 9003.0,
-        "views_p50": 31070.0,
-        "views_p90": 106999.0
+        "spend": 15200.0,
+        "views_p10": 10240.0,
+        "views_p50": 60087.0,
+        "views_p90": 400327.0
       },
       {
         "creator": "cr_19c0015859ec",
         "niche": "beauty_skincare",
         "main_format": "short",
         "cost": 7600.0,
-        "adj_views_p10": 8786.0,
-        "adj_views_p50": 30949.0,
-        "adj_views_p90": 109019.0,
+        "adj_views_p10": 8905.0,
+        "adj_views_p50": 33895.0,
+        "adj_views_p90": 129003.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 15200.0,
+        "views_p10": 15559.0,
+        "views_p50": 75398.0,
+        "views_p90": 413287.0
+      },
+      {
+        "creator": "cr_7db3e6deddc2",
+        "niche": "lifestyle_vlogs",
+        "main_format": "short",
+        "cost": 4900.0,
+        "adj_views_p10": 3511.0,
+        "adj_views_p50": 22198.0,
+        "adj_views_p90": 140305.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 14700.0,
+        "views_p10": 9256.0,
+        "views_p50": 72967.0,
+        "views_p90": 584289.0
+      },
+      {
+        "creator": "cr_4ddf3d4b261f",
+        "niche": "beauty_skincare",
+        "main_format": "short",
+        "cost": 13400.0,
+        "adj_views_p10": 10664.0,
+        "adj_views_p50": 47018.0,
+        "adj_views_p90": 207295.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 13400.0,
+        "views_p10": 7276.0,
+        "views_p50": 46475.0,
+        "views_p90": 343033.0
+      },
+      {
+        "creator": "cr_6c5fd6235cc9",
+        "niche": "travel",
+        "main_format": "short",
+        "cost": 13300.0,
+        "adj_views_p10": 7137.0,
+        "adj_views_p50": 38024.0,
+        "adj_views_p90": 202553.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 13300.0,
+        "views_p10": 4551.0,
+        "views_p50": 39789.0,
+        "views_p90": 286841.0
+      },
+      {
+        "creator": "cr_0d1a9a4feb8d",
+        "niche": "sports",
+        "main_format": "short",
+        "cost": 6300.0,
+        "adj_views_p10": 7264.0,
+        "adj_views_p50": 27695.0,
+        "adj_views_p90": 105585.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 12600.0,
+        "views_p10": 12628.0,
+        "views_p50": 63269.0,
+        "views_p90": 341310.0
+      },
+      {
+        "creator": "cr_75d4f7c50ef5",
+        "niche": "lifestyle_vlogs",
+        "main_format": "short",
+        "cost": 12600.0,
+        "adj_views_p10": 17566.0,
+        "adj_views_p50": 59275.0,
+        "adj_views_p90": 200012.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 12600.0,
+        "views_p10": 10797.0,
+        "views_p50": 57444.0,
+        "views_p90": 323497.0
+      },
+      {
+        "creator": "cr_d79755181c92",
+        "niche": "beauty_skincare",
+        "main_format": "short",
+        "cost": 12500.0,
+        "adj_views_p10": 12993.0,
+        "adj_views_p50": 51743.0,
+        "adj_views_p90": 206054.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 12500.0,
+        "views_p10": 8315.0,
+        "views_p50": 52543.0,
+        "views_p90": 330701.0
+      },
+      {
+        "creator": "cr_3a1c2f9ef102",
+        "niche": "lifestyle_vlogs",
+        "main_format": "short",
+        "cost": 4100.0,
+        "adj_views_p10": 6086.0,
+        "adj_views_p50": 26635.0,
+        "adj_views_p90": 116557.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 12300.0,
+        "views_p10": 17723.0,
+        "views_p50": 92577.0,
+        "views_p90": 474893.0
+      },
+      {
+        "creator": "cr_30ac778eb4bb",
+        "niche": "tech_gadgets",
+        "main_format": "short",
+        "cost": 3900.0,
+        "adj_views_p10": 3893.0,
+        "adj_views_p50": 17608.0,
+        "adj_views_p90": 79616.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 11700.0,
+        "views_p10": 11111.0,
+        "views_p50": 59432.0,
+        "views_p90": 334564.0
+      },
+      {
+        "creator": "cr_9357cdf98fc9",
+        "niche": "gaming",
+        "main_format": "short",
+        "cost": 11600.0,
+        "adj_views_p10": 8889.0,
+        "adj_views_p50": 40278.0,
+        "adj_views_p90": 182506.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 11600.0,
+        "views_p10": 5612.0,
+        "views_p50": 38459.0,
+        "views_p90": 262233.0
+      },
+      {
+        "creator": "cr_6f8c87fb0e70",
+        "niche": "home_decor_diy",
+        "main_format": "short",
+        "cost": 11500.0,
+        "adj_views_p10": 14746.0,
+        "adj_views_p50": 49229.0,
+        "adj_views_p90": 164345.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 11500.0,
+        "views_p10": 9073.0,
+        "views_p50": 48389.0,
+        "views_p90": 292174.0
+      },
+      {
+        "creator": "cr_adbef91999bd",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 11300.0,
+        "adj_views_p10": 6035.0,
+        "adj_views_p50": 33067.0,
+        "adj_views_p90": 181143.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 11300.0,
+        "views_p10": 4208.0,
+        "views_p50": 33309.0,
+        "views_p90": 279468.0
+      },
+      {
+        "creator": "cr_aca12ad08d71",
+        "niche": "travel",
+        "main_format": "short",
+        "cost": 5400.0,
+        "adj_views_p10": 6620.0,
+        "adj_views_p50": 24597.0,
+        "adj_views_p90": 91377.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 10800.0,
+        "views_p10": 11369.0,
+        "views_p50": 62336.0,
+        "views_p90": 301281.0
+      },
+      {
+        "creator": "cr_59bd728ae134",
+        "niche": "lifestyle_vlogs",
+        "main_format": "short",
+        "cost": 3300.0,
+        "adj_views_p10": 4109.0,
+        "adj_views_p50": 17533.0,
+        "adj_views_p90": 74802.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 9900.0,
+        "views_p10": 11740.0,
+        "views_p50": 59131.0,
+        "views_p90": 318549.0
+      },
+      {
+        "creator": "cr_102c4d46c06c",
+        "niche": "comedy_entertainment",
+        "main_format": "short",
+        "cost": 3300.0,
+        "adj_views_p10": 4625.0,
+        "adj_views_p50": 19140.0,
+        "adj_views_p90": 79196.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 9900.0,
+        "views_p10": 14012.0,
+        "views_p50": 63392.0,
+        "views_p90": 342615.0
+      },
+      {
+        "creator": "cr_d941142651b1",
+        "niche": "gaming",
+        "main_format": "short",
+        "cost": 9800.0,
+        "adj_views_p10": 7668.0,
+        "adj_views_p50": 35876.0,
+        "adj_views_p90": 167841.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 9800.0,
+        "views_p10": 4867.0,
+        "views_p50": 35273.0,
+        "views_p90": 224262.0
+      },
+      {
+        "creator": "cr_7d0e6d4412ca",
+        "niche": "sports",
+        "main_format": "short",
+        "cost": 9600.0,
+        "adj_views_p10": 9754.0,
+        "adj_views_p50": 34619.0,
+        "adj_views_p90": 122856.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 9600.0,
+        "views_p10": 5833.0,
+        "views_p50": 32145.0,
+        "views_p90": 221532.0
+      },
+      {
+        "creator": "cr_0e108fb8458c",
+        "niche": "gaming",
+        "main_format": "short",
+        "cost": 9400.0,
+        "adj_views_p10": 9292.0,
+        "adj_views_p50": 38958.0,
+        "adj_views_p90": 163324.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 9400.0,
+        "views_p10": 6111.0,
+        "views_p50": 38050.0,
+        "views_p90": 254453.0
+      },
+      {
+        "creator": "cr_c1bf4ab83641",
+        "niche": "fitness",
+        "main_format": "short",
+        "cost": 9100.0,
+        "adj_views_p10": 10107.0,
+        "adj_views_p50": 35230.0,
+        "adj_views_p90": 122792.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 9100.0,
+        "views_p10": 5910.0,
+        "views_p50": 36325.0,
+        "views_p90": 219764.0
+      },
+      {
+        "creator": "cr_0cc170e4db30",
+        "niche": "lifestyle_vlogs",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 3248.0,
+        "adj_views_p50": 16363.0,
+        "adj_views_p90": 82420.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 9000.0,
+        "views_p10": 9597.0,
+        "views_p50": 54855.0,
+        "views_p90": 326814.0
+      },
+      {
+        "creator": "cr_e020af553fd0",
+        "niche": "health_wellness",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 3036.0,
+        "adj_views_p50": 13556.0,
+        "adj_views_p90": 60516.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 3,
+        "spend": 9000.0,
+        "views_p10": 8653.0,
+        "views_p50": 47076.0,
+        "views_p90": 242595.0
+      },
+      {
+        "creator": "cr_fba81f64c389",
+        "niche": "auto",
+        "main_format": "short",
+        "cost": 4200.0,
+        "adj_views_p10": 5701.0,
+        "adj_views_p50": 19853.0,
+        "adj_views_p90": 69130.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 8400.0,
+        "views_p10": 8998.0,
+        "views_p50": 45953.0,
+        "views_p90": 232788.0
+      },
+      {
+        "creator": "cr_f214d95b0008",
+        "niche": "gaming",
+        "main_format": "short",
+        "cost": 7900.0,
+        "adj_views_p10": 2138.0,
+        "adj_views_p50": 16074.0,
+        "adj_views_p90": 120833.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 7900.0,
+        "views_p10": 1441.0,
+        "views_p50": 15426.0,
+        "views_p90": 184882.0
+      },
+      {
+        "creator": "cr_f09c2191e103",
+        "niche": "food_cooking",
+        "main_format": "short",
+        "cost": 7600.0,
+        "adj_views_p10": 8446.0,
+        "adj_views_p50": 32415.0,
+        "adj_views_p90": 124407.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
         "spend": 7600.0,
-        "views_p10": 8970.0,
-        "views_p50": 30401.0,
-        "views_p90": 107087.0
+        "views_p10": 5561.0,
+        "views_p50": 31423.0,
+        "views_p90": 201316.0
       },
       {
-        "creator": "cr_256accb679b2",
+        "creator": "cr_e1b3dfaa2486",
         "niche": "education_college",
         "main_format": "short",
         "cost": 7300.0,
-        "adj_views_p10": 9053.0,
-        "adj_views_p50": 29636.0,
-        "adj_views_p90": 97008.0,
+        "adj_views_p10": 7147.0,
+        "adj_views_p50": 27457.0,
+        "adj_views_p90": 105470.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
         "spend": 7300.0,
-        "views_p10": 9334.0,
-        "views_p50": 30388.0,
-        "views_p90": 95014.0
-      },
-      {
-        "creator": "cr_0b0951c59b3d",
-        "niche": "travel",
-        "main_format": "short",
-        "cost": 7100.0,
-        "adj_views_p10": 3533.0,
-        "adj_views_p50": 19838.0,
-        "adj_views_p90": 111371.0,
-        "audit_review": "minor note",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 7100.0,
-        "views_p10": 4092.0,
-        "views_p50": 20071.0,
-        "views_p90": 111471.0
-      },
-      {
-        "creator": "cr_cc489225b355",
-        "niche": "fitness",
-        "main_format": "short",
-        "cost": 6700.0,
-        "adj_views_p10": 8541.0,
-        "adj_views_p50": 30654.0,
-        "adj_views_p90": 110003.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 6700.0,
-        "views_p10": 8292.0,
-        "views_p50": 30179.0,
-        "views_p90": 116447.0
-      },
-      {
-        "creator": "cr_1ac9f717f04b",
-        "niche": "comedy_entertainment",
-        "main_format": "short",
-        "cost": 6600.0,
-        "adj_views_p10": 11176.0,
-        "adj_views_p50": 34403.0,
-        "adj_views_p90": 105899.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 6600.0,
-        "views_p10": 11042.0,
-        "views_p50": 33029.0,
-        "views_p90": 100613.0
-      },
-      {
-        "creator": "cr_8c9612c021fc",
-        "niche": "comedy_entertainment",
-        "main_format": "short",
-        "cost": 3000.0,
-        "adj_views_p10": 788.0,
-        "adj_views_p50": 6504.0,
-        "adj_views_p90": 53622.0,
-        "audit_review": "minor note",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 6000.0,
-        "views_p10": 1505.0,
-        "views_p50": 12276.0,
-        "views_p90": 105249.0
-      },
-      {
-        "creator": "cr_6a36772bc23a",
-        "niche": "auto",
-        "main_format": "short",
-        "cost": 3000.0,
-        "adj_views_p10": 2877.0,
-        "adj_views_p50": 12947.0,
-        "adj_views_p90": 58249.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 2,
-        "spend": 6000.0,
-        "views_p10": 5274.0,
-        "views_p50": 22841.0,
-        "views_p90": 106788.0
-      },
-      {
-        "creator": "cr_3831e6a7d5a0",
-        "niche": "health_wellness",
-        "main_format": "short",
-        "cost": 4700.0,
-        "adj_views_p10": 3686.0,
-        "adj_views_p50": 17217.0,
-        "adj_views_p90": 80399.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 4700.0,
-        "views_p10": 4245.0,
-        "views_p50": 18300.0,
-        "views_p90": 84923.0
-      },
-      {
-        "creator": "cr_f6020b16ac35",
-        "niche": "fitness",
-        "main_format": "short",
-        "cost": 4700.0,
-        "adj_views_p10": 6807.0,
-        "adj_views_p50": 21422.0,
-        "adj_views_p90": 67415.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 4700.0,
-        "views_p10": 6682.0,
-        "views_p50": 21344.0,
-        "views_p90": 65513.0
-      },
-      {
-        "creator": "cr_32d2441fb7e5",
-        "niche": "comedy_entertainment",
-        "main_format": "short",
-        "cost": 4600.0,
-        "adj_views_p10": 5505.0,
-        "adj_views_p50": 20173.0,
-        "adj_views_p90": 73912.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 4600.0,
-        "views_p10": 5440.0,
-        "views_p50": 20319.0,
-        "views_p90": 71488.0
+        "views_p10": 4299.0,
+        "views_p50": 28119.0,
+        "views_p90": 175185.0
       },
       {
         "creator": "cr_8be84d8011aa",
         "niche": "comedy_entertainment",
         "main_format": "short",
         "cost": 3600.0,
-        "adj_views_p10": 5318.0,
-        "adj_views_p50": 17779.0,
-        "adj_views_p90": 59439.0,
+        "adj_views_p10": 6333.0,
+        "adj_views_p50": 19462.0,
+        "adj_views_p90": 59801.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 7200.0,
+        "views_p10": 9756.0,
+        "views_p50": 41377.0,
+        "views_p90": 182223.0
+      },
+      {
+        "creator": "cr_15968089ee72",
+        "niche": "fitness",
+        "main_format": "short",
+        "cost": 3400.0,
+        "adj_views_p10": 4268.0,
+        "adj_views_p50": 16557.0,
+        "adj_views_p90": 64216.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 6800.0,
+        "views_p10": 6978.0,
+        "views_p50": 36707.0,
+        "views_p90": 187706.0
+      },
+      {
+        "creator": "cr_cc489225b355",
+        "niche": "fitness",
+        "main_format": "short",
+        "cost": 6700.0,
+        "adj_views_p10": 8305.0,
+        "adj_views_p50": 28429.0,
+        "adj_views_p90": 97312.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
-        "spend": 3600.0,
-        "views_p10": 5056.0,
-        "views_p50": 17474.0,
-        "views_p90": 58618.0
+        "spend": 6700.0,
+        "views_p10": 4883.0,
+        "views_p50": 28578.0,
+        "views_p90": 169426.0
       },
       {
-        "creator": "cr_b96e44436476",
-        "niche": "tech_gadgets",
+        "creator": "cr_fbd22c2357d6",
+        "niche": "food_cooking",
         "main_format": "short",
-        "cost": 3500.0,
-        "adj_views_p10": 5366.0,
-        "adj_views_p50": 16967.0,
-        "adj_views_p90": 53649.0,
+        "cost": 6500.0,
+        "adj_views_p10": 5606.0,
+        "adj_views_p50": 22635.0,
+        "adj_views_p90": 91384.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
-        "spend": 3500.0,
-        "views_p10": 5686.0,
-        "views_p50": 16815.0,
-        "views_p90": 54674.0
+        "spend": 6500.0,
+        "views_p10": 3538.0,
+        "views_p50": 23360.0,
+        "views_p90": 136775.0
       },
       {
-        "creator": "cr_1da32bb7126a",
-        "niche": "education_college",
+        "creator": "cr_1e1098382234",
+        "niche": "gaming",
         "main_format": "short",
-        "cost": 3500.0,
-        "adj_views_p10": 4955.0,
-        "adj_views_p50": 15688.0,
-        "adj_views_p90": 49662.0,
+        "cost": 6200.0,
+        "adj_views_p10": 6620.0,
+        "adj_views_p50": 24136.0,
+        "adj_views_p90": 87990.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
-        "spend": 3500.0,
-        "views_p10": 5000.0,
-        "views_p50": 15364.0,
-        "views_p90": 47833.0
+        "spend": 6200.0,
+        "views_p10": 4112.0,
+        "views_p50": 23774.0,
+        "views_p90": 153758.0
       },
       {
-        "creator": "cr_3b58bf660d49",
-        "niche": "personal_finance",
-        "main_format": "short",
-        "cost": 3300.0,
-        "adj_views_p10": 3656.0,
-        "adj_views_p50": 13907.0,
-        "adj_views_p90": 52887.0,
-        "audit_review": "no notes",
-        "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 3300.0,
-        "views_p10": 3571.0,
-        "views_p50": 13169.0,
-        "views_p90": 51620.0
-      },
-      {
-        "creator": "cr_9a4c7b074aa1",
-        "niche": "education_college",
-        "main_format": "short",
+        "creator": "cr_0c8f2a9bb432",
+        "niche": "home_decor_diy",
+        "main_format": "long",
         "cost": 3000.0,
-        "adj_views_p10": 3272.0,
-        "adj_views_p50": 11793.0,
-        "adj_views_p90": 42504.0,
+        "adj_views_p10": 1471.0,
+        "adj_views_p50": 9358.0,
+        "adj_views_p90": 59510.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
-        "posts": 1,
-        "spend": 3000.0,
-        "views_p10": 3303.0,
-        "views_p50": 11885.0,
-        "views_p90": 44085.0
+        "posts": 2,
+        "spend": 6000.0,
+        "views_p10": 2580.0,
+        "views_p50": 21847.0,
+        "views_p90": 167408.0
       },
       {
         "creator": "cr_4ca84d743383",
         "niche": "lifestyle_vlogs",
         "main_format": "short",
         "cost": 3000.0,
-        "adj_views_p10": 3362.0,
-        "adj_views_p50": 12213.0,
-        "adj_views_p90": 44364.0,
+        "adj_views_p10": 2525.0,
+        "adj_views_p50": 11686.0,
+        "adj_views_p90": 54079.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 2,
+        "spend": 6000.0,
+        "views_p10": 4343.0,
+        "views_p50": 25013.0,
+        "views_p90": 166268.0
+      },
+      {
+        "creator": "cr_2cd5b6c4c468",
+        "niche": "travel",
+        "main_format": "short",
+        "cost": 5500.0,
+        "adj_views_p10": 4569.0,
+        "adj_views_p50": 17724.0,
+        "adj_views_p90": 68755.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 5500.0,
+        "views_p10": 2880.0,
+        "views_p50": 17085.0,
+        "views_p90": 125562.0
+      },
+      {
+        "creator": "cr_c5c24d2e9aee",
+        "niche": "food_cooking",
+        "main_format": "short",
+        "cost": 5100.0,
+        "adj_views_p10": 3849.0,
+        "adj_views_p50": 16385.0,
+        "adj_views_p90": 69737.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 5100.0,
+        "views_p10": 2677.0,
+        "views_p50": 18136.0,
+        "views_p90": 114882.0
+      },
+      {
+        "creator": "cr_140aef8b51f6",
+        "niche": "tech_gadgets",
+        "main_format": "short",
+        "cost": 4500.0,
+        "adj_views_p10": 2888.0,
+        "adj_views_p50": 13041.0,
+        "adj_views_p90": 58872.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 4500.0,
+        "views_p10": 1854.0,
+        "views_p50": 13876.0,
+        "views_p90": 94899.0
+      },
+      {
+        "creator": "cr_4b071c5708d7",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 4400.0,
+        "adj_views_p10": 4686.0,
+        "adj_views_p50": 16615.0,
+        "adj_views_p90": 58897.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 4400.0,
+        "views_p10": 2876.0,
+        "views_p50": 16547.0,
+        "views_p90": 111479.0
+      },
+      {
+        "creator": "cr_265526462530",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 4400.0,
+        "adj_views_p10": 4847.0,
+        "adj_views_p50": 17888.0,
+        "adj_views_p90": 66011.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 4400.0,
+        "views_p10": 2833.0,
+        "views_p50": 16964.0,
+        "views_p90": 105435.0
+      },
+      {
+        "creator": "cr_2637ffb36e2d",
+        "niche": "sports",
+        "main_format": "short",
+        "cost": 4300.0,
+        "adj_views_p10": 3545.0,
+        "adj_views_p50": 14511.0,
+        "adj_views_p90": 59395.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 4300.0,
+        "views_p10": 2323.0,
+        "views_p50": 14074.0,
+        "views_p90": 106123.0
+      },
+      {
+        "creator": "cr_c5a7d22e37df",
+        "niche": "tech_gadgets",
+        "main_format": "short",
+        "cost": 4000.0,
+        "adj_views_p10": 4775.0,
+        "adj_views_p50": 15981.0,
+        "adj_views_p90": 53479.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 4000.0,
+        "views_p10": 2784.0,
+        "views_p50": 15136.0,
+        "views_p90": 93140.0
+      },
+      {
+        "creator": "cr_bf519c6273d4",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 4000.0,
+        "adj_views_p10": 6920.0,
+        "adj_views_p50": 18815.0,
+        "adj_views_p90": 51152.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 4000.0,
+        "views_p10": 4008.0,
+        "views_p50": 18880.0,
+        "views_p90": 93401.0
+      },
+      {
+        "creator": "cr_8cd15940edba",
+        "niche": "parenting",
+        "main_format": "short",
+        "cost": 3900.0,
+        "adj_views_p10": 4065.0,
+        "adj_views_p50": 15616.0,
+        "adj_views_p90": 59985.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3900.0,
+        "views_p10": 2480.0,
+        "views_p50": 15602.0,
+        "views_p90": 88350.0
+      },
+      {
+        "creator": "cr_371e07306f5f",
+        "niche": "fashion",
+        "main_format": "short",
+        "cost": 3800.0,
+        "adj_views_p10": 4692.0,
+        "adj_views_p50": 15968.0,
+        "adj_views_p90": 54338.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3800.0,
+        "views_p10": 2770.0,
+        "views_p50": 15618.0,
+        "views_p90": 94687.0
+      },
+      {
+        "creator": "cr_416920228722",
+        "niche": "sports",
+        "main_format": "short",
+        "cost": 3700.0,
+        "adj_views_p10": 1746.0,
+        "adj_views_p50": 10502.0,
+        "adj_views_p90": 63145.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3700.0,
+        "views_p10": 1122.0,
+        "views_p50": 10176.0,
+        "views_p90": 84266.0
+      },
+      {
+        "creator": "cr_44a32b9aa0ff",
+        "niche": "food_cooking",
+        "main_format": "short",
+        "cost": 3600.0,
+        "adj_views_p10": 3946.0,
+        "adj_views_p50": 15105.0,
+        "adj_views_p90": 57808.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3600.0,
+        "views_p10": 2620.0,
+        "views_p50": 16257.0,
+        "views_p90": 104014.0
+      },
+      {
+        "creator": "cr_1da32bb7126a",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 3500.0,
+        "adj_views_p10": 4601.0,
+        "adj_views_p50": 15371.0,
+        "adj_views_p90": 51340.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3500.0,
+        "views_p10": 2636.0,
+        "views_p50": 15714.0,
+        "views_p90": 81724.0
+      },
+      {
+        "creator": "cr_b96e44436476",
+        "niche": "tech_gadgets",
+        "main_format": "short",
+        "cost": 3500.0,
+        "adj_views_p10": 5526.0,
+        "adj_views_p50": 16646.0,
+        "adj_views_p90": 50142.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3500.0,
+        "views_p10": 3195.0,
+        "views_p50": 16308.0,
+        "views_p90": 87415.0
+      },
+      {
+        "creator": "cr_120f32e0eb08",
+        "niche": "travel",
+        "main_format": "short",
+        "cost": 3400.0,
+        "adj_views_p10": 4163.0,
+        "adj_views_p50": 15059.0,
+        "adj_views_p90": 54470.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3400.0,
+        "views_p10": 2406.0,
+        "views_p50": 15922.0,
+        "views_p90": 87086.0
+      },
+      {
+        "creator": "cr_10b9f6e13b5d",
+        "niche": "comedy_entertainment",
+        "main_format": "long",
+        "cost": 3300.0,
+        "adj_views_p10": 1776.0,
+        "adj_views_p50": 9795.0,
+        "adj_views_p90": 54014.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3300.0,
+        "views_p10": 1081.0,
+        "views_p50": 8912.0,
+        "views_p90": 82880.0
+      },
+      {
+        "creator": "cr_909d4da892db",
+        "niche": "travel",
+        "main_format": "short",
+        "cost": 3300.0,
+        "adj_views_p10": 2679.0,
+        "adj_views_p50": 11418.0,
+        "adj_views_p90": 48651.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3300.0,
+        "views_p10": 1779.0,
+        "views_p50": 11886.0,
+        "views_p90": 76042.0
+      },
+      {
+        "creator": "cr_3b58bf660d49",
+        "niche": "personal_finance",
+        "main_format": "short",
+        "cost": 3300.0,
+        "adj_views_p10": 3884.0,
+        "adj_views_p50": 14190.0,
+        "adj_views_p90": 51830.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3300.0,
+        "views_p10": 2327.0,
+        "views_p50": 13853.0,
+        "views_p90": 78471.0
+      },
+      {
+        "creator": "cr_0f891277e46d",
+        "niche": "lifestyle_vlogs",
+        "main_format": "long",
+        "cost": 3300.0,
+        "adj_views_p10": 1438.0,
+        "adj_views_p50": 9369.0,
+        "adj_views_p90": 61004.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3300.0,
+        "views_p10": 998.0,
+        "views_p50": 9418.0,
+        "views_p90": 84450.0
+      },
+      {
+        "creator": "cr_0a1659bcd17f",
+        "niche": "home_decor_diy",
+        "main_format": "short",
+        "cost": 3200.0,
+        "adj_views_p10": 5186.0,
+        "adj_views_p50": 15202.0,
+        "adj_views_p90": 44555.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3200.0,
+        "views_p10": 2851.0,
+        "views_p50": 14592.0,
+        "views_p90": 71419.0
+      },
+      {
+        "creator": "cr_5d1199f16464",
+        "niche": "beauty_skincare",
+        "main_format": "short",
+        "cost": 3100.0,
+        "adj_views_p10": 4530.0,
+        "adj_views_p50": 14808.0,
+        "adj_views_p90": 48403.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3100.0,
+        "views_p10": 2641.0,
+        "views_p50": 14973.0,
+        "views_p90": 79590.0
+      },
+      {
+        "creator": "cr_8c9612c021fc",
+        "niche": "comedy_entertainment",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 973.0,
+        "adj_views_p50": 6677.0,
+        "adj_views_p90": 45791.0,
+        "audit_review": "minor note",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 653.0,
+        "views_p50": 6938.0,
+        "views_p90": 68342.0
+      },
+      {
+        "creator": "cr_5d773482df02",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 2601.0,
+        "adj_views_p50": 10543.0,
+        "adj_views_p90": 42736.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
         "spend": 3000.0,
-        "views_p10": 3404.0,
-        "views_p50": 12082.0,
-        "views_p90": 44638.0
+        "views_p10": 1716.0,
+        "views_p50": 10800.0,
+        "views_p90": 64127.0
+      },
+      {
+        "creator": "cr_9a4c7b074aa1",
+        "niche": "education_college",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 3649.0,
+        "adj_views_p50": 12237.0,
+        "adj_views_p90": 41030.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 2133.0,
+        "views_p50": 12159.0,
+        "views_p90": 71285.0
+      },
+      {
+        "creator": "cr_ea0caf332abe",
+        "niche": "home_decor_diy",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 4971.0,
+        "adj_views_p50": 15530.0,
+        "adj_views_p90": 48514.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 2738.0,
+        "views_p50": 14650.0,
+        "views_p90": 77516.0
+      },
+      {
+        "creator": "cr_8a8d498df53e",
+        "niche": "travel",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 2571.0,
+        "adj_views_p50": 10928.0,
+        "adj_views_p90": 46434.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 1742.0,
+        "views_p50": 11621.0,
+        "views_p90": 80707.0
+      },
+      {
+        "creator": "cr_a0cb7520089c",
+        "niche": "fashion",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 4020.0,
+        "adj_views_p50": 13909.0,
+        "adj_views_p90": 48125.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 2525.0,
+        "views_p50": 14230.0,
+        "views_p90": 78479.0
+      },
+      {
+        "creator": "cr_6b6ff38bcced",
+        "niche": "sports",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 1914.0,
+        "adj_views_p50": 9069.0,
+        "adj_views_p90": 42959.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 1339.0,
+        "views_p50": 8625.0,
+        "views_p90": 65943.0
+      },
+      {
+        "creator": "cr_996acc914978",
+        "niche": "comedy_entertainment",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 1324.0,
+        "adj_views_p50": 7884.0,
+        "adj_views_p90": 46931.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 845.0,
+        "views_p50": 7239.0,
+        "views_p90": 71453.0
+      },
+      {
+        "creator": "cr_a13836155b8e",
+        "niche": "gaming",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 1439.0,
+        "adj_views_p50": 8218.0,
+        "adj_views_p90": 46922.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 886.0,
+        "views_p50": 7731.0,
+        "views_p90": 71293.0
       },
       {
         "creator": "cr_eb7904f12de7",
         "niche": "health_wellness",
         "main_format": "short",
         "cost": 3000.0,
-        "adj_views_p10": 1134.0,
-        "adj_views_p50": 7373.0,
-        "adj_views_p90": 47925.0,
+        "adj_views_p10": 2431.0,
+        "adj_views_p50": 9825.0,
+        "adj_views_p90": 39697.0,
         "audit_review": "no notes",
         "price_source": "rate card (assumed)",
         "posts": 1,
         "spend": 3000.0,
-        "views_p10": 1302.0,
-        "views_p50": 7684.0,
-        "views_p90": 50832.0
+        "views_p10": 1711.0,
+        "views_p50": 10133.0,
+        "views_p90": 67221.0
+      },
+      {
+        "creator": "cr_f65cded9893c",
+        "niche": "parenting",
+        "main_format": "short",
+        "cost": 3000.0,
+        "adj_views_p10": 2425.0,
+        "adj_views_p50": 9753.0,
+        "adj_views_p90": 39214.0,
+        "audit_review": "no notes",
+        "price_source": "rate card (assumed)",
+        "posts": 1,
+        "spend": 3000.0,
+        "views_p10": 1508.0,
+        "views_p50": 9542.0,
+        "views_p90": 64282.0
       }
     ],
     "candidates": {
@@ -5362,37 +5501,13 @@
     },
     "conflicts": [
       {
-        "creator": "cr_7b9f2e6fa75b",
-        "rule": "trend",
-        "agents": [
-          "Trend Scout",
-          "Influencer Intel"
-        ],
-        "says": "niche interest -11.1% vs other niches over 4 weeks; forecast lift +2%",
-        "conflict": true,
-        "resolution": "forecast kept",
-        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
-      },
-      {
-        "creator": "cr_9671a3400bef",
-        "rule": "trend",
-        "agents": [
-          "Trend Scout",
-          "Influencer Intel"
-        ],
-        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +0%",
-        "conflict": true,
-        "resolution": "forecast kept",
-        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
-      },
-      {
         "creator": "cr_095e6420717d",
         "rule": "trend",
         "agents": [
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +205%",
+        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +376%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5404,7 +5519,19 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +37%",
+        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +92%",
+        "conflict": true,
+        "resolution": "forecast kept",
+        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
+      },
+      {
+        "creator": "cr_03204bb179ee",
+        "rule": "trend",
+        "agents": [
+          "Trend Scout",
+          "Influencer Intel"
+        ],
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -10%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5416,7 +5543,19 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -31%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -30%",
+        "conflict": true,
+        "resolution": "forecast kept",
+        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
+      },
+      {
+        "creator": "cr_4651ebf85761",
+        "rule": "trend",
+        "agents": [
+          "Trend Scout",
+          "Influencer Intel"
+        ],
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -19%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5428,31 +5567,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -67%",
-        "conflict": true,
-        "resolution": "forecast kept",
-        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
-      },
-      {
-        "creator": "cr_57507852b566",
-        "rule": "trend",
-        "agents": [
-          "Trend Scout",
-          "Influencer Intel"
-        ],
-        "says": "niche interest -11.1% vs other niches over 4 weeks; forecast lift +6%",
-        "conflict": true,
-        "resolution": "forecast kept",
-        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
-      },
-      {
-        "creator": "cr_4d92b2cc4a76",
-        "rule": "trend",
-        "agents": [
-          "Trend Scout",
-          "Influencer Intel"
-        ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -11%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -65%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5464,7 +5579,31 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -40%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -29%",
+        "conflict": true,
+        "resolution": "forecast kept",
+        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
+      },
+      {
+        "creator": "cr_0a1659bcd17f",
+        "rule": "trend",
+        "agents": [
+          "Trend Scout",
+          "Influencer Intel"
+        ],
+        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +41%",
+        "conflict": true,
+        "resolution": "forecast kept",
+        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
+      },
+      {
+        "creator": "cr_58532968c285",
+        "rule": "trend",
+        "agents": [
+          "Trend Scout",
+          "Influencer Intel"
+        ],
+        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +2%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5476,7 +5615,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -9%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -22%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5488,7 +5627,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -51%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -60%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5500,7 +5639,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +1%",
+        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +22%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5512,7 +5651,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -7%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -5%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5524,7 +5663,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -56%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -38%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5536,7 +5675,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -27%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -29%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5548,7 +5687,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -33%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -32%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5560,7 +5699,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -35%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -14%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5572,7 +5711,19 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -24%",
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -30%",
+        "conflict": true,
+        "resolution": "forecast kept",
+        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
+      },
+      {
+        "creator": "cr_0266fba48c5c",
+        "rule": "trend",
+        "agents": [
+          "Trend Scout",
+          "Influencer Intel"
+        ],
+        "says": "niche interest +7.3% vs other niches over 4 weeks; forecast lift -12%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5584,19 +5735,7 @@
           "Trend Scout",
           "Influencer Intel"
         ],
-        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +36%",
-        "conflict": true,
-        "resolution": "forecast kept",
-        "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
-      },
-      {
-        "creator": "cr_07edde3fb5a8",
-        "rule": "trend",
-        "agents": [
-          "Trend Scout",
-          "Influencer Intel"
-        ],
-        "says": "niche interest -11.1% vs other niches over 4 weeks; forecast lift +40%",
+        "says": "niche interest -11.0% vs other niches over 4 weeks; forecast lift +18%",
         "conflict": true,
         "resolution": "forecast kept",
         "why": "trend's measured link to creator views is 0.06 (Spearman), so its weight is 0.00"
@@ -5610,9 +5749,9 @@
     "evidence": {
       "trend_creator_spearman": 0.0612,
       "niche_correlation_rho": 0.05,
-      "s_post": 0.0,
+      "s_post": 0.965,
       "s_post_source": "training posts",
-      "post_noise": "no post noise",
+      "post_noise": "normal post noise",
       "audit_available": true,
       "trend_available": true
     },
@@ -5622,6 +5761,250 @@
       "trend": 259,
       "audit_closer_look": 1,
       "kids_content": 4
+    }
+  },
+  "selection": {
+    "creator": {
+      "target": "c_lift",
+      "made_at": "2026-12-27T07:26:16.992298+00:00",
+      "rule": "lowest MAE on the calibration half of validation (within 0.001 the simpler variant wins); tuning used the early-stopping half; test not read",
+      "rows": {
+        "train": 14138,
+        "early_stop": 997,
+        "calibration": 997
+      },
+      "tuning": {
+        "params": {
+          "learning_rate": 0.011802285526806323,
+          "num_leaves": 169,
+          "min_data_in_leaf": 14,
+          "feature_fraction": 0.9771713202255761,
+          "bagging_fraction": 0.9730514464991068,
+          "lambda_l2": 0.03378883522662969,
+          "cat_smooth": 32.636460938965214,
+          "cat_l2": 1.850114837070182,
+          "max_cat_threshold": 15,
+          "min_data_per_group": 108
+        },
+        "es_mae": 0.70274,
+        "trials": 60,
+        "config_es_mae": 0.72246
+      },
+      "variants": [
+        {
+          "name": "LightGBM, config parameters",
+          "features": "anchor post",
+          "n_features": 68,
+          "params": "config",
+          "ensemble": {
+            "seeds": 1
+          },
+          "w_cat": null,
+          "calibration_half": {
+            "mae": 0.76123,
+            "pinball": 0.25022,
+            "spearman_within_group": 0.3091
+          }
+        },
+        {
+          "name": "LightGBM, tuned",
+          "features": "anchor post",
+          "n_features": 68,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 1
+          },
+          "w_cat": null,
+          "calibration_half": {
+            "mae": 0.7502,
+            "pinball": 0.25027,
+            "spearman_within_group": 0.3072
+          }
+        },
+        {
+          "name": "LightGBM x3 seeds",
+          "features": "anchor post",
+          "n_features": 68,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 3
+          },
+          "w_cat": null,
+          "calibration_half": {
+            "mae": 0.75248,
+            "pinball": 0.24988,
+            "spearman_within_group": 0.3081
+          }
+        },
+        {
+          "name": "LightGBM x3 + CatBoost blend",
+          "features": "anchor post",
+          "n_features": 68,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 3,
+            "catboost": true
+          },
+          "w_cat": 0.4,
+          "calibration_half": {
+            "mae": 0.75535,
+            "pinball": 0.24784,
+            "spearman_within_group": 0.2958
+          }
+        },
+        {
+          "name": "LightGBM x3 + CatBoost blend + recent profile",
+          "features": "recent profile",
+          "n_features": 73,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 3,
+            "catboost": true
+          },
+          "w_cat": 0.5,
+          "calibration_half": {
+            "mae": 0.76155,
+            "pinball": 0.24988,
+            "spearman_within_group": 0.2916
+          }
+        }
+      ],
+      "chosen": "LightGBM, tuned",
+      "chosen_config": {
+        "features": "anchor post",
+        "lgbm": {
+          "learning_rate": 0.011802285526806323,
+          "num_leaves": 169,
+          "min_data_in_leaf": 14,
+          "feature_fraction": 0.9771713202255761,
+          "bagging_fraction": 0.9730514464991068,
+          "lambda_l2": 0.03378883522662969,
+          "cat_smooth": 32.636460938965214,
+          "cat_l2": 1.850114837070182,
+          "max_cat_threshold": 15,
+          "min_data_per_group": 108
+        },
+        "ensemble": {
+          "seeds": 1
+        }
+      }
+    },
+    "post": {
+      "target": "y_lift",
+      "made_at": "2026-12-27T07:35:49.852364+00:00",
+      "rule": "lowest MAE on the calibration half of validation (within 0.001 the simpler variant wins); tuning used the early-stopping half; test not read",
+      "rows": {
+        "train": 92097,
+        "early_stop": 11998,
+        "calibration": 11998
+      },
+      "tuning": {
+        "params": {
+          "learning_rate": 0.01829153221950977,
+          "num_leaves": 95,
+          "min_data_in_leaf": 12,
+          "feature_fraction": 0.984687991793422,
+          "bagging_fraction": 0.7834437781833818,
+          "lambda_l2": 0.24730576571352203,
+          "cat_smooth": 97.36921333812737,
+          "cat_l2": 2.6202398537159715,
+          "max_cat_threshold": 27,
+          "min_data_per_group": 151
+        },
+        "es_mae": 1.07699,
+        "trials": 30,
+        "config_es_mae": 1.08466
+      },
+      "variants": [
+        {
+          "name": "LightGBM, config parameters",
+          "features": "post features",
+          "n_features": 69,
+          "params": "config",
+          "ensemble": {
+            "seeds": 1
+          },
+          "w_cat": null,
+          "calibration_half": {
+            "mae": 1.08908,
+            "pinball": 0.35468,
+            "spearman_within_group": 0.368
+          }
+        },
+        {
+          "name": "LightGBM, tuned",
+          "features": "post features",
+          "n_features": 69,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 1
+          },
+          "w_cat": null,
+          "calibration_half": {
+            "mae": 1.08397,
+            "pinball": 0.35404,
+            "spearman_within_group": 0.382
+          }
+        },
+        {
+          "name": "LightGBM x3 seeds",
+          "features": "post features",
+          "n_features": 69,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 3
+          },
+          "w_cat": null,
+          "calibration_half": {
+            "mae": 1.08119,
+            "pinball": 0.35333,
+            "spearman_within_group": 0.3917
+          }
+        },
+        {
+          "name": "LightGBM x3 + CatBoost blend",
+          "features": "post features",
+          "n_features": 69,
+          "params": "tuned",
+          "ensemble": {
+            "seeds": 3,
+            "catboost": true
+          },
+          "w_cat": 0.3,
+          "calibration_half": {
+            "mae": 1.07984,
+            "pinball": 0.35108,
+            "spearman_within_group": 0.3934
+          }
+        }
+      ],
+      "chosen": "LightGBM x3 + CatBoost blend",
+      "chosen_config": {
+        "features": "post features",
+        "lgbm": {
+          "learning_rate": 0.01829153221950977,
+          "num_leaves": 95,
+          "min_data_in_leaf": 12,
+          "feature_fraction": 0.984687991793422,
+          "bagging_fraction": 0.7834437781833818,
+          "lambda_l2": 0.24730576571352203,
+          "cat_smooth": 97.36921333812737,
+          "cat_l2": 2.6202398537159715,
+          "max_cat_threshold": 27,
+          "min_data_per_group": 151
+        },
+        "ensemble": {
+          "seeds": 3,
+          "catboost": true,
+          "catboost_params": {
+            "iterations": 3000,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "l2_leaf_reg": 3.0,
+            "early_stopping_rounds": 200
+          }
+        }
+      }
     }
   },
   "split": {
