@@ -64,7 +64,7 @@ evaluate:
 day3: train evaluate
 
 # ---- day 4: growth-curve labels, creator forecast, text model, explanations ----
-.PHONY: text-smoke text-quick text-model train-creator day4
+.PHONY: text-smoke text-quick text-model train-creator tune tune-quick retrain day4
 text-smoke:       ## 2-minute GPU check of the mDeBERTa pipeline on 2,000 posts
 	$(PY) -m sir.cli text-model --max-train-rows 2000 --epochs 1
 
@@ -73,6 +73,15 @@ text-quick:       ## CPU, seconds: TF-IDF text model (same out-of-fold rules)
 
 text-model:       ## GPU, hours on full data: fine-tuned mDeBERTa, out-of-fold by creator
 	$(PY) -m sir.cli text-model
+
+tune:             ## model selection on validation only (Optuna + seeds + CatBoost); hours
+	$(PY) -m sir.cli select-model --target both
+
+retrain:          ## after `make tune` on unchanged data: models, plans, report, PDF, bundle
+	$(MAKE) train train-creator evaluate plan-calibrate plan plan-backtest report paper export-demo
+
+tune-quick:       ## same protocol, few trials (minutes): a smoke run
+	$(PY) -m sir.cli select-model --target both --trials 5
 
 train-creator:    ## creator-level 30-day forecast
 	$(PY) -m sir.cli train-creator
@@ -116,8 +125,9 @@ data-check:       ## are the models built on the data in the database now?
 	$(PY) -m sir.cli data-check
 
 TEXT ?= text-model
+TUNE ?= tune
 rebuild:          ## after ingest grows: every feature and model again (GPU; TEXT=text-quick is fast)
-	$(MAKE) features embed topics $(TEXT) train train-creator evaluate trend audit realloc-backtest content plan-calibrate plan plan-backtest report paper export-demo
+	$(MAKE) features embed topics $(TEXT) $(TUNE) train train-creator evaluate trend audit realloc-backtest content plan-calibrate plan plan-backtest report paper export-demo
 	$(PY) -m sir.cli data-check
 
 content-estimate: ## free: what LLM gold labels for the content classifier would cost

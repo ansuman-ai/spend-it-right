@@ -27,6 +27,19 @@ lgbm:
   early_stopping_rounds: 200
   num_threads: 0                # 0 = all cores
 
+# Model selection (`make tune`): validation only, see src/sir/intel/select.py.
+# Tune LightGBM with Optuna on the early-stopping half, compare variants on the
+# calibration half, save the winner to models/selection/<target>.json; training
+# then uses it. Delete that file (or pass --no-selection) to train the plain config.
+selection:
+  trials: 60                    # Optuna trials for the creator model (fast: ~15k rows)
+  trials_post: 30               # post model (~100k rows, minutes per trial)
+  seeds: 3                      # LightGBM members averaged
+  catboost: true                # also try a CatBoost blend (skipped if not installed)
+  seed: 0
+  catboost_params: {iterations: 3000, learning_rate: 0.05, depth: 6, l2_leaf_reg: 3.0,
+                    early_stopping_rounds: 200}
+
 # Validation split is cut in time: the earlier half for early stopping, the later
 # half to calibrate the ranges (conformalised quantile regression), so neither
 # step sees the test period and calibration is not done on the early-stopping data.

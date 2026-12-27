@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 from base64 import b64encode
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,9 +37,10 @@ def num(x, d: int = 3) -> str:
     if x is None:
         return "–"
     try:
-        return f"{float(x):.{d}f}"
+        v = float(x)
     except (TypeError, ValueError):
         return "–"
+    return "–" if math.isnan(v) else f"{v:.{d}f}"   # NaN: e.g. a constant baseline
 
 
 def big(x) -> str:
@@ -221,11 +223,30 @@ review page the manager approves, downloads or prints.</p>{shot}</section>""")
 
     # ---- 3 models
     rows_i = g(intel, "rows", default={})
+    sel = r.get("selection") or {}
+    chosen = {t: (sel.get(t) or {}).get("chosen") for t in ("post", "creator")}
+    model_words = ("chosen on validation: single posts " + (chosen["post"] or "LightGBM")
+                   + "; creators " + (chosen["creator"] or "LightGBM")) if any(chosen.values()) \
+        else "LightGBM"
+    sel_html = ""
+    if sel.get("creator"):
+        cs = sel["creator"]
+        tu = cs.get("tuning") or {}
+        srows = [[e(v["name"]) + (" ✓" if v["name"] == cs.get("chosen") else ""),
+                  num(g(v, "calibration_half", "mae")),
+                  num(g(v, "calibration_half", "spearman_within_group"))]
+                 for v in cs.get("variants", [])]
+        sel_html = (f'<p><b>Model selection, validation only.</b> Optuna '
+                    f'({tu.get("trials", "–")} trials) tunes LightGBM on the early-stopping half '
+                    "of validation; each variant is scored on the calibration half, which no fit "
+                    "has seen; lowest MAE wins, the simpler one on a near tie. The test split is "
+                    "not read. Creator forecast:</p>"
+                    + table(["Variant (creator forecast)", "MAE", "Spearman in niche-week"], srows))
     s.append(f"""<section><h2>3 · Models</h2>
 <p><b>Influencer Intel</b> predicts <i>lift</i>: log views at 30 days minus the log of the creator's
 recent typical post, i.e. "this post versus this creator's usual". Features use only what was known
 before the post: the creator's history (level, trend, spread, posting rhythm), format, length, timing,
-topic cluster, niche trend, and a text score. Three LightGBM quantile models give P10/P50/P90;
+topic cluster, niche trend, and a text score. Quantile models give P10/P50/P90 ({e(model_words)});
 conformalised quantile regression (CQR) on the calibration half of validation fixes the 80% range's
 coverage. A multilingual transformer (mDeBERTa-v3, fine-tuned on the laptop GPU, predictions out of
 fold by creator) scores titles; out-of-fold Spearman {num(text.get('oof_spearman'))}. The planner uses
@@ -237,7 +258,8 @@ Post-level rows: {", ".join(f"{v:,} {e(k.replace('_', ' '))}" for k, v in rows_i
 against random-walk and seasonal-naive baselines). <b>Campaign Auditor</b> flags unusual engagement,
 view and subscriber patterns with robust within-niche scores, and classifies content: a logistic
 regression on multilingual e5 embeddings of title and tags, trained on rule labels, checked against
-LLM gold labels on creators it never saw.</p></section>""")
+LLM gold labels on creators it never saw.</p>
+{sel_html}</section>""")
 
     # ---- 4 checks
     s.append('<section><h2>4 · The four checks</h2>')
@@ -248,7 +270,10 @@ embargo leaves little room for it. (b) Subscriber counts exist only as of collec
 <b>not</b> a model feature; the most-followed baseline uses them, which slightly favours it. (c)
 Labels of videos younger than 28 days are scaled to 30 days with growth curves fitted on all data;
 results are reported for both label sources. (d) The LLM baseline sees titles and may recognise famous
-channels. A test in CI randomises every later outcome and checks no feature moves.</p>""")
+channels. (e) Found and fixed: the creator model first described each 30-day window by the first post
+<i>inside</i> it, which a planner cannot know; it now uses only posts before the window, and a test
+scrambles a window's posts to check its features do not move. Tests in CI also randomise every later
+outcome and check no feature moves.</p>""")
 
     rows = []
     for k, name in (("M2_lgbm_cqr", "Influencer Intel (model)"),
@@ -348,7 +373,9 @@ flags and what the planner does with it, not by an accuracy figure.</p></div></d
                    "calibrated ranges, reproducibility and traceable numbers, not a lower MAE.")
     lim.append("<b>Most of a post's views are luck.</b> Post-to-post spread around a creator's own "
                f"level is about {num(g(cal, 's_post_train_estimate', 's_post'), 2)} on the log "
-               "scale; a heavier model did not shrink it, so we stopped adding capacity.")
+               "scale. That part is not predictable from anything known before posting, so it bounds "
+               "what any forecast can reach; the creator-level forecast averages over posts and "
+               "is what the planner buys.")
     if trow:
         lim.append("<b>Trend Scout</b> beats a seasonal baseline but is about level with a random "
                    "walk, and trends barely relate to creator views.")
@@ -371,7 +398,8 @@ flags and what the planner does with it, not by an accuracy figure.</p></div></d
     # ---- 7 reproduce
     s.append("""<section><h2>7 · Reproduce</h2>
 <p><code>make ingest</code> (daily, resumable) → <code>make rebuild</code> (features, embeddings, text
-model, all agents, backtests, calibration, report, demo bundle) → <code>make paper</code>. Paid LLM
+model, model selection on validation, all agents, backtests, calibration, report, this PDF, demo
+bundle). Paid LLM
 steps (LLM baseline, gold labels) are cached and run only on request with a hard spend cap. The test suite
 runs in CI (leakage, calibration, arbitration, number guard, API). The live demo runs from a
 pseudonymised bundle with a spend cap on the co-pilot.</p></section>""")
@@ -404,8 +432,8 @@ code { font: 8.4pt "JetBrains Mono", Consolas, monospace; background: #f1efe9; p
 .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 4px 0 6px; font-size: 8.2pt; }
 .flow div { border: 1px solid #e4e0d6; border-radius: 6px; padding: 5px 7px; background: #fff; position: relative; }
 .flow div b { color: #257de0; }
-figure { margin: 6px 0 2px; break-inside: avoid; } figure img { width: 100%; border: 1px solid #e4e0d6; border-radius: 6px; }
-figcaption { font-size: 8pt; color: #646b76; margin-top: 2px; }
+figure { margin: 6px 0 2px; break-inside: avoid; } figure img { display: block; width: 72%; margin: 0 auto; border: 1px solid #e4e0d6; border-radius: 6px; }
+figcaption { font-size: 8pt; color: #646b76; margin-top: 2px; text-align: center; }
 .fig { width: 100%; max-width: 620px; display: block; margin: 4px 0; font-size: 9px; }
 .fig text { fill: #646b76; } .fig .strong { fill: #17191c; font-weight: 600; }
 .fig .grid { stroke: #ece8de; stroke-width: 1; }

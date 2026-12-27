@@ -11,7 +11,8 @@ TRAIN_KEYS = {"num_boost_round", "early_stopping_rounds"}
 
 def _params(cfg: dict, **extra) -> dict:
     p = {k: v for k, v in cfg.items() if k not in TRAIN_KEYS}
-    p.update(verbosity=-1, seed=42, deterministic=True, force_col_wise=True, **extra)
+    p.update(verbosity=-1, seed=cfg.get("seed", 42), deterministic=True, force_col_wise=True,
+             **extra)
     return p
 
 

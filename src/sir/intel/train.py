@@ -21,6 +21,7 @@ from sir.intel.data import (
     model_rows,
     size_band,
 )
+from sir.intel.ensemble import QuantileEnsemble, fit_ensemble
 from sir.intel.evaluate import evaluate_frame, markdown_table
 
 log = logging.getLogger(__name__)
@@ -45,14 +46,21 @@ def split_validation(val: pd.DataFrame, es_fraction: float) -> tuple[pd.DataFram
     return val.iloc[:cut], val.iloc[cut:]
 
 
-def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
-                 fingerprint: str = "") -> dict:
-    qs = sorted(cfg["quantiles"])
-    lcfg, ccfg = cfg["lgbm"], cfg["calibration"]
+def post_splits(df: pd.DataFrame, cfg: dict):
     train, val, test = (model_rows(df, s).copy() for s in ("train", "val", "test"))
     recent = model_rows(df, "test_recent").copy()
-    es, cal = split_validation(val, ccfg["es_fraction"])
-    es, cal = es.copy(), cal.copy()
+    es, cal = split_validation(val, cfg["calibration"]["es_fraction"])
+    return train, es.copy(), cal.copy(), test, recent
+
+
+def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
+                 fingerprint: str = "", selection: dict | None = None) -> dict:
+    from sir.intel.select import apply_selection
+
+    qs = sorted(cfg["quantiles"])
+    ccfg = cfg["calibration"]
+    lcfg, ecfg, _ = apply_selection(selection, cfg["lgbm"])
+    train, es, cal, test, recent = post_splits(df, cfg)
     log.info("rows: train %d, early-stop %d, calibration %d, test %d",
              len(train), len(es), len(cal), len(test))
 
@@ -64,17 +72,15 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
     def weights(part):
         return part["label_weight"].to_numpy() if "label_weight" in part else None
 
-    models = {}
-    for a in qs:
-        models[a] = gbm.train_quantile(X_tr, y_tr, X_es, y_es, a, lcfg,
-                                       weights(train), weights(es))
-        log.info("quantile %.2f: %d trees", a, models[a].best_iteration)
+    ens = fit_ensemble(X_tr, y_tr, X_es, y_es, qs, lcfg, ecfg, weights(train), weights(es))
+    models = ens.lgbm[0]
+    log.info("ensemble: %s", ens.info)
 
     gcol = ccfg.get("group_by")
     for part in (cal, test, recent):
         part["cal_group"] = _cal_group(part, ccfg)
     gcol = "cal_group" if gcol else None
-    cal_raw = gbm.predict_quantiles(models, X_cal)
+    cal_raw = ens.predict(X_cal)
     offsets = conformal.fit_cqr(cal[TARGET].to_numpy(), cal_raw[:, 0], cal_raw[:, -1],
                                 cfg["nominal_coverage"],
                                 cal[gcol] if gcol else None, ccfg["min_group_size"])
@@ -84,7 +90,7 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
 
     def predict_frame(part: pd.DataFrame) -> pd.DataFrame:
         X = matrix(part, fs)
-        raw = gbm.predict_quantiles(models, X)
+        raw = ens.predict(X)
         lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], offsets,
                                      part[gcol] if gcol else None)
         f = pd.DataFrame({
@@ -123,8 +129,8 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
                  "test": len(test), "test_recent": len(recent)},
         "test_recent": recent_report,
         "test_period": [str(test["published_at"].min()), str(test["published_at"].max())],
-        "trees": {str(a): models[a].best_iteration for a in qs} | {
-            "ranker": ranker.best_iteration},
+        "trees": ens.trees() | {"ranker": ranker.best_iteration},
+        "ensemble": ens.info | {"selection": (selection or {}).get("chosen")},
         "conformal": offsets,
         "calibration_coverage_raw": float(np.mean(
             (cal[TARGET] >= cal_raw[:, 0]) & (cal[TARGET] <= cal_raw[:, -1]))),
@@ -135,14 +141,18 @@ def run_training(df: pd.DataFrame, spec: dict, cfg: dict, out_dir: Path,
                      "a constant, likely overfitting from the first rounds"
                      for a, m in models.items() if m.best_iteration < 30],
     })
-    save_model(out_dir, models, ranker, fs, offsets, cfg, report, pred)
+    save_model(out_dir, ens, ranker, fs, offsets, cfg, report, pred)
     return report
 
 
-def save_model(out_dir, models, ranker, fs: FeatureSet, offsets, cfg, report, pred) -> None:
+def save_model(out_dir, ens: QuantileEnsemble, ranker, fs: FeatureSet, offsets, cfg, report,
+               pred) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    for a, m in models.items():
-        m.save_model(str(out_dir / f"quantile_{a:.2f}.txt"), num_iteration=m.best_iteration)
+    for old in out_dir.glob("lgbm_s*_q*.txt"):     # members of an earlier, larger ensemble
+        old.unlink()
+    (out_dir / "catboost.cbm").unlink(missing_ok=True)
+    ens.save(out_dir)
+    models = ens.lgbm[0]
     ranker.save_model(str(out_dir / "ranker.txt"), num_iteration=ranker.best_iteration)
     (out_dir / "features.json").write_text(json.dumps(fs.to_json(), indent=1))
     (out_dir / "conformal.json").write_text(json.dumps(
@@ -167,8 +177,8 @@ class IntelModel:
         self.fs = FeatureSet.from_json(json.loads((model_dir / "features.json").read_text()))
         self.offsets, self.ccfg = meta["offsets"], meta["calibration"]
         self.horizon = meta["horizon_days"]
-        self.models = {a: lgb.Booster(model_file=str(model_dir / f"quantile_{a:.2f}.txt"))
-                       for a in meta["quantiles"]}
+        self.ens = QuantileEnsemble.load(model_dir, meta["quantiles"])
+        self.models = self.ens.lgbm[0]   # first LightGBM member: exact SHAP explanations
         self.ranker = lgb.Booster(model_file=str(model_dir / "ranker.txt"))
 
     def predict(self, df: pd.DataFrame, planning: bool = True) -> pd.DataFrame:
@@ -176,8 +186,7 @@ class IntelModel:
         if planning:  # views measured at the planning horizon, not at collection age
             df["log_age_at_fetch"] = np.log1p(self.horizon)
         X = matrix(df, self.fs)
-        raw = np.sort(np.column_stack([self.models[a].predict(X) for a in sorted(self.models)]),
-                      axis=1)
+        raw = self.ens.predict(X)
         groups = _cal_group(df, self.ccfg) if self.ccfg.get("group_by") else None
         lo, hi = conformal.apply_cqr(raw[:, 0], raw[:, -1], self.offsets, groups)
         out = pd.DataFrame({"lift_p10": lo, "lift_p50": raw[:, 1], "lift_p90": hi,

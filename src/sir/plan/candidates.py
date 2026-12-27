@@ -22,6 +22,13 @@ def latest_rows(df: pd.DataFrame) -> pd.DataFrame:
     share = df.groupby("channel_id")["format_group"].apply(lambda s: float((s == "short").mean()))
     last["shorts_share"] = last["channel_id"].map(share)
     last["main_format"] = np.where(last["shorts_share"] >= 0.5, "short", "long")
+    # the creator model's recent profile, as of "today" (the newest collected post):
+    # same definition as in training, where T is the start of the forecast window
+    from sir.intel.creator import PROFILE_COLUMNS, profile_at
+
+    prof = profile_at(df[df["channel_id"].isin(last["channel_id"])], df["published_at"].max())
+    for c in PROFILE_COLUMNS:
+        last[c] = last["channel_id"].map(prof[c]) if c in prof else np.nan
     return last.reset_index(drop=True)
 
 

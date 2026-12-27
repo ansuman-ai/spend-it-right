@@ -89,11 +89,39 @@ def _coverage_words(c: float) -> str:
     return "about right for an 80% range"
 
 
+def selection_section(selection: dict) -> list[str]:
+    if not selection:
+        return []
+    md = ["## Model selection (validation only)", "",
+          ("Protocol fixed in advance (`make tune`): Optuna tunes LightGBM on the early-stopping "
+           "half of validation; each variant is then scored on the calibration half, which no "
+           "fit has seen; the lowest MAE wins (within 0.001 the simpler one). The test split is "
+           "not read."), ""]
+    names = {"creator": "Creator forecast", "post": "Single-post forecast"}
+    for t, sel in selection.items():
+        tu = sel.get("tuning") or {}
+        md += [f"**{names.get(t, t)}**"
+               + (f": {tu.get('trials')} tuning trials, early-stopping MAE "
+                  f"{_f(tu.get('config_es_mae'))} with the config parameters, "
+                  f"{_f(tu.get('es_mae'))} tuned." if tu.get("trials") else "."), "",
+               "| Variant | Features | MAE | Pinball | Within-group Spearman |",
+               "|---|---|---|---|---|"]
+        for v in sel.get("variants", []):
+            c = v.get("calibration_half", {})
+            mark = " **(chosen)**" if v["name"] == sel.get("chosen") else ""
+            md.append(f"| {v['name']}{mark} | {v.get('n_features')} | {_f(c.get('mae'))} | "
+                      f"{_f(c.get('pinball'), 4)} | {_f(c.get('spearman_within_group'))} |")
+        md += [""]
+    return md
+
+
 def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
     intel = _j(models_dir / "intel_v1" / "metrics.json")
     evaluation = _j(models_dir / "intel_v1" / "evaluation.json")
     creator = _j(models_dir / "creator_v1" / "metrics.json")
     text = _j(models_dir / "text_v1" / "summary.json") or _j(models_dir / "text_v1" / "metrics.json")
+    selection = {t: sel for t in ("creator", "post")
+                 if (sel := _j(models_dir / "selection" / f"{t}.json"))}
     trend = _j(models_dir / "trend_v1" / "metrics.json")
     realloc = _j(models_dir / "realloc_v1" / "backtest.json")
     plan_bt = _j(models_dir / "plans" / "backtest.json")
@@ -210,8 +238,13 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
         md += [(f"Residual correlation of creators in the same niche and week (ICC): "
                f"{_f(creator.get('residual_icc_niche_week'))}. The optimizer uses it so a plan "
                "cannot hide risk by stacking one niche."), ""]
+        md += [("Features describe the creator as of the window start: their newest post "
+                "before it and a 90-day profile. An earlier version used the first post inside "
+                "the window, which planning cannot know; scores here are after that fix."), ""]
     else:
         md += [_missing("train-creator"), ""]
+
+    md += selection_section(selection)
 
     # ---- trend
     md += ["## Trend Scout", ""]
@@ -418,6 +451,11 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
            "to the day before a post."),
            ("- The text model's predictions for training posts come from folds that never saw "
            "that creator."),
+           ("- Creator-level rows use only posts published before the forecast window starts "
+           "(tested by scrambling the window's posts, `tests/test_model_v2.py`)."),
+           ("- Model selection (tuning, ensemble, features) reads train and validation only; "
+           "its winner is scored on validation's calibration half, which then also fits the "
+           "conformal ranges."),
            ("- s_post comes from training posts; the creator model's ranges are calibrated on "
            "the validation split. The test split is used only to report."),
            ("- The LLM baseline sees post titles, so it may recognise famous channels; it is "
@@ -433,7 +471,7 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
 
     data = {"intel": intel, "evaluation": evaluation, "creator": creator, "text": text,
             "trend": trend, "realloc_backtest": realloc, "plan_backtest": plan_bt,
-            "calibration": calib, "content": content, "plan": plan,
+            "calibration": calib, "content": content, "plan": plan, "selection": selection,
             "split": ({k: spec.get(k) for k in ("split_boundaries", "fingerprint")}
                       if spec else None),
             "dataset": _dataset_summary(features_dir),
