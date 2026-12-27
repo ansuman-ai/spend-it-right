@@ -10,9 +10,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
 
 // ---------- Indian number formatting ----------
 function indian(n, d = 1) {
-  const a = Math.abs(n), f = (x) => x.toFixed(d).replace(/\.0+$/, "");
-  if (a >= 1e7) return f(n / 1e7) + " Cr";
-  if (a >= 1e5) return f(n / 1e5) + " L";
+  const f = (x) => x.toFixed(d).replace(/\.0+$/, "");
+  // decide the unit after rounding, so ₹99,99,800 reads "1 Cr", not "100 L"
+  const a = Math.abs(n), r = (u) => Math.abs(+(n / u).toFixed(d)) * u;
+  if (r(1e5) >= 1e7) return f(n / 1e7) + " Cr";
+  if (r(1e3) >= 1e5) return f(n / 1e5) + " L";
   if (a >= 1e3) return f(n / 1e3) + "k";
   return String(Math.round(n));
 }
@@ -20,7 +22,8 @@ const inr = (n) => "₹" + indian(n);
 const pct = (n) => (n > 0 ? "+" : "") + Number(n).toFixed(1) + "%";
 const words = (b) => b >= 1e7 ? `${+(b / 1e7).toFixed(2)} crore` : `${+(b / 1e5).toFixed(2)} lakh`;
 function parseBudget(s) {
-  s = String(s).toLowerCase().replace(/[₹,\s]/g, "");
+  // accept "Rs 10 lakh", "INR 6L", "10 lakh rupees", "₹10,00,000"
+  s = String(s).toLowerCase().replace(/^\s*(rs\.?|inr|₹)/, "").replace(/(rupees?|rupaye|rs\.?|inr)\s*$/, "").replace(/[₹,\s]/g, "");
   const m = s.match(/^([\d.]+)(cr|crore|crores|l|lakh|lakhs|lac|k)?$/);
   if (!m) return NaN;
   const mult = { cr: 1e7, crore: 1e7, crores: 1e7, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, k: 1e3 }[m[2]] || 1;
@@ -148,14 +151,7 @@ const RISKS = [[0.3, "balanced"], [0.7, "safe"], [0, "bold"]];
 
 async function init() {
   state.session = state.session || "s" + rid();   // named up front so its progress can be watched
-  const saved = localStorage.getItem("sir-theme");
-  if (saved) document.documentElement.dataset.theme = saved;
-  setThemeIcon();
-  $("#theme").onclick = () => {
-    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = t; localStorage.setItem("sir-theme", t); setThemeIcon();
-    if (state.plan) { scatter(); curve(state.curvePts); }
-  };
+  document.documentElement.dataset.theme = "light"; localStorage.removeItem("sir-theme");   // light only
   $$("#try button").forEach((t) => t.onclick = () => {
     $("#budget").value = t.dataset.b;
     const f = FORMATS.find((x) => x[0] === t.dataset.f), r = RISKS.find((x) => String(x[0]) === t.dataset.r);
@@ -205,10 +201,10 @@ async function init() {
     $("#niche-btn").textContent = !ns.length ? "all niches" : ns.length <= 2 ? ns.join(" & ") : `${ns.length} niches`;
   });
   const rc = m.rate_card;
-  $("#assume").textContent = `${m.candidates} creators · prices are an assumed rate card (₹${rc.cpm_inr.long} per 1,000 usual views for long videos, ₹${rc.cpm_inr.short} for Shorts, minimum ₹${rc.min_fee_inr.toLocaleString("en-IN")}) until real quotes are loaded.`;
+  state.assumeText = `${m.candidates} creators · prices are an assumed rate card (₹${rc.cpm_inr.long} per 1,000 usual views for long videos, ₹${rc.cpm_inr.short} for Shorts, minimum ₹${rc.min_fee_inr.toLocaleString("en-IN")}) until real quotes are loaded.`;
+  $("#assume").textContent = state.assumeText;
   if (!m.llm_key_set) addMsg("bot", "Chat needs a language-model key on the server (ANTHROPIC_API_KEY, or GEMINI_API_KEY as the backup). Everything else works without it.");
 }
-function setThemeIcon() { $("#theme").textContent = document.documentElement.dataset.theme === "light" ? "☾" : "☀"; }
 function cycle(btn, opts) {
   const i = opts.findIndex(([v]) => String(v) === btn.dataset.v);
   const [v, label] = opts[(i + 1) % opts.length];
@@ -221,7 +217,11 @@ function placePop() {
 
 async function makePlan() {
   const budget = parseBudget($("#budget").value);
-  if (!(budget >= 10000)) { $("#assume").innerHTML = `<span class="delta-down">Write the budget like “10 lakh”, “6L”, “1.5 crore” or 600000.</span>`; return; }
+  const warn = (t) => { $("#assume").innerHTML = `<span class="delta-down">${t}</span>`; };
+  if (!(budget > 0)) return warn("Write the budget like “10 lakh”, “6L”, “1.5 crore” or 600000.");
+  const m = state.meta || {}, minB = m.min_budget_inr || 15000, fee = m.rate_card?.min_fee_inr || 3000;
+  if (budget < minB) return warn(`The smallest plan is ₹${minB.toLocaleString("en-IN")}: one post costs at least ₹${fee.toLocaleString("en-IN")}, and no creator may take more than ${Math.round(100 * (m.max_budget_share || 0.2))}% of the budget.`);
+  $("#assume").textContent = state.assumeText || "";   // clear an earlier warning
   $("#budget").value = words(budget); state.fit();
   const btn = $("#go"); busy(btn, true, "Planning"); agents("busy");
   try {
@@ -261,7 +261,10 @@ function hero(p) {
   $("#h-range").innerHTML = `<div class="band" style="left:${100 * lo / max}%;width:${100 * (hi - lo) / max}%"></div><div class="p50" style="left:${100 * mid / max}%"></div>`;
   $("#h-range-cap").innerHTML = `<span>bad case (P10) <b class="num">${indian(lo)}</b></span><span class="mid-cap">80% of outcomes fall in the blue band</span><span>good case (P90) <b class="num">${indian(hi)}</b></span>`;
   const st = [
-    ["Spend", inr(p.spent), p.unspent ? `${inr(p.unspent)} unspent` : "full budget used"],
+    ["Spend", inr(p.spent), !p.unspent ? "full budget used"
+      : p.unspent > 0.05 * p.budget
+        ? `${inr(p.unspent)} unspent: ${p.posts >= 2.9 * p.creators ? "every eligible creator is already at its post limit" : "no further post fits the budget limits"}`
+      : `${inr(p.unspent)} unspent`],
     ["Cost per 1,000 views", "₹" + p.cost_per_1000_views_p50, "at the P50 outcome"],
     ["Creators", p.creators, `${p.posts} posts`],
     ["Niches", Object.keys(p.niches).length, `risk setting ${p.risk}`],
@@ -441,13 +444,14 @@ function council(p) {
 // ---------- budget curve ----------
 async function loadCurve() {
   const b = state.plan.budget;
+  $("#bslider").disabled = true; state.curvePts = null;
   const budgets = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((f) => Math.round(b * f / 1000) * 1000);
   try {
     const { curve: pts } = await traced($("#curve-trace"), `Re-planning at ${budgets.length} budgets`, "Budget curve built",
       (run) => tool("budget_curve", { budgets_inr: budgets }, run));
     state.curvePts = pts; curve(pts);
     const s = $("#bslider"); s.min = budgets[0]; s.max = budgets[budgets.length - 1];
-    s.step = Math.max(10000, Math.round(b / 100 / 10000) * 10000); s.value = b; sliderMove();
+    s.step = Math.max(10000, Math.round(b / 100 / 10000) * 10000); s.value = b; s.disabled = false; sliderMove();
   } catch (e) { $("#curve").innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
 }
 function curve(pts, mark) {
@@ -479,11 +483,13 @@ function curve(pts, mark) {
   hit.onmouseleave = () => { hideTip(); xh.setAttribute("visibility", "hidden"); };
 }
 function sliderMove() {
+  if (!state.curvePts) return;
   const v = +$("#bslider").value;
   $("#bslider-val").textContent = "re-plan at " + inr(v);
   curve(state.curvePts, v);
 }
 async function rebudget() {
+  if (!state.curvePts) return;
   const v = +$("#bslider").value;
   if (v === state.plan.budget) { $("#rebudget-out").innerHTML = ""; return; }
   const o = traceOut($("#rebudget-out"));
@@ -550,7 +556,7 @@ async function explain(creator) {
       const dec = (d.decisions || []).map((x) => `<li>${esc(x.rule.replace(/_/g, " "))}: ${esc(x.says || "")}${x.resolution ? " → " + esc(x.resolution) : ""}</li>`).join("");
       const a = state.plan.allocation.find((z) => z.creator === creator);
       out.innerHTML = `<div class="note fade-in"><b>${esc(d.creator)}</b> · ${esc(d.niche)} · ${esc(d.main_format)} ${auditTag(d.audit_review)}<br>
-        <b>In the plan:</b> ${a.posts} post(s) for ${inr(a.spend)}.<br>Usually gets ${indian(d.usual_views || 0)} views; forecast ${indian(d.adj_views_p50 ?? d.views_p50)} per post (80%: ${indian(d.adj_views_p10 ?? d.views_p10)} – ${indian(d.adj_views_p90 ?? d.views_p90)}).<br>
+        <b>In the plan:</b> ${a.posts} post${a.posts === 1 ? "" : "s"} for ${inr(a.spend)}.<br>Usually gets ${indian(d.usual_views || 0)} views; forecast ${indian(d.adj_views_p50 ?? d.views_p50)} per post (80%: ${indian(d.adj_views_p10 ?? d.views_p10)} – ${indian(d.adj_views_p90 ?? d.views_p90)}).<br>
         Price ${inr(d.cost)} per post (${esc(d.price_source)}).${dec ? `<ul>${dec}</ul>` : ""}</div>`;
       return;
     }
@@ -747,7 +753,10 @@ async function chat(q) {
     const backup = (r.models || []).some((x) => x.startsWith("gemini"));
     const who = backup ? `<span class="badge warn" title="The Claude API could not answer, so the backup model did, with the same tools and the same number check.">answered by Gemini (backup)</span>` : "";
     wait.replaceChildren(host);
-    wait.insertAdjacentHTML("beforeend", md(r.answer) + check + who + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : ""));
+    const body = r.stop_reason === "api_error"
+      ? `<p>The co-pilot can't reach a language model right now (no API key on the server, or the provider is busy). Every button on this page still works: the plan, the map, why (not), what-if and approval.</p><details><summary>technical detail</summary>${esc(r.answer)}</details>`
+      : md(r.answer);
+    wait.insertAdjacentHTML("beforeend", body + check + who + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : ""));
     scrollToStart(wait);
     if (r.plan) await show(r.plan);
     scrollToStart(wait);

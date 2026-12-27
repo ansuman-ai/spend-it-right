@@ -12,6 +12,7 @@ Run: uvicorn sir.api.app:app --port 8000   (or `make api`)
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import threading
@@ -178,6 +179,11 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None,
             "niches": sorted(c["niche"].unique().tolist()),
             "candidates": len(c),
             "rate_card": cfg["rate_card"], "risk_default": cfg["optimizer"]["risk"],
+            # the smallest budget that can buy one post: the minimum fee may not exceed
+            # one creator's share of the budget
+            "min_budget_inr": math.ceil(cfg["rate_card"]["min_fee_inr"]
+                                        / cfg["optimizer"]["max_budget_share"]),
+            "max_budget_share": cfg["optimizer"]["max_budget_share"],
             "evidence": pl.evidence,
             "audit": [{"creator": r.creator, "niche": r.niche, "review": r.audit_review,
                        "notes": r.audit_notes} for r in flagged.itertuples()],
@@ -237,6 +243,9 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None,
              run: str | None = Header(default=None, alias="X-Run")):
         if name not in TOOL_NAMES:
             raise HTTPException(404, f"unknown tool {name}")
+        args = dict(args)
+        session_id = session_id or args.pop("session_id", None)   # accept it in the body too
+        args.pop("session_id", None)
         sid, s = session(session_id)
         try:
             with watching(s, run):

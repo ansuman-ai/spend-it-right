@@ -4,6 +4,7 @@ sir.trend) and returns JSON; the language model never computes a number itself."
 from __future__ import annotations
 
 import copy
+import inspect
 import json
 
 import numpy as np
@@ -102,6 +103,10 @@ class Toolbox:
         fn = getattr(self, f"t_{name}", None)
         if fn is None:
             raise ValueError(f"unknown tool {name}")
+        try:
+            inspect.signature(fn).bind(**args)
+        except TypeError as e:   # wrong or missing arguments: the caller's mistake, not a crash
+            raise ValueError(f"bad arguments for {name}: {e}") from None
         return _clean(fn(**args))
 
     # ------------------------------------------------------------------ tools
@@ -181,6 +186,13 @@ class Toolbox:
         from sir.plan.realloc import reallocate
 
         self._need()
+        for r in readings:
+            if not (float(r["views"]) >= 0):
+                raise ValueError(f"views must be 0 or more (got {r['views']} for {r['creator']})")
+            if not (float(r["age_days"]) > 0):
+                raise ValueError(f"post age must be more than 0 days (got {r['age_days']})")
+        if budget_left_inr is not None and not (float(budget_left_inr) >= 0):
+            raise ValueError("budget left must be 0 or more")
         plan = self.pl.plan_
         c = self.pl.c.set_index("creator")
         seen = {r["creator"] for r in readings}

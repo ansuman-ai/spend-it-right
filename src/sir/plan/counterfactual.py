@@ -34,7 +34,8 @@ def why_not(c: pd.DataFrame, plan: dict, creator: str, cfg: dict) -> dict:
             "cost_per_post": float(r["cost"]), "price_source": r["price_source"],
             "decisions": json.loads(r["decisions"])}
     if creator in _alloc_map(plan):
-        return base | {"answer": f"already in the plan with {_alloc_map(plan)[creator]} post(s)"}
+        n = _alloc_map(plan)[creator]
+        return base | {"answer": f"already in the plan with {n} post{'' if n == 1 else 's'}"}
     if r["status"] == "excluded":
         return base | {"answer": "excluded by a rule", "rule": base["decisions"][-1]}
     cap = cfg["optimizer"]["max_budget_share"] * plan["budget"]

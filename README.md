@@ -177,7 +177,7 @@ The app is a single page served by the API, with no build step:
 - **Live campaign:** early view counts update the plan; budget moves only if the new plan wins most simulations
 - **Chat** with the co-pilot. Each answer shows the tool calls it made and a check that every number traces to a tool
 
-Everything except chat works without a language-model key. Chat uses Claude, with Gemini as an optional backup (`GEMINI_API_KEY`; such answers are labelled). The app supports light and dark mode and phones.
+Everything except chat works without a language-model key. Chat uses Claude, with Gemini as an optional backup (`GEMINI_API_KEY`; such answers are labelled). The app works on phones as well as laptops.
 
 Speed: a new brief takes about 2 s on a laptop and 10–20 s on the free host (0.15 CPU); the default brief, its budget curve and price check are computed at start-up, and a repeated brief is answered from a cache. The optimizer's speed-ups (branch-and-bound with an exact bound, shared scenarios) return the same plans as before; tests check this.
 

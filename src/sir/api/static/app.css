@@ -345,6 +345,5 @@ th { color: var(--muted); font-weight: 500; } td.num, th.num { text-align: right
   .mid label input { width: 130px; flex: none; }
   .map-sum b { font-size: 19px; }
 }
-#theme { margin-left: auto; } .agents + #theme { margin-left: 0; }
-@media (max-width: 700px) { .agents + #theme { margin-left: auto; } }
 .mono { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#bslider:disabled { opacity: .45; cursor: progress; }

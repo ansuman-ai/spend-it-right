@@ -80,9 +80,10 @@ def inr(x: float) -> str:
     def short(v: float, digits: int) -> str:
         return f"{v:.{digits}f}".rstrip("0").rstrip(".")
 
-    if x >= 1e7:
+    # pick the unit after rounding, so ₹99,99,800 reads "₹1 Cr", not "₹100 L"
+    if round(x / 1e5, 1) >= 100:
         return f"₹{short(x / 1e7, 2)} Cr"
-    if x >= 1e5:
+    if round(x / 1e3) >= 100:
         return f"₹{short(x / 1e5, 1)} L"
     return f"₹{x / 1e3:.0f}k"
 

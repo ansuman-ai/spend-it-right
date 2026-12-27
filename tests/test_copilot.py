@@ -416,3 +416,24 @@ def test_api_uses_the_backup_and_says_so():
     assert c.get("/meta").json()["llm"] == {"claude": True, "gemini_backup": True}
     ch = c.post("/chat", json={"message": "hi"}).json()
     assert ch["answer"] == "hello from the backup" and ch["models"] == ["gemini (backup)"]
+
+
+def test_api_rejects_bad_tool_input_cleanly():
+    """Bug-hunt fixes: a wrong argument or a session_id in the body is a 400 or works, never a 500."""
+    from fastapi.testclient import TestClient
+
+    from sir.api.app import create_app
+
+    c = TestClient(create_app(planner=planner()))
+    m = c.get("/meta").json()
+    assert m["min_budget_inr"] == m["rate_card"]["min_fee_inr"] / m["max_budget_share"]
+    r = c.post("/plan", json={"budget_inr": 300000}).json()
+    sid, who = r["session_id"], r["plan"]["allocation"][0]["creator"]
+    # session_id in the body is accepted like the query parameter
+    ok = c.post("/tool/budget_curve", json={"session_id": sid, "budgets_inr": [300000]})
+    assert ok.status_code == 200 and ok.json()["session_id"] == sid
+    assert c.post(f"/tool/why_not?session_id={sid}", json={"wrong": 1}).status_code == 400
+    bad = [{"creator": who, "views": -5, "age_days": 3}, {"creator": who, "views": 100, "age_days": 0}]
+    for reading in bad:
+        res = c.post(f"/tool/mid_campaign_update?session_id={sid}", json={"readings": [reading]})
+        assert res.status_code == 400, reading
