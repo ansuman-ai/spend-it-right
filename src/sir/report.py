@@ -93,7 +93,7 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
     intel = _j(models_dir / "intel_v1" / "metrics.json")
     evaluation = _j(models_dir / "intel_v1" / "evaluation.json")
     creator = _j(models_dir / "creator_v1" / "metrics.json")
-    text = _j(models_dir / "text_v1" / "metrics.json")
+    text = _j(models_dir / "text_v1" / "summary.json") or _j(models_dir / "text_v1" / "metrics.json")
     trend = _j(models_dir / "trend_v1" / "metrics.json")
     realloc = _j(models_dir / "realloc_v1" / "backtest.json")
     plan_bt = _j(models_dir / "plans" / "backtest.json")
