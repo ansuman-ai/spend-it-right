@@ -3949,7 +3949,13 @@
       "planner_vs_most_viewed_pct": 73.3,
       "planner_vs_random_pct": 119.6,
       "planner_share_of_oracle": 0.5,
-      "planner_beats_most_followed_share": 1.0
+      "planner_beats_most_followed_share": 1.0,
+      "promise": {
+        "planner_real_vs_promised": 1.422,
+        "pool_real_vs_promised": 1.149,
+        "planner_creators_in_80pct_range": 0.835,
+        "planner_creators": 569
+      }
     },
     "budget_10pct": {
       "campaigns": 5,
@@ -3964,7 +3970,13 @@
       "planner_vs_most_viewed_pct": 54.7,
       "planner_vs_random_pct": 84.7,
       "planner_share_of_oracle": 0.613,
-      "planner_beats_most_followed_share": 1.0
+      "planner_beats_most_followed_share": 1.0,
+      "promise": {
+        "planner_real_vs_promised": 1.22,
+        "pool_real_vs_promised": 1.149,
+        "planner_creators_in_80pct_range": 0.827,
+        "planner_creators": 544
+      }
     },
     "budget_25pct": {
       "campaigns": 5,
@@ -3979,7 +3991,13 @@
       "planner_vs_most_viewed_pct": 26.5,
       "planner_vs_random_pct": 38.6,
       "planner_share_of_oracle": 0.673,
-      "planner_beats_most_followed_share": 1.0
+      "planner_beats_most_followed_share": 1.0,
+      "promise": {
+        "planner_real_vs_promised": 1.002,
+        "pool_real_vs_promised": 1.149,
+        "planner_creators_in_80pct_range": 0.831,
+        "planner_creators": 741
+      }
     }
   },
   "calibration": {

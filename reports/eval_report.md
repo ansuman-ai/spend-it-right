@@ -1,6 +1,6 @@
 # Spend It Right: evaluation report
 
-Generated 2026-12-27 07:43 UTC by `make report` from saved results. Creators are cr_ pseudonyms.
+Generated 2026-12-27 07:57 UTC by `make report` from saved results. Creators are cr_ pseudonyms.
 
 ## Headline
 
@@ -150,6 +150,14 @@ Notes are reasons for a person to look closer before booking, never evidence of 
 | 5% | 5 | 74,991,996 | 34,928,169 | 43,283,128 | 34,144,637 | 149,900,450 | +114.7% | 50.0% |
 | 10% | 5 | 126,707,946 | 82,594,607 | 81,896,692 | 68,614,708 | 206,593,791 | +53.4% | 61.3% |
 | 25% | 5 | 228,542,356 | 168,981,432 | 180,629,779 | 164,887,303 | 339,656,721 | +35.2% | 67.3% |
+
+Did the planner's own picks deliver what it promised? An optimizer picks the creators whose forecasts look best, so those forecasts can be too high (winner's curse). Real total ÷ the forecast it bought (sum of P50s), against the same ratio over every candidate:
+
+| Budget | Planner: real ÷ promised | Whole pool: real ÷ forecast | Picked creators inside their 80% range |
+|---|---|---|---|
+| 5% | 1.42 | 1.15 | 83.5% (n=569) |
+| 10% | 1.22 | 1.15 | 82.7% (n=544) |
+| 25% | 1.00 | 1.15 | 83.1% (n=741) |
 
 _Only 15 campaigns: read as indicative, not significant. More collection days add campaigns._
 

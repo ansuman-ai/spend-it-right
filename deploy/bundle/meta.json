@@ -1,17 +1,17 @@
 {
-  "now": "2026-12-25 03:30:37+00:00",
+  "now": "2026-12-27 05:02:13+00:00",
   "evidence": {
-    "trend_creator_spearman": 0.0655,
+    "trend_creator_spearman": 0.0612,
     "niche_correlation_rho": 0.05,
-    "s_post": 0.0,
+    "s_post": 0.965,
     "s_post_source": "training posts",
-    "post_noise": "no post noise",
+    "post_noise": "normal post noise",
     "audit_available": true,
     "trend_available": true
   },
   "optimizer": {
     "rho": 0.05,
-    "s_post": 0.0
+    "s_post": 0.965
   },
   "rate_card": {
     "cpm_inr": {
@@ -20,7 +20,7 @@
     },
     "min_fee_inr": 3000
   },
-  "creators": 377,
+  "creators": 1472,
   "dropped_columns": [
     "channel_id"
   ]
