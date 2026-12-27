@@ -12,11 +12,13 @@ Run: uvicorn sir.api.app:app --port 8000   (or `make api`)
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -43,6 +45,7 @@ class PlanIn(BaseModel):
 
 def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) -> FastAPI:
     app = FastAPI(title="Spend It Right", version="0.9")
+    app.add_middleware(GZipMiddleware, minimum_size=1000)   # the creator list is ~400 KB raw
 
     # optional shared password for a hosted demo (HTTP basic auth, any user name)
     password = os.getenv("SIR_DEMO_PASSWORD")
@@ -85,6 +88,23 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             return Planner.from_bundle(Path(bundle), cfg)
         settings = get_settings()
         return Planner(settings.data_dir, cfg)
+
+    def warm():
+        """Plan the brief every visitor starts with, plus its budget curve and price
+        check, so the first answer comes from the cache (the host CPU is small)."""
+        try:
+            tb = Toolbox(get_planner(), realloc_cfg, curve)
+            b = 1_000_000
+            tb.run("make_plan", {"budget_inr": b, "format": "any",
+                                 "risk": cfg["optimizer"]["risk"]})
+            tb.run("budget_curve", {"budgets_inr": [round(b * f / 1000) * 1000 for f in
+                                                    (0.25, 0.5, 0.75, 1, 1.25, 1.5, 2)]})
+            tb.run("price_sensitivity", {})
+        except Exception as e:   # noqa: BLE001  (warming is optional; never block start-up)
+            print(f"warm-up skipped: {e}")
+
+    if os.getenv("SIR_WARM", "1" if os.getenv("SIR_BUNDLE") else "0") == "1":
+        threading.Thread(target=warm, daemon=True).start()
 
     def session(sid: str | None) -> tuple[str, dict]:
         if sid and sid in sessions:

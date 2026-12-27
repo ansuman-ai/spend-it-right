@@ -159,7 +159,14 @@ from saved results (<code>make report && make paper</code>).</p></header>""")
         key.append("<li><b>Plan backtest</b>: on later posts, with the same budget and assumed "
                    "prices, the planner's picks got " + ", ".join(
                        f"{v['planner_vs_most_followed_pct']:+.1f}%" for _, v in budgets)
-                   + " more real views than backing the most-followed creators.</li>")
+                   + " more real views than backing the most-followed creators"
+                   + (", and its own picks delivered "
+                      + ", ".join(f"{num(v['promise']['planner_real_vs_promised'], 2)}×"
+                                  for _, v in budgets)
+                      + " of the views it forecast for them (no winner's curse)"
+                      if all(v.get("promise") for _, v in budgets)
+                      and min(v["promise"]["planner_real_vs_promised"] for _, v in budgets) >= 0.9
+                      else "") + ".</li>")
     if chosen:
         key.append(f"<li><b>Plan-total ranges</b>: the 80% range of a plan's total views held the "
                    f"real total in {pct(pcov[chosen])} of test portfolios "

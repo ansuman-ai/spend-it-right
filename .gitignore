@@ -26,3 +26,4 @@ node_modules/
 # os
 .DS_Store
 Thumbs.db
+reports/*.html
