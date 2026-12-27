@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 
 from sir.config import load_yaml
-from sir.copilot.agent import Copilot
+from sir.copilot.agent import SYSTEM, Copilot
 from sir.copilot.numbers import check, collect, extract
-from sir.copilot.tools import Toolbox
+from sir.copilot.tools import TOOLS, Toolbox
 from sir.plan.service import Planner
 
 from .test_day6 import NOW, candidates
@@ -300,3 +300,119 @@ def test_progress_is_silent_without_a_watcher_and_when_muted():
         progress.report("c", "C")
     assert [s["key"] for s in sink["steps"]] == ["a", "c"] and sink["steps"][0]["detail"] == "2"
     assert sink["done"] and sink["steps"][-1]["state"] == "done"
+
+
+# ------------------------------------------------------------------------- Gemini backup
+def _gemini(replies):
+    """A GeminiClient whose HTTP calls are answered by `replies` (dicts), recording bodies."""
+    import httpx
+
+    from sir.copilot.gemini import GeminiClient
+
+    sent = []
+
+    def handler(request):
+        sent.append({"body": json.loads(request.content), "key": request.headers.get("x-goog-api-key"),
+                     "url": str(request.url)})
+        r = replies.pop(0)
+        r = r() if callable(r) else r
+        return httpx.Response(r.get("status", 200), json=r.get("json", r))
+
+    return GeminiClient(api_key="test-key", model="gemini-test",
+                        transport=httpx.MockTransport(handler)), sent
+
+
+def _fc(name, args, sig="sig-1"):
+    return {"candidates": [{"content": {"parts": [{"functionCall": {"name": name, "args": args},
+                                                   "thoughtSignature": sig}]},
+                            "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 1000, "candidatesTokenCount": 50}}
+
+
+def _txt(t):
+    return {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True},
+                                                  {"text": t}]}, "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 1200, "candidatesTokenCount": 80}}
+
+
+def test_claude_failure_falls_back_to_gemini_with_the_same_tools_and_number_guard():
+    class Down(Exception):
+        status_code = 529
+        message = "Overloaded"
+
+    def fail(_m):
+        raise Down()
+
+    tb = Toolbox(planner())
+    # the second reply is written after the tool ran, quoting a figure the plan returned
+    gem, sent = _gemini([_fc("make_plan", {"budget_inr": 300000}),
+                         lambda: _txt(f"The plan uses {tb.last_plan['creators']} creators.")])
+    bot = Copilot(tb, FakeClient([fail]), cfg(), backup=gem)
+    t = bot.ask("plan 3 lakh")
+    assert t.stop_reason == "end_turn" and t.models == ["gemini (backup)"]
+    assert t.answer == f"The plan uses {tb.last_plan['creators']} creators."
+    assert t.unsupported_numbers == [] and [c["tool"] for c in t.tool_calls] == ["make_plan"]
+    first = sent[0]
+    assert first["key"] == "test-key" and "key=" not in first["url"]           # key in a header
+    names = [f["name"] for f in first["body"]["tools"][0]["functionDeclarations"]]
+    assert "make_plan" in names and "why_not" in names
+    assert first["body"]["systemInstruction"]["parts"][0]["text"] == SYSTEM
+    # history stays valid for Claude: plain blocks, no Gemini-only fields
+    tu = bot.messages[1]["content"][0]
+    assert dict(tu) == {"type": "tool_use", "id": tu["id"], "name": "make_plan",
+                        "input": {"budget_inr": 300000}}
+    assert gem.signatures[tu["id"]] == "sig-1"
+    assert 0 < t.usd < 0.01                                                    # Gemini prices
+    # Claude is not retried on every round while it is down
+    assert bot.claude_down_until > 0
+
+
+def test_gemini_request_carries_tool_results_and_signatures():
+    gem, sent = _gemini([_txt("ok")])
+    msgs = [{"role": "user", "content": "plan"},
+            {"role": "assistant", "content": [{"type": "thinking", "thinking": "", "signature": "x"},
+                                              {"type": "tool_use", "id": "toolu_1", "name": "make_plan",
+                                               "input": {"budget_inr": 5}}]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1",
+                                          "content": "{\"spent\": 5}", "is_error": False}]}]
+    gem.signatures["toolu_1"] = "sig-9"
+    r = gem.create(max_tokens=100, system="s", tools=TOOLS, messages=msgs)
+    c = sent[0]["body"]["contents"]
+    assert [x["role"] for x in c] == ["user", "model", "user"]
+    assert c[1]["parts"] == [{"functionCall": {"name": "make_plan", "args": {"budget_inr": 5}},
+                              "thoughtSignature": "sig-9"}]                    # thinking dropped
+    assert c[2]["parts"][0]["functionResponse"] == {"name": "make_plan",
+                                                    "response": {"result": "{\"spent\": 5}"}}
+    assert r.stop_reason == "end_turn" and r.content[0].text == "ok"           # thought part skipped
+
+
+def test_both_models_down_is_one_readable_turn():
+    class Boom(Exception):
+        status_code = 400
+        message = "Your credit balance is too low"
+
+    def fail(_m):
+        raise Boom()
+
+    gem, _ = _gemini([{"status": 429, "json": {"error": {"message": "Quota exceeded"}}}])
+    bot = Copilot(Toolbox(planner()), FakeClient([fail]), cfg(), backup=gem)
+    t = bot.ask("plan 10 lakh")
+    assert t.stop_reason == "api_error"
+    assert "Claude API error 400" in t.answer and "Gemini API error 429: Quota exceeded" in t.answer
+    assert bot.messages == []
+
+
+def test_api_uses_the_backup_and_says_so():
+    from fastapi.testclient import TestClient
+
+    from sir.api.app import create_app
+
+    def fail(_m):
+        raise RuntimeError("no credit")
+
+    gem, _ = _gemini([_txt("hello from the backup")])
+    c = TestClient(create_app(planner=planner(), client_factory=lambda: FakeClient([fail]),
+                              backup_factory=lambda: gem))
+    assert c.get("/meta").json()["llm"] == {"claude": True, "gemini_backup": True}
+    ch = c.post("/chat", json={"message": "hi"}).json()
+    assert ch["answer"] == "hello from the backup" and ch["models"] == ["gemini (backup)"]

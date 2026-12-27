@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 
 from sir import progress
@@ -65,9 +66,10 @@ class Cost:
     price_out: float
     spent: float = 0.0
 
-    def add(self, usage) -> None:
-        self.spent += (usage.input_tokens * self.price_in
-                       + usage.output_tokens * self.price_out) / 1e6
+    def add(self, usage, price_in: float | None = None, price_out: float | None = None) -> None:
+        pi = self.price_in if price_in is None else price_in
+        po = self.price_out if price_out is None else price_out
+        self.spent += (usage.input_tokens * pi + usage.output_tokens * po) / 1e6
 
 
 @dataclass
@@ -77,26 +79,59 @@ class Turn:
     unsupported_numbers: list = field(default_factory=list)
     stop_reason: str = ""
     usd: float = 0.0
+    models: list = field(default_factory=list)   # who answered: "claude", "gemini (backup)"
 
 
 class Copilot:
-    def __init__(self, toolbox: Toolbox, client, cfg: dict):
-        self.tb, self.client, self.cfg = toolbox, client, cfg
+    def __init__(self, toolbox: Toolbox, client, cfg: dict, backup=None):
+        """client: the Anthropic client (may be None); backup: a GeminiClient (or None)
+        used when Claude cannot answer. Both see the same tools and number guard."""
+        self.tb, self.client, self.cfg, self.backup = toolbox, client, cfg, backup
+        self.claude_down_until = 0.0
+        self.used: list[str] = []
         self.messages: list = []
         self.allowed: set[float] = set()
         self.cost = Cost(cfg["max_usd_per_conversation"], cfg["price_in"], cfg["price_out"])
 
+    @staticmethod
+    def _why(name: str, e: Exception) -> str:
+        status = getattr(e, "status_code", None)
+        msg = str(getattr(e, "message", e)).split("(request_id")[0].strip()
+        return f"{name} API error{f' {status}' if status else ''}: {msg}"
+
     def _call(self):
         if self.cost.spent >= self.cost.max_usd:
             raise RuntimeError(f"conversation cost cap ${self.cost.max_usd} reached")
-        try:
-            resp = self._create()
-        except Exception as e:  # any API failure becomes a readable turn
-            status = getattr(e, "status_code", None)
-            msg = str(getattr(e, "message", e)).split("(request_id")[0].strip()
-            raise ApiError(f"Claude API error{f' {status}' if status else ''}: {msg}") from e
-        self.cost.add(resp.usage)
-        return resp
+        errors = []
+        if self.client is not None and time.time() >= self.claude_down_until:
+            try:
+                resp = self._create()
+                self.cost.add(resp.usage)
+                self._mark("claude")
+                return resp
+            except Exception as e:  # noqa: BLE001  any API failure: try the backup, else a readable turn
+                errors.append(self._why("Claude", e))
+                self.claude_down_until = time.time() + self.cfg.get("claude_retry_after_s", 120)
+        if self.backup is not None:
+            progress.report("backup", "Claude is unavailable: answering with the backup",
+                            "Gemini · same tools, same rule that every number comes from a tool")
+            try:
+                resp = self.backup.beta.messages.create(
+                    model=self.cfg.get("backup_model"), max_tokens=self.cfg["max_tokens"],
+                    system=SYSTEM, tools=TOOLS, messages=self.messages)
+                self.cost.add(resp.usage, self.cfg.get("backup_price_in", 0.3),
+                              self.cfg.get("backup_price_out", 2.5))
+                self._mark("gemini (backup)")
+                return resp
+            except Exception as e:  # noqa: BLE001
+                errors.append(self._why("Gemini", e))
+        if not errors:
+            errors.append("no language model is configured (ANTHROPIC_API_KEY or GEMINI_API_KEY)")
+        raise ApiError(" · ".join(errors))
+
+    def _mark(self, who: str) -> None:
+        if who not in self.used:
+            self.used.append(who)
 
     def _create(self):
         return self.client.beta.messages.create(
@@ -130,7 +165,13 @@ class Copilot:
         return "\n".join(b.text for b in resp.content if b.type == "text").strip()
 
     def ask(self, question: str) -> Turn:
+        t = self._ask(question)
+        t.models = list(self.used)
+        return t
+
+    def _ask(self, question: str) -> Turn:
         start = self.cost.spent
+        self.used = []
         collect(question, self.allowed)
         self.messages.append({"role": "user", "content": question})
         trace: list = []

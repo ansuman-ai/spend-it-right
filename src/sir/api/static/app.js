@@ -199,7 +199,7 @@ async function init() {
   });
   const rc = m.rate_card;
   $("#assume").textContent = `${m.candidates} creators · prices are an assumed rate card (₹${rc.cpm_inr.long} per 1,000 usual views for long videos, ₹${rc.cpm_inr.short} for Shorts, minimum ₹${rc.min_fee_inr.toLocaleString("en-IN")}) until real quotes are loaded.`;
-  if (!m.llm_key_set) addMsg("bot", "Chat needs a Claude API key on the server (ANTHROPIC_API_KEY in .env). Everything else works without it.");
+  if (!m.llm_key_set) addMsg("bot", "Chat needs a language-model key on the server (ANTHROPIC_API_KEY, or GEMINI_API_KEY as the backup). Everything else works without it.");
 }
 function setThemeIcon() { $("#theme").textContent = document.documentElement.dataset.theme === "light" ? "☾" : "☀"; }
 function cycle(btn, opts) {
@@ -639,8 +639,10 @@ async function chat(q) {
       ? `<span class="badge no">not traced to a tool: ${esc(r.unsupported_numbers.join(", "))}</span>`
       : `<span class="badge ok">✓ every number traced to a tool</span>`;
     wait.className = "msg bot" + (r.stop_reason === "api_error" ? " err" : "");
+    const backup = (r.models || []).some((x) => x.startsWith("gemini"));
+    const who = backup ? `<span class="badge warn" title="The Claude API could not answer, so the backup model did, with the same tools and the same number check.">answered by Gemini (backup)</span>` : "";
     wait.replaceChildren(host);
-    wait.insertAdjacentHTML("beforeend", md(r.answer) + check + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : ""));
+    wait.insertAdjacentHTML("beforeend", md(r.answer) + check + who + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : ""));
     scrollToStart(wait);
     if (r.plan) await show(r.plan);
     scrollToStart(wait);

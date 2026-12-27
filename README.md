@@ -80,7 +80,7 @@ make llm-baseline   # paid Claude API call, stops at max_usd (configs/intel.yaml
 make evaluate       # again, to add the LLM to the comparison
 ```
 
-The LLM baseline needs a Claude API key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
+The co-pilot can use Gemini as a backup when the Claude API cannot answer: set `GEMINI_API_KEY` too (optional; answers are labelled). The LLM baseline needs a Claude API key: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
 Method and metrics: [`docs/intel.md`](docs/intel.md).
 
 ## Day 4: better labels, creator forecast, text model, explanations

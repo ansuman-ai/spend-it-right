@@ -46,7 +46,8 @@ class PlanIn(BaseModel):
     session_id: str | None = None
 
 
-def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) -> FastAPI:
+def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None,
+               backup_factory=None) -> FastAPI:
     app = FastAPI(title="Spend It Right", version="0.9")
     app.add_middleware(GZipMiddleware, minimum_size=1000)   # the creator list is ~400 KB raw
 
@@ -143,13 +144,29 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
     def make_client():
         if client_factory is not None:
             return client_factory()
+        if not os.environ.get("ANTHROPIC_API_KEY") and backup_factory is None \
+                and os.environ.get("GEMINI_API_KEY"):
+            return None      # only the backup is configured
         import anthropic
 
         return anthropic.Anthropic()
 
+    def make_backup():
+        if backup_factory is not None:
+            return backup_factory()
+        if not os.environ.get("GEMINI_API_KEY"):
+            return None
+        from sir.copilot.gemini import GeminiClient
+
+        return GeminiClient(model=os.environ.get("GEMINI_MODEL") or cfg["copilot"].get("backup_model"))
+
+    def llm_status():
+        return {"claude": bool(os.environ.get("ANTHROPIC_API_KEY")) or client_factory is not None,
+                "gemini_backup": bool(os.environ.get("GEMINI_API_KEY")) or backup_factory is not None}
+
     @app.get("/health")
     def health():
-        return {"ok": True, "llm_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
+        return {"ok": True, "llm_key_set": any(llm_status().values()), "llm": llm_status(),
                 "sessions": len(sessions)}
 
     @app.get("/meta")
@@ -164,7 +181,7 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
             "evidence": pl.evidence,
             "audit": [{"creator": r.creator, "niche": r.niche, "review": r.audit_review,
                        "notes": r.audit_notes} for r in flagged.itertuples()],
-            "llm_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
+            "llm_key_set": any(llm_status().values()), "llm": llm_status(),
             "as_of": str(getattr(pl, "now", "") or "")[:10],   # the past date treated as today
         }
 
@@ -190,7 +207,7 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
                                      "else (plans, what-ifs, why-not) still works.")
         sid, s = session(body.session_id)
         if s["copilot"] is None:
-            s["copilot"] = Copilot(s["toolbox"], make_client(), cfg["copilot"])
+            s["copilot"] = Copilot(s["toolbox"], make_client(), cfg["copilot"], make_backup())
         try:
             with watching(s, run):
                 t = s["copilot"].ask(body.message)
@@ -202,7 +219,8 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
         return {"session_id": sid, "answer": t.answer, "tool_calls": t.tool_calls,
                 "plan": s["toolbox"].last_plan if planned else None,
                 "unsupported_numbers": t.unsupported_numbers, "stop_reason": t.stop_reason,
-                "usd": round(t.usd, 4), "usd_total": round(s["copilot"].cost.spent, 4)}
+                "usd": round(t.usd, 4), "usd_total": round(s["copilot"].cost.spent, 4),
+                "models": t.models}
 
     @app.post("/plan")
     def plan(body: PlanIn, run: str | None = Header(default=None, alias="X-Run")):

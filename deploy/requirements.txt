@@ -3,6 +3,7 @@ fastapi>=0.110
 uvicorn>=0.29
 pydantic>=2
 anthropic>=0.60
+httpx>=0.27            # Gemini backup for the co-pilot (also an anthropic dependency)
 numpy
 pandas
 pyyaml

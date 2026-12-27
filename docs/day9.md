@@ -67,6 +67,7 @@ SDK. It does not need LightGBM or torch, and the image is about 460 MB. Settings
 | Variable | Purpose |
 |---|---|
 | `ANTHROPIC_API_KEY` | chat; set it as a **secret** on the host, never in the repo |
+| `GEMINI_API_KEY` | optional backup for chat: used only when the Claude API cannot answer (credit, rate limit, overload); same tools and number check, and the answer is labelled "answered by Gemini (backup)". Secret, like the Claude key. `GEMINI_MODEL` overrides the model (default `gemini-2.5-flash`) |
 | `SIR_MAX_USD_TOTAL` | total chat spend for all visitors (default 2 in the image); after that chat says so and everything else keeps working |
 | `SIR_DEMO_PASSWORD` | optional shared password (browser login box); `/health` stays open |
 
@@ -79,7 +80,7 @@ Each conversation also keeps its own $1 cap from `configs/plan.yaml`.
 2. render.com → New → Web Service → connect GitHub → pick `spend-it-right`. Render detects
    the Dockerfile.
 3. Instance type Free. Environment: add `ANTHROPIC_API_KEY` (secret), optionally
-   `SIR_DEMO_PASSWORD` and `SIR_MAX_USD_TOTAL`.
+   `GEMINI_API_KEY` (backup), `SIR_DEMO_PASSWORD` and `SIR_MAX_USD_TOTAL`.
 4. Deploy. Render sets `PORT` itself. Health check path: `/health`.
 
 The free instance sleeps after inactivity, and the first visit then takes about a minute.
