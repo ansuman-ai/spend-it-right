@@ -3,6 +3,7 @@
 POST /chat            {session_id?, message}  -> answer, tool trace, number check, cost
 POST /plan            direct plan without the language model (same tools)
 POST /tool/{name}     run any co-pilot tool directly on a session (for the UI's buttons)
+GET  /progress        ?session_id&run  -> live steps of a running request (header X-Run)
 GET  /health
 
 The planner loads once at start; each session has its own brief and plan.
@@ -12,17 +13,19 @@ Run: uvicorn sir.api.app:app --port 8000   (or `make api`)
 from __future__ import annotations
 
 import os
+import re
 import threading
 import uuid
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from sir import progress
 from sir.config import get_settings, load_yaml
 from sir.copilot.tools import TOOLS, Toolbox
 
@@ -109,12 +112,33 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
     def session(sid: str | None) -> tuple[str, dict]:
         if sid and sid in sessions:
             return sid, sessions[sid]
+        if sid and not re.fullmatch(r"[A-Za-z0-9_-]{6,40}", sid):
+            sid = None   # the UI may name its session up front (to watch progress)
         if len(sessions) > 200:  # keep memory bounded
             sessions.pop(next(iter(sessions)))
         sid = sid or uuid.uuid4().hex[:12]
         sessions[sid] = {"toolbox": Toolbox(get_planner(), realloc_cfg, curve),
-                         "copilot": None}
+                         "copilot": None, "runs": {}}
         return sid, sessions[sid]
+
+    def watching(s: dict, run: str | None):
+        """Record this request's steps under the UI's run id (see sir/progress.py)."""
+        if not run or not re.fullmatch(r"[A-Za-z0-9_-]{4,40}", run):
+            return progress.watch(None)
+        runs = s.setdefault("runs", {})
+        runs[run] = progress.new_run()
+        while len(runs) > 8:
+            runs.pop(next(iter(runs)))
+        return progress.watch(runs[run])
+
+    @app.get("/progress")
+    def get_progress(session_id: str, run: str):
+        s = sessions.get(session_id)
+        r = (s or {}).get("runs", {}).get(run)
+        if r is None:
+            return {"steps": [], "done": False, "known": False}
+        return {"steps": [dict(x) for x in r["steps"]], "done": r["done"],
+                "elapsed": r.get("elapsed"), "known": True}
 
     def make_client():
         if client_factory is not None:
@@ -158,7 +182,7 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
         return {"session_id": sid, "candidates": rows.to_dict(orient="records")}
 
     @app.post("/chat")
-    def chat(body: ChatIn):
+    def chat(body: ChatIn, run: str | None = Header(default=None, alias="X-Run")):
         from sir.copilot.agent import Copilot
 
         if max_total and spent["usd"] >= max_total:
@@ -168,7 +192,8 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
         if s["copilot"] is None:
             s["copilot"] = Copilot(s["toolbox"], make_client(), cfg["copilot"])
         try:
-            t = s["copilot"].ask(body.message)
+            with watching(s, run):
+                t = s["copilot"].ask(body.message)
         except RuntimeError as e:
             raise HTTPException(429, str(e)) from e
         spent["usd"] += t.usd
@@ -180,21 +205,24 @@ def create_app(planner=None, client_factory=None, realloc_cfg=None, curve=None) 
                 "usd": round(t.usd, 4), "usd_total": round(s["copilot"].cost.spent, 4)}
 
     @app.post("/plan")
-    def plan(body: PlanIn):
+    def plan(body: PlanIn, run: str | None = Header(default=None, alias="X-Run")):
         sid, s = session(body.session_id)
         try:
-            s["toolbox"].run("make_plan", body.model_dump(exclude={"session_id"}))
+            with watching(s, run):
+                s["toolbox"].run("make_plan", body.model_dump(exclude={"session_id"}))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
         return {"session_id": sid, "plan": s["toolbox"].last_plan}
 
     @app.post("/tool/{name}")
-    def tool(name: str, args: dict, session_id: str | None = None):
+    def tool(name: str, args: dict, session_id: str | None = None,
+             run: str | None = Header(default=None, alias="X-Run")):
         if name not in TOOL_NAMES:
             raise HTTPException(404, f"unknown tool {name}")
         sid, s = session(session_id)
         try:
-            return {"session_id": sid, "result": s["toolbox"].run(name, args)}
+            with watching(s, run):
+                return {"session_id": sid, "result": s["toolbox"].run(name, args)}
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from sir import progress
 from sir.plan.arbitration import arbitrate
 from sir.plan.candidates import build_candidates
 from sir.plan.counterfactual import budget_curve, change_budget, price_sensitivity, why_not
@@ -98,8 +99,29 @@ class Planner:
         return pl
 
     def plan(self, budget: float, brief: dict | None = None, risk: float | None = None) -> dict:
+        b = brief or {}
+        progress.report("brief", "Reading the brief",
+                        f"{progress.inr(budget)} · {', '.join(b.get('niches') or []) or 'all niches'}"
+                        f" · {b.get('format') or 'any'} format · "
+                        f"{len(self.candidates):,} creators to consider")
         self.c = arbitrate(self.candidates, self.cfg, self.evidence, brief, self.now)
+        c = self.c
+        rules: dict[str, int] = {}
+        for ds in c["decisions"]:
+            for d in json.loads(ds):
+                rules[d["rule"]] = rules.get(d["rule"], 0) + 1
+        held = int((c["audit_review"] == "closer look advised").sum()) if "audit_review" in c else 0
+        minor = int((c["audit_review"] == "minor note").sum()) if "audit_review" in c else 0
+        trend = sum(v for k, v in rules.items() if "trend" in k)
+        progress.report("agents", "Three agents weigh in",
+                        f"Influencer Intel: a calibrated 30-day forecast for each of "
+                        f"{len(c):,} · Campaign Auditor: {held} held back, {minor} minor notes"
+                        f" · Trend Scout: {trend} nudged · "
+                        f"{int((c['status'] == 'excluded').sum()):,} outside the brief")
         self.plan_ = optimize(self.c, budget, self.cfg, risk)
+        progress.report("done", "Plan ready",
+                        f"{self.plan_['creators']} creators, {self.plan_['posts']} posts · "
+                        f"{progress.views(self.plan_['total_views_p10_p50_p90'][1])} views expected")
         out = public(self.plan_)
         out["candidates"] = {"total": len(self.c),
                              "excluded": int((self.c["status"] == "excluded").sum()),

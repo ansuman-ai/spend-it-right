@@ -28,14 +28,14 @@ function parseBudget(s) {
 }
 
 // ---------- API ----------
-async function api(path, body) {
+async function api(path, body, run) {
   const inBody = path === "/chat" || path === "/plan";
   if (inBody && state.session) body = { ...body, session_id: state.session };
   const url = state.session && !inBody && path !== "/meta"
     ? path + (path.includes("?") ? "&" : "?") + "session_id=" + state.session : path;
   const r = await fetch(url, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : {},
+    headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(run ? { "X-Run": run } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
@@ -43,7 +43,87 @@ async function api(path, body) {
   if (j.session_id) state.session = j.session_id;
   return j;
 }
-const tool = (name, args = {}) => api(`/tool/${name}`, args).then((j) => j.result);
+const tool = (name, args = {}, run) => api(`/tool/${name}`, args, run).then((j) => j.result);
+
+// ---------- live trace: what the server is doing right now ----------
+// The planner reports its real milestones (agents' verdicts, posts bought so far, swaps,
+// second opinions); we poll them while a request runs and show them like a thought
+// process. When done it folds into one line that can be opened again.
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const secs = (t) => (t < 10 ? t.toFixed(1) : Math.round(t)) + " s";
+const SLOW_HINT_S = 7;
+async function traced(host, title, doneVerb, fn, keepFast = false) {
+  const run = rid(), t0 = performance.now();
+  const el = document.createElement("div");
+  el.className = "trace"; el.dataset.state = "run";
+  el.innerHTML = `<button type="button" class="tr-head" aria-expanded="true"><span class="tr-dot" aria-hidden="true"></span><span class="tr-title">${esc(title)}</span><span class="tr-time mono">0.0 s</span><span class="tr-chev" aria-hidden="true">▾</span></button>
+    <ol class="tr-steps" role="status" aria-live="polite"><li class="active"><span class="tr-ic"><i class="tr-spin"></i></span><div><div class="tr-l shimmer">Sending to the planner</div></div></li></ol>
+    <p class="tr-hint" hidden>The live demo runs on a small free server, so a new brief takes 10–20 s here. Anything already asked comes back instantly.</p>`;
+  host.replaceChildren(el);
+  const head = el.querySelector(".tr-head"), list = el.querySelector(".tr-steps"), time = el.querySelector(".tr-time");
+  head.onclick = () => { const open = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", open); el.classList.toggle("closed", !open); };
+  let steps = [], polling = false, finished = false;
+  const draw = () => {   // update rows in place: only a new step animates in
+    if (!steps.length) return;
+    if (list.dataset.live !== "1") { list.innerHTML = ""; list.dataset.live = "1"; }
+    steps.forEach((st, i) => {
+      let li = list.children[i];
+      if (!li) {
+        li = document.createElement("li");
+        li.innerHTML = `<span class="tr-ic"></span><div><div class="tr-l"><span class="tr-lt"></span><span class="tr-dt"></span></div><div class="tr-d"></div></div>`;
+        list.append(li);
+      }
+      const done = st.state === "done" || finished, dt = st.end != null ? secs(Math.max(st.end - st.start, 0)) : "";
+      const cls = done ? "done" : "active";
+      if (li.className !== cls) {
+        li.className = cls;
+        li.querySelector(".tr-ic").innerHTML = done ? "✓" : `<i class="tr-spin"></i>`;
+        li.querySelector(".tr-lt").classList.toggle("shimmer", !done);
+      }
+      li.querySelector(".tr-lt").textContent = st.label;
+      li.querySelector(".tr-dt").textContent = done && dt ? dt : "";
+      const d = li.querySelector(".tr-d"); d.textContent = st.detail || ""; d.hidden = !st.detail;
+    });
+    while (list.children.length > steps.length) list.lastElementChild.remove();
+  };
+  const poll = async () => {
+    if (polling || !state.session) return; polling = true;
+    try {
+      const r = await fetch(`/progress?session_id=${state.session}&run=${run}`);
+      if (r.ok) { const j = await r.json(); if (j.steps && j.steps.length) { steps = j.steps; draw(); } }
+    } catch { /* progress is a nicety; the request itself decides */ }
+    polling = false;
+  };
+  const tick = setInterval(() => {
+    const t = (performance.now() - t0) / 1000; time.textContent = secs(t);
+    if (t > SLOW_HINT_S && !finished) el.querySelector(".tr-hint").hidden = false;
+  }, 100);
+  const pol = setInterval(poll, 350);
+  const end = async (ok, msg) => {
+    clearInterval(tick); clearInterval(pol); polling = false;
+    await poll(); finished = true; draw();
+    const t = (performance.now() - t0) / 1000;
+    el.dataset.state = ok ? "done" : "fail"; el.querySelector(".tr-hint").hidden = true;
+    el.querySelector(".tr-dot").textContent = ok ? "✓" : "!";
+    el.querySelector(".tr-title").textContent = ok
+      ? `${doneVerb} in ${secs(t)}${steps.length ? ` · ${steps.length} step${steps.length > 1 ? "s" : ""}` : ""}`
+      : `Stopped after ${secs(t)}${msg ? ": " + msg : ""}`;
+    time.textContent = ""; head.setAttribute("aria-expanded", "false"); el.classList.add("closed");
+  };
+  try {
+    const out = await fn(run);
+    if (!keepFast && performance.now() - t0 < 600) {   // instant: nothing worth narrating
+      clearInterval(tick); clearInterval(pol); el.remove(); return out;
+    }
+    await end(true); return out;
+  }
+  catch (e) { await end(false, e.message); throw e; }
+}
+// an output area that keeps its trace above the result
+function traceOut(out) {
+  out.innerHTML = `<div class="tr-host"></div><div class="tr-res"></div>`;
+  return { trace: out.firstElementChild, res: out.lastElementChild };
+}
 function busy(btn, on, label = "Working") {
   if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = `<span class="spinner"></span>${label}`; btn.disabled = true; }
   else if (btn.dataset.l) { btn.innerHTML = btn.dataset.l; btn.disabled = false; }
@@ -67,6 +147,7 @@ const FORMATS = [["any", "any format"], ["long", "long videos"], ["short", "Shor
 const RISKS = [[0.3, "balanced"], [0.7, "safe"], [0, "bold"]];
 
 async function init() {
+  state.session = state.session || "s" + rid();   // named up front so its progress can be watched
   const saved = localStorage.getItem("sir-theme");
   if (saved) document.documentElement.dataset.theme = saved;
   setThemeIcon();
@@ -139,7 +220,7 @@ async function makePlan() {
   try {
     const body = { budget_inr: budget, format: $("#fmt-btn").dataset.v, risk: +$("#risk-btn").dataset.v };
     if (state.niches.size) body.niches = [...state.niches];
-    const j = await api("/plan", body);
+    const j = await traced($("#trace-plan"), "Planning", "Planned", (run) => api("/plan", body, run), true);
     await show(j.plan);
   } catch (e) { $("#assume").innerHTML = `<span class="delta-down">${esc(e.message)}</span>`; }
   busy(btn, false); agents();
@@ -268,7 +349,8 @@ async function loadCurve() {
   const b = state.plan.budget;
   const budgets = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((f) => Math.round(b * f / 1000) * 1000);
   try {
-    const { curve: pts } = await tool("budget_curve", { budgets_inr: budgets });
+    const { curve: pts } = await traced($("#curve-trace"), `Re-planning at ${budgets.length} budgets`, "Budget curve built",
+      (run) => tool("budget_curve", { budgets_inr: budgets }, run));
     state.curvePts = pts; curve(pts);
     const s = $("#bslider"); s.min = budgets[0]; s.max = budgets[budgets.length - 1];
     s.step = Math.max(10000, Math.round(b / 100 / 10000) * 10000); s.value = b; sliderMove();
@@ -310,24 +392,25 @@ function sliderMove() {
 async function rebudget() {
   const v = +$("#bslider").value;
   if (v === state.plan.budget) { $("#rebudget-out").innerHTML = ""; return; }
-  $("#rebudget-out").innerHTML = `<div class="note"><span class="spinner"></span>re-planning at ${inr(v)}…</div>`;
+  const o = traceOut($("#rebudget-out"));
   try {
-    const r = await tool("change_budget", { new_budget_inr: v });
+    const r = await traced(o.trace, `Re-planning at ${inr(v)}`, "Re-planned", (run) => tool("change_budget", { new_budget_inr: v }, run));
     const [, b1] = [r.views_before_p10_p50_p90, r.views_after_p10_p50_p90];
     const ch = r.changes.filter((c) => c.posts_after !== c.posts_before).slice(0, 10);
-    $("#rebudget-out").innerHTML = `<div class="note fade-in">${inr(r.budget_before)} → <b>${inr(r.budget_after)}</b> (${pct(r.budget_change_pct)}) gives
+    o.res.innerHTML = `<div class="note fade-in">${inr(r.budget_before)} → <b>${inr(r.budget_after)}</b> (${pct(r.budget_change_pct)}) gives
       <b>${indian(b1[1])}</b> views (<span class="${r.views_change_pct_p50 < 0 ? "delta-down" : "delta-up"}">${pct(r.views_change_pct_p50)}</span>), 80% range ${indian(b1[0])} – ${indian(b1[2])};
       ₹${r.cost_per_1000_views_before} → ₹${r.cost_per_1000_views_after} per 1,000 views.
       ${ch.length ? `<ul>${ch.map((c) => `<li>${esc(c.creator)}: ${c.posts_before} → ${c.posts_after} posts</li>`).join("")}</ul>` : ""}</div>`;
-  } catch (e) { $("#rebudget-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+  } catch (e) { o.res.innerHTML = `<div class="note">${esc(e.message)}</div>`; }
 }
 async function sensitivity() {
   const btn = $("#sens"); busy(btn, true);
+  const o = traceOut($("#rebudget-out"));
   try {
-    const r = await tool("price_sensitivity");
+    const r = await traced(o.trace, "Re-planning at other prices", "Price check done", (run) => tool("price_sensitivity", {}, run));
     const row = (k, t) => `<li>${t}: ${indian(r[k].views_p50)} views, ${Math.round(100 * r[k].same_creators_share)}% of creators unchanged</li>`;
-    $("#rebudget-out").innerHTML = `<div class="note fade-in">If the assumed prices are wrong:<ul>${row("prices_lower", "all 20% cheaper")}${row("prices_higher", "all 20% dearer")}${row("prices_noisy", "each off by ~20% at random")}</ul></div>`;
-  } catch (e) { $("#rebudget-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+    o.res.innerHTML = `<div class="note fade-in">If the assumed prices are wrong:<ul>${row("prices_lower", "all 20% cheaper")}${row("prices_higher", "all 20% dearer")}${row("prices_noisy", "each off by ~20% at random")}</ul></div>`;
+  } catch (e) { o.res.innerHTML = `<div class="note">${esc(e.message)}</div>`; }
   busy(btn, false);
 }
 
@@ -366,7 +449,9 @@ async function explain(creator) {
         Price ${inr(d.cost)} per post (${esc(d.price_source)}).${dec ? `<ul>${dec}</ul>` : ""}</div>`;
       return;
     }
-    const w = await tool("why_not", { creator });
+    const o = traceOut(out);
+    const w = await traced(o.trace, `Why not ${creator}? Re-planning with it forced in`, `Checked ${creator}`,
+      (run) => tool("why_not", { creator }, run));
     let h = `<div class="note fade-in"><b>${esc(w.creator)}</b>${w.niche ? " · " + esc(w.niche) : ""}<br><b>${esc(w.answer)}</b>`;
     if (w.forecast_views_p10_p50_p90) { const f = w.forecast_views_p10_p50_p90; h += `<br>Forecast ${indian(f[1])} views/post (80%: ${indian(f[0])} – ${indian(f[2])}) for ${inr(w.cost_per_post)} per post (${esc(w.price_source)}).`; }
     if (w.rule) h += `<br>Rule: ${esc(String(w.rule.rule).replace(/_/g, " "))}${w.rule.says ? ", " + esc(w.rule.says) : ""}.`;
@@ -378,8 +463,8 @@ async function explain(creator) {
     }
     const g = w.would_make_the_plan_if;
     if (g && g.price_at_most) h += `<br><b>It gets in</b> at a price of at most ${inr(g.price_at_most)}, or with P50 views of at least ${indian(g.or_views_p50_at_least)}.`;
-    out.innerHTML = h + "</div>";
-  } catch (e) { out.innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+    o.res.innerHTML = h + "</div>";
+  } catch (e) { out.insertAdjacentHTML("beforeend", `<div class="note">${esc(e.message)}</div>`); }
 }
 
 // ---------- live campaign ----------
@@ -392,10 +477,12 @@ async function midUpdate() {
   const readings = $$("#mid-form input[data-c]").filter((i) => i.value !== "").map((i) => ({ creator: i.dataset.c, views: +i.value, age_days: age }));
   if (!readings.length) { $("#mid-out").innerHTML = `<div class="note">Enter views for at least one live post.</div>`; return; }
   const btn = $("#mid-go"); busy(btn, true, "Updating");
+  const o = traceOut($("#mid-out"));
   try {
     const args = { readings };
     if ($("#mid-left").value !== "") args.budget_left_inr = +$("#mid-left").value;
-    const r = await tool("mid_campaign_update", args), s = r.simulation, win = Math.round(100 * s.p_new_beats_old);
+    const r = await traced(o.trace, "Updating the plan with early views", "Updated",
+      (run) => tool("mid_campaign_update", args, run)), s = r.simulation, win = Math.round(100 * s.p_new_beats_old);
     const head = r.keep_old_plan
       ? `<b>Keep the current plan.</b> The best move beats it in only ${win}% of simulations (median ${pct(s.median_gain_pct)}).`
       : `<b>Move budget.</b> The new plan beats the old in ${win}% of simulations (median ${pct(s.median_gain_pct)}).`;
@@ -403,9 +490,9 @@ async function midUpdate() {
       <td class="num">${c.early_projection_views != null ? indian(c.early_projection_views) : "—"}</td>
       <td class="num">${indian(c.prior_views_p50)} → <b>${indian(c.posterior_views_p10_p50_p90[1])}</b></td>
       <td class="num">${c.posts_left_before} → ${c.posts_left_after} <span class="${c.change > 0 ? "delta-up" : c.change < 0 ? "delta-down" : ""}">${c.change > 0 ? "▲" : c.change < 0 ? "▼" : ""}</span></td></tr>`).join("");
-    $("#mid-out").innerHTML = `<div class="note fade-in">${head} Uses ${inr(r.budget_used_after)} of ${inr(r.budget_left)} left.${r.warning ? `<br><span class="delta-down">${esc(r.warning)}</span>` : ""}
+    o.res.innerHTML = `<div class="note fade-in">${head} Uses ${inr(r.budget_used_after)} of ${inr(r.budget_left)} left.${r.warning ? `<br><span class="delta-down">${esc(r.warning)}</span>` : ""}
       <table><tr><th>Creator</th><th class="num">30-day projection from early views</th><th class="num">Views/post: before → after</th><th class="num">Posts left</th></tr>${rows}</table></div>`;
-  } catch (e) { $("#mid-out").innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+  } catch (e) { o.res.innerHTML = `<div class="note">${esc(e.message)}</div>`; }
   busy(btn, false);
 }
 
@@ -543,19 +630,21 @@ async function chat(q) {
   q = (q || "").trim(); if (!q) return;
   $("#drawer").hidden = false; $("#chat-open").hidden = true;
   $("#q").value = ""; addMsg("user", esc(q));
-  const wait = addMsg("bot", `<span class="spinner"></span>thinking with the tools…`);
+  const wait = addMsg("bot", `<div class="tr-host"></div>`);
+  const host = wait.firstElementChild;
   try {
-    const r = await api("/chat", { message: q });
+    const r = await traced(host, "Working", "Worked", (run) => api("/chat", { message: q }, run));
     const tools = r.tool_calls.map((t) => `${esc(t.tool)}(${esc(JSON.stringify(t.input))})${t.error ? " ✗" : ""}`).join("<br>");
     const check = r.stop_reason === "api_error" ? "" : r.unsupported_numbers.length
       ? `<span class="badge no">not traced to a tool: ${esc(r.unsupported_numbers.join(", "))}</span>`
       : `<span class="badge ok">✓ every number traced to a tool</span>`;
     wait.className = "msg bot" + (r.stop_reason === "api_error" ? " err" : "");
-    wait.innerHTML = md(r.answer) + check + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : "");
+    wait.replaceChildren(host);
+    wait.insertAdjacentHTML("beforeend", md(r.answer) + check + (tools ? `<details><summary>${r.tool_calls.length} tool call(s) · $${r.usd}</summary>${tools}</details>` : ""));
     scrollToStart(wait);
     if (r.plan) await show(r.plan);
     scrollToStart(wait);
-  } catch (e) { wait.className = "msg bot err"; wait.textContent = e.message; }
+  } catch (e) { wait.className = "msg bot err"; wait.insertAdjacentHTML("beforeend", `<p>${esc(e.message)}</p>`); }
 }
 
 function niceTicks(max, n) {

@@ -29,6 +29,7 @@
     </p>
     <div id="niche-pop" class="pop" hidden></div>
     <p class="assume" id="assume"></p>
+    <div id="trace-plan" class="trace-slot"></div>
   </section>
 
   <section id="hero" class="hero" hidden>
@@ -63,7 +64,8 @@
     </div>
 
     <section class="panel">
-      <header><h2>What if the budget changes?</h2><p>Line = P50 total views, band = 80% range. Drag the slider to re-plan.</p></header>
+      <header><h2>What if the budget changes?</h2><p>Line = P50 total views, band = 80% range; each point is a quick re-plan, the current plan exact. Drag the slider to re-plan.</p></header>
+      <div id="curve-trace" class="trace-slot"></div>
       <div id="curve" class="chart"></div>
       <div class="slider-row">
         <input id="bslider" type="range" min="0" max="100" step="1">

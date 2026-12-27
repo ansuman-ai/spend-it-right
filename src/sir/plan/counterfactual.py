@@ -14,6 +14,7 @@ from itertools import pairwise
 import numpy as np
 import pandas as pd
 
+from sir import progress
 from sir.plan.optimizer import optimize, public
 
 
@@ -41,8 +42,11 @@ def why_not(c: pd.DataFrame, plan: dict, creator: str, cfg: dict) -> dict:
         return base | {"answer": f"one post costs more than the per-creator cap "
                        f"({cfg['optimizer']['max_budget_share']:.0%} of the budget = "
                        f"Rs {cap:,.0f})", "rule": {"rule": "budget_share_cap"}}
-    forced = optimize(c, plan["budget"], cfg, plan["risk"], forced={creator: 1},
-                      V=plan["_V"])
+    progress.report("whynot", f"Forcing {creator} into the plan",
+                    "re-planning the whole budget around it to compare with the current plan")
+    with progress.muted():
+        forced = optimize(c, plan["budget"], cfg, plan["risk"], forced={creator: 1},
+                          V=plan["_V"])
     before, after = _alloc_map(plan), _alloc_map(forced)
     dropped = {k: before[k] - after.get(k, 0) for k in before if after.get(k, 0) < before[k]}
     d_exp = forced["expected_views"] - plan["expected_views"]
@@ -68,7 +72,11 @@ def why_not(c: pd.DataFrame, plan: dict, creator: str, cfg: dict) -> dict:
 
 
 def change_budget(c: pd.DataFrame, plan: dict, new_budget: float, cfg: dict) -> dict:
-    new = optimize(c, new_budget, cfg, plan["risk"], V=plan["_V"])
+    progress.report("rebudget", "Re-planning at the new budget",
+                    f"{progress.inr(plan['budget'])} → {progress.inr(new_budget)}, same simulated "
+                    "futures so the difference is real, not noise")
+    with progress.muted():
+        new = optimize(c, new_budget, cfg, plan["risk"], V=plan["_V"])
     a, b = _alloc_map(plan), _alloc_map(new)
     changes = [{"creator": k, "posts_before": a.get(k, 0), "posts_after": b.get(k, 0)}
                for k in sorted(set(a) | set(b)) if a.get(k, 0) != b.get(k, 0)]
@@ -83,9 +91,20 @@ def change_budget(c: pd.DataFrame, plan: dict, new_budget: float, cfg: dict) -> 
 
 
 def budget_curve(c: pd.DataFrame, plan: dict, budgets, cfg: dict) -> list[dict]:
+    """Each other budget gets a quick re-plan (greedy + swaps, no second-opinion pass:
+    ~8x faster, P50 within about 0.5% on the demo data); the current budget's point is
+    the plan itself."""
     out = []
-    for b in budgets:
-        p = optimize(c, b, cfg, plan["risk"], V=plan["_V"])
+    for i, b in enumerate(budgets, 1):
+        progress.report("curve", "Planning each budget",
+                        f"{i}/{len(budgets)} · {progress.inr(b)}"
+                        + (f" · last: {progress.views(out[-1]['views_p10_p50_p90'][1])} views"
+                           if out else ""))
+        if abs(b - plan["budget"]) < 0.5:
+            p = plan
+        else:
+            with progress.muted():
+                p = optimize(c, b, cfg, plan["risk"], V=plan["_V"], polish=False)
         out.append({"budget": b, "views_p10_p50_p90": p["total_views_p10_p50_p90"],
                     "creators": p["creators"], "cost_per_1000_views": p["cost_per_1000_views_p50"]})
     for prev, cur in pairwise(out):
@@ -101,14 +120,21 @@ def price_sensitivity(c: pd.DataFrame, plan: dict, cfg: dict, pct: float = 0.2) 
     out = {}
     for name, f in (("prices_lower", 1 - pct), ("prices_higher", 1 + pct)):
         cc = c.assign(cost=c["cost"] * f)
-        p = optimize(cc, plan["budget"], cfg, plan["risk"], V=plan["_V"])
+        progress.report("prices", "Re-planning at other prices",
+                        f"{'1' if f < 1 else '2'}/3 · every price {abs(round(100 * (f - 1)))}% "
+                        f"{'lower' if f < 1 else 'higher'}")
+        with progress.muted():
+            p = optimize(cc, plan["budget"], cfg, plan["risk"], V=plan["_V"])
         s = set(_alloc_map(p))
         out[name] = {"factor": f, "views_p50": p["total_views_p10_p50_p90"][1],
                      "same_creators_share": round(len(base & s) / max(len(base | s), 1), 3)}
     # random noise per creator: prices are wrong in different directions
     rng = np.random.default_rng(1)
     cc = c.assign(cost=c["cost"] * np.exp(rng.normal(0, pct, len(c))))
-    p = optimize(cc, plan["budget"], cfg, plan["risk"], V=plan["_V"])
+    progress.report("prices", "Re-planning at other prices",
+                    f"3/3 · each price off by about {round(100 * pct)}% in a random direction")
+    with progress.muted():
+        p = optimize(cc, plan["budget"], cfg, plan["risk"], V=plan["_V"])
     s = set(_alloc_map(p))
     out["prices_noisy"] = {"sd": pct, "views_p50": p["total_views_p10_p50_p90"][1],
                            "same_creators_share": round(len(base & s) / max(len(base | s), 1), 3)}

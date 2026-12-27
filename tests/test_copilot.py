@@ -251,3 +251,52 @@ def test_demo_password_protects_everything_but_health(monkeypatch):
     assert c.get("/").status_code == 401
     assert c.get("/meta", auth=("judge", "wrong")).status_code == 401
     assert c.get("/meta", auth=("judge", "s3cret")).status_code == 200
+
+
+# ------------------------------------------------------------------------- live progress
+def test_progress_shows_the_real_steps_of_a_plan_and_a_chat():
+    from fastapi.testclient import TestClient
+
+    from sir.api.app import create_app
+    from sir.plan.optimizer import clear_caches
+
+    clear_caches()                      # a plan cached by another test would skip the search
+    fc = FakeClient([resp([block_tool("make_plan", {"budget_inr": 200000})], "tool_use"),
+                     resp([block_text("done")], "end_turn")])
+    c = TestClient(create_app(planner=planner(), client_factory=lambda: fc))
+    sid = "ui-made-session1"           # the UI names its session up front
+    r = c.post("/plan", json={"budget_inr": 300000, "session_id": sid}, headers={"X-Run": "run-a"})
+    assert r.json()["session_id"] == sid
+    p = c.get("/progress", params={"session_id": sid, "run": "run-a"}).json()
+    keys = [s["key"] for s in p["steps"]]
+    assert p["done"] and keys[:3] == ["brief", "agents", "simulate"] and keys[-1] == "done"
+    assert "greedy" in keys and all(s["state"] == "done" for s in p["steps"])
+    assert "posts from" in next(s for s in p["steps"] if s["key"] == "greedy")["detail"]
+    # what-ifs narrate their own step, not the inner re-plans
+    c.post(f"/tool/budget_curve?session_id={sid}", json={"budgets_inr": [100000, 300000]},
+           headers={"X-Run": "run-b"})
+    keys = [s["key"] for s in c.get("/progress", params={"session_id": sid, "run": "run-b"}).json()["steps"]]
+    assert keys == ["curve"]
+    # the co-pilot: thinking, a tool call (with the planner's own steps), the number check
+    c.post("/chat", json={"message": "plan 2 lakh", "session_id": sid}, headers={"X-Run": "run-c"})
+    labels = [s["label"] for s in c.get("/progress", params={"session_id": sid, "run": "run-c"}).json()["steps"]]
+    assert labels[0] == "Co-pilot is thinking" and "Co-pilot calls a planner tool" in labels
+    assert "Three agents weigh in" in labels and labels[-1] == "Checking every number in the answer"
+    # unknown runs and no header: nothing recorded, nothing breaks
+    assert c.get("/progress", params={"session_id": sid, "run": "nope"}).json()["known"] is False
+    assert c.post("/plan", json={"budget_inr": 300000, "session_id": sid}).status_code == 200
+
+
+def test_progress_is_silent_without_a_watcher_and_when_muted():
+    from sir import progress
+
+    progress.report("x", "nobody watching")           # no error, no effect
+    sink = progress.new_run()
+    with progress.watch(sink):
+        progress.report("a", "A", "1")
+        progress.report("a", "A", "2")                 # same key: detail updated
+        with progress.muted():
+            progress.report("b", "hidden")
+        progress.report("c", "C")
+    assert [s["key"] for s in sink["steps"]] == ["a", "c"] and sink["steps"][0]["detail"] == "2"
+    assert sink["done"] and sink["steps"][-1]["state"] == "done"

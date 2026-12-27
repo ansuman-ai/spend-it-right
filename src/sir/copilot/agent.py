@@ -15,6 +15,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 
+from sir import progress
 from sir.copilot.numbers import check, collect
 from sir.copilot.tools import TOOLS, Toolbox
 
@@ -43,6 +44,14 @@ with the new settings so it becomes the current plan; change_budget can give the
 with adopt=false, so the user's current plan is not replaced.
 - Answer in the user's language (English or Hinglish). Be brief: lead with the decision, \
 then the key numbers, then caveats."""
+
+
+TOOL_WORDS = {
+    "make_plan": "make a plan", "why_not": "why (not) this creator",
+    "change_budget": "change the budget", "budget_curve": "views at other budgets",
+    "price_sensitivity": "what if prices are off", "creator_details": "look up a creator",
+    "trend_outlook": "niche trends", "mid_campaign_update": "update with early views",
+}
 
 
 class ApiError(RuntimeError):
@@ -102,6 +111,8 @@ class Copilot:
         for b in resp.content:
             if b.type != "tool_use":
                 continue
+            progress.report(f"tool:{b.id}", "Co-pilot calls a planner tool",
+                            TOOL_WORDS.get(b.name, b.name.replace("_", " ")))
             try:
                 out = self.tb.run(b.name, dict(b.input))
                 content, err = json.dumps(out, ensure_ascii=False, default=str), False
@@ -124,7 +135,10 @@ class Copilot:
         self.messages.append({"role": "user", "content": question})
         trace: list = []
         fixed = False
-        for _ in range(self.cfg["max_tool_rounds"] + 2):
+        for rnd in range(self.cfg["max_tool_rounds"] + 2):
+            progress.report(f"think:{rnd}", "Co-pilot is thinking",
+                            "reading your message" if rnd == 0 else
+                            "reading what the tools returned")
             try:
                 resp = self._call()
             except ApiError as e:
@@ -145,6 +159,8 @@ class Copilot:
                        }.get(resp.stop_reason, f"Stopped early ({resp.stop_reason}).")
                 return Turn(msg, trace, [], resp.stop_reason, self.cost.spent - start)
             answer = self._text(resp)
+            progress.report("numbers", "Checking every number in the answer",
+                            "each figure must appear in a tool result or in your message")
             bad = check(answer, self.allowed)
             if bad and not fixed:
                 fixed = True
