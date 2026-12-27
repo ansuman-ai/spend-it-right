@@ -11,12 +11,14 @@ from __future__ import annotations
 import html
 import json
 import math
+import os
 from base64 import b64encode
 from datetime import UTC, datetime
 from pathlib import Path
 
 LIVE_URL = "https://spend-it-right-oook.onrender.com"
 REPO = "github.com/ansuman-ai/spend-it-right"
+VIDEO_URL = os.environ.get("SIR_VIDEO_URL", "")   # the 2-minute demo video
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -139,8 +141,11 @@ def build_paper(r: dict, generated: str | None = None, screenshot: Path | None =
 <h1>Spend It Right</h1><p class="sub">An AI co-pilot that turns a campaign goal and a budget into a
 creator spending plan a manager can question, change and approve, backed by a model trained on real
 YouTube posts and honest about how sure it is.</p>
-<p class="meta">Live prototype: <b>{LIVE_URL}</b> · Code: {REPO} · Report generated {e(generated)}
-from saved results (<code>make report && make paper</code>).</p></header>""")
+<div class="links"><span><b>Live prototype</b> <a href="{LIVE_URL}">{LIVE_URL.removeprefix("https://")}</a></span>
+<span><b>Code &amp; docs</b> <a href="https://{REPO}">{REPO}</a></span>
+<span><b>Demo video (2 min)</b> {f'<a href="{e(VIDEO_URL)}">{e(VIDEO_URL.removeprefix("https://"))}</a>' if VIDEO_URL else "see README"}</span></div>
+<p class="meta">Report generated {e(generated)} from saved results (<code>make report && make paper</code>).
+The live site is a free instance: the first load can take about a minute.</p></header>""")
 
     key = []
     if co:
@@ -436,6 +441,8 @@ h3 { font-size: 10pt; margin: 9px 0 3px; break-after: avoid; }
 p { margin: 3px 0 5px; } ul { margin: 3px 0; padding-left: 16px; } li { margin: 2px 0; }
 .kicker { font-size: 8pt; letter-spacing: .5px; text-transform: uppercase; color: #c97a00; font-weight: 700; }
 .sub { font-size: 10.5pt; margin: 0 0 4px; color: #333; } .meta { font-size: 8.2pt; color: #646b76; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 8.8pt; margin: 6px 0 3px; padding: 6px 10px; border: 1px solid #e3c78f; background: #fff8ea; border-radius: 6px; }
+.links b { color: #8a5a00; margin-right: 4px; } .links a { color: #1d5fb4; text-decoration: none; }
 .box { background: #f6f4ef; border: 1px solid #e4e0d6; border-radius: 8px; padding: 4px 12px 6px; margin-top: 8px; }
 .box h2 { border: 0; margin-top: 6px; }
 table { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-size: 8.6pt; break-inside: avoid; }
