@@ -49,6 +49,11 @@
   <div id="empty" class="empty">
     <div class="empty-art">₹ → 👁</div>
     <p>Write your brief above and press <b>Plan it</b>. Three agents forecast, audit and check trends; the optimizer spends every rupee where it is expected to work hardest, with honest ranges.</p>
+    <div class="try" id="try"><span>Try a brief</span>
+      <button type="button" data-b="10 lakh" data-f="any" data-r="0.3">₹10 lakh · any format · balanced</button>
+      <button type="button" data-b="2 lakh" data-f="short" data-r="0.7">₹2 lakh · Shorts · safe</button>
+      <button type="button" data-b="50 lakh" data-f="long" data-r="0">₹50 lakh · long videos · bold</button>
+    </div>
   </div>
 
   <div id="results" hidden>
@@ -58,6 +63,7 @@
         <div id="map-ctl" class="map-ctl"></div>
         <div id="scatter" class="chart"></div>
         <div id="map-sum" class="map-sum" aria-label="what the map shows"></div>
+        <p class="fine" id="map-fine"></p>
       </section>
       <section class="panel council">
         <header><h2>Agent council</h2><p>What each agent said and how disagreements were settled.</p></header>
@@ -84,8 +90,9 @@
       </section>
       <section class="panel">
         <header><h2>Why (not) this creator?</h2><p>Pick anyone, or click a dot on the map.</p></header>
-        <select id="wn-pick"></select>
+        <select id="wn-pick" aria-label="choose a creator"></select>
         <div id="wn-out"></div>
+        <div id="wn-empty" class="wn-empty"></div>
       </section>
     </div>
 
@@ -94,7 +101,7 @@
       <div id="mid-form" class="mid"></div>
       <div class="slider-row">
         <label>Post age (days) <input id="mid-age" type="number" min="0.5" step="0.5" value="3"></label>
-        <label>Budget left ₹ <input id="mid-left" type="number" step="10000" placeholder="booked posts"></label>
+        <label>Budget left ₹ <input id="mid-left" type="number" step="10000" placeholder="unbooked posts" title="Leave empty: the money for posts not yet live"></label>
         <button id="mid-go" class="go small">Update plan</button>
       </div>
       <div id="mid-out"></div>
@@ -103,7 +110,7 @@
 </main>
 
 <!-- co-pilot drawer -->
-<button id="chat-open" class="fab" title="Ask the co-pilot">Ask&nbsp;co-pilot</button>
+<button id="chat-open" class="fab" title="Ask the co-pilot"><span class="fab-i" aria-hidden="true">✦</span><span class="fab-t">Ask&nbsp;co-pilot</span></button>
 <aside id="drawer" class="drawer" aria-label="co-pilot" hidden>
   <header><b>Co-pilot</b><span class="muted">every number comes from a tool</span><button id="chat-close" class="icon">✕</button></header>
   <div id="log" class="log" aria-live="polite"></div>

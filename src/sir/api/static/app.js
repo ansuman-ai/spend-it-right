@@ -156,6 +156,13 @@ async function init() {
     document.documentElement.dataset.theme = t; localStorage.setItem("sir-theme", t); setThemeIcon();
     if (state.plan) { scatter(); curve(state.curvePts); }
   };
+  $$("#try button").forEach((t) => t.onclick = () => {
+    $("#budget").value = t.dataset.b;
+    const f = FORMATS.find((x) => x[0] === t.dataset.f), r = RISKS.find((x) => String(x[0]) === t.dataset.r);
+    const fb = $("#fmt-btn"); fb.dataset.v = f[0]; fb.textContent = f[1];
+    const rb = $("#risk-btn"); rb.dataset.v = r[0]; rb.textContent = r[1];
+    $("#go").click();
+  });
   $("#fmt-btn").onclick = (e) => cycle(e.currentTarget, FORMATS);
   $("#risk-btn").onclick = (e) => cycle(e.currentTarget, RISKS);
   $("#niche-btn").onclick = (e) => { e.stopPropagation(); const p = $("#niche-pop"); p.hidden = !p.hidden; placePop(); };
@@ -252,7 +259,7 @@ function hero(p) {
   const [lo, mid, hi] = p.total_views_p10_p50_p90, max = hi * 1.08;
   countUp($("#h-views"), mid);
   $("#h-range").innerHTML = `<div class="band" style="left:${100 * lo / max}%;width:${100 * (hi - lo) / max}%"></div><div class="p50" style="left:${100 * mid / max}%"></div>`;
-  $("#h-range-cap").innerHTML = `<span>bad case (P10) <b class="mono">${indian(lo)}</b></span><span>80% of outcomes fall in the blue band</span><span>good case (P90) <b class="mono">${indian(hi)}</b></span>`;
+  $("#h-range-cap").innerHTML = `<span>bad case (P10) <b class="num">${indian(lo)}</b></span><span class="mid-cap">80% of outcomes fall in the blue band</span><span>good case (P90) <b class="num">${indian(hi)}</b></span>`;
   const st = [
     ["Spend", inr(p.spent), p.unspent ? `${inr(p.unspent)} unspent` : "full budget used"],
     ["Cost per 1,000 views", "₹" + p.cost_per_1000_views_p50, "at the P50 outcome"],
@@ -296,7 +303,8 @@ function scatter() {
   const posts = Object.fromEntries(p.allocation.map((a) => [a.creator, a.posts]));
   const fit = state.mapZoom === "plan" ? all.filter((c) => c.in_plan) : all;
   const pad = state.mapZoom === "plan" ? 2.2 : 1.3;
-  const W = 760, H = 440, L = 58, R = 16, T = 12, B = 46;
+  const cw = $("#scatter").clientWidth || 760, W = Math.max(340, Math.min(760, cw)), H = W < 600 ? Math.round(W * 0.95) : 440;
+  const L = 58, R = 16, T = 12, B = 46;
   const xs = fit.map((c) => c.cost), ys = fit.map(vyOf);
   const x0 = Math.log10(Math.min(...xs) / pad), x1 = Math.log10(Math.max(...xs) * pad);
   const y0 = Math.log10(Math.min(...ys) / pad), y1 = Math.log10(Math.max(...ys) * pad);
@@ -319,7 +327,7 @@ function scatter() {
   s += `<g clip-path="url(#plot)"><polygon class="zone" points="${x(a)},${y(va)} ${x(b)},${y(vb)} ${x(b)},${T - 400} ${x(a)},${T - 400}"/>
     <line x1="${x(a)}" y1="${y(va)}" x2="${x(b)}" y2="${y(vb)}" class="cpm"/></g>`;
   // label the zone where it is visible: near the left end of the line, inside the plot
-  s += `<text class="zone-l halo" x="${L + 12}" y="${T + 20}">↖ Cheaper than the plan's typical creator (₹${cpm} per 1,000 views)</text>`;
+  s += `<text class="zone-l halo" x="${L + 12}" y="${T + 20}">${W < 600 ? `↖ Cheaper than the plan's typical (₹${cpm}/1,000)` : `↖ Cheaper than the plan's typical creator (₹${cpm} per 1,000 views)`}</text>`;
   // the minimum fee makes a column of small creators at one price: say so
   const minFee = state.meta?.rate_card?.min_fee_inr;
   if (minFee && Math.log10(minFee) > x0 && Math.log10(minFee) < x1 && state.mapShow.out)
@@ -352,6 +360,7 @@ function scatter() {
   $("#map-sum").innerHTML = mp && mo ? `<div><b>₹${Math.round(mp)}</b><span>per 1,000 views, typical creator in the plan (dashed line)</span></div>
     <div><b>₹${Math.round(mo)}</b><span>per 1,000 views, typical creator left out</span></div>
     <div><b>${(mo / mp).toFixed(1)}×</b><span>more views per rupee for the plan's typical pick</span></div>` : "";
+  $("#map-fine").textContent = `These compare creators one by one. The headline ₹${p.cost_per_1000_views_p50} per 1,000 views divides the spend by the plan's total P50, which is higher than the sum of each post's P50 because a few posts usually beat their median.`;
   state.mapPts = pts;
   const svg = el.querySelector("svg"), hit = el.querySelector("#hit"), hov = el.querySelector("#hov");
   const near = (e) => {
@@ -419,7 +428,12 @@ function council(p) {
   if (brief.length) h += card("Brief & safety rules", "", "Creators who do not fit the brief:",
     brief.map((k) => `<li>${n(k)} · ${{ brief_niche: "other niche", brief_format: "other format", kids_content: "made for kids", inactive: "inactive over 60 days" }[k]}</li>`));
   h += conflicts.length
-    ? `<div class="agent-card"><h3>Disagreements <span class="tag warn">${conflicts.length}</span></h3><ul>${conflicts.slice(0, 6).map((c) => `<li><b>${esc(c.creator)}</b>: ${esc((c.agents || []).join(" vs "))}. ${esc(c.says || "")} → ${esc(c.resolution || "forecast wins")}</li>`).join("")}</ul></div>`
+    ? (() => {
+      const li = (c) => `<li><b>${esc(c.creator)}</b>: ${esc((c.agents || []).join(" vs "))}. ${esc(c.says || "")} → <span class="res">${esc(c.resolution || "forecast wins")}</span></li>`;
+      const more = conflicts.length - 3;
+      return `<div class="agent-card"><h3>Disagreements <span class="tag warn">${conflicts.length}</span></h3><p class="verdict">When Trend Scout and Influencer Intel point different ways, the trained forecast decides and the trend only nudges.</p><ul>${conflicts.slice(0, 3).map(li).join("")}</ul>` +
+        (more > 0 ? `<details class="more"><summary>Show ${more} more</summary><ul>${conflicts.slice(3).map(li).join("")}</ul></details>` : "") + `</div>`;
+    })()
     : `<p class="muted">No disagreement changed a decision in this plan.</p>`;
   $("#council").innerHTML = h;
 }
@@ -516,10 +530,17 @@ function pickList() {
   const vy = (c) => c.adj_views_p50 ?? c.views_p50 ?? 0;
   const ins = state.cands.filter((c) => c.in_plan), outs = state.cands.filter((c) => !c.in_plan).sort((a, b) => vy(b) - vy(a));
   const opt = (c) => `<option value="${esc(c.creator)}">${esc(c.creator)} · ${esc(c.niche)} · ${indian(vy(c))} views · ${inr(c.cost)}${c.status === "excluded" ? " · excluded" : ""}</option>`;
+  const top = [...ins].sort((a, b) => vy(b) - vy(a))[0], big = outs.find((c) => c.status !== "excluded");
+  const ex = state.cands.find((c) => c.status === "excluded");
+  const q = (c, t) => c ? `<button type="button" class="wn-q" data-c="${esc(c.creator)}"><b>${t}</b><span>${esc(c.creator)} · ${esc(c.niche.replace(/_/g, " "))} · ${indian(vy(c))} views · ${inr(c.cost)}</span></button>` : "";
+  $("#wn-empty").innerHTML = `<p class="muted">Good first questions:</p>` + q(top, "Why is the biggest pick in the plan?") +
+    q(big, "Why not the biggest creator left out?") + q(ex, "Why was this creator excluded?");
+  $$("#wn-empty .wn-q").forEach((b) => b.onclick = () => { $("#wn-pick").value = b.dataset.c; explain(b.dataset.c); });
   $("#wn-pick").innerHTML = `<option value="">Choose a creator…</option><optgroup label="Left out">${outs.map(opt).join("")}</optgroup><optgroup label="In the plan">${ins.map(opt).join("")}</optgroup>`;
 }
 async function explain(creator) {
   if (!creator) return;
+  $("#wn-empty").hidden = true;
   const out = $("#wn-out"); out.innerHTML = `<div class="note"><span class="spinner"></span>asking the planner…</div>`;
   out.scrollIntoView({ behavior: "smooth", block: "nearest" });
   try {
@@ -740,3 +761,10 @@ function niceTicks(max, n) {
 }
 
 init();
+
+// redraw the map at the new width when the window is resized
+let mapResize;
+window.addEventListener("resize", () => {
+  clearTimeout(mapResize);
+  mapResize = setTimeout(() => { if (state.plan && state.cands && !$("#results").hidden) scatter(); }, 200);
+});

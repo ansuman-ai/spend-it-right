@@ -77,10 +77,13 @@ def finish(sink: dict) -> None:
 def inr(x: float) -> str:
     """Rs in lakh / crore for progress lines (the UI formats real results itself)."""
     x = float(x)
+    def short(v: float, digits: int) -> str:
+        return f"{v:.{digits}f}".rstrip("0").rstrip(".")
+
     if x >= 1e7:
-        return f"₹{x / 1e7:.2f} Cr"
+        return f"₹{short(x / 1e7, 2)} Cr"
     if x >= 1e5:
-        return f"₹{x / 1e5:.1f} L"
+        return f"₹{short(x / 1e5, 1)} L"
     return f"₹{x / 1e3:.0f}k"
 
 

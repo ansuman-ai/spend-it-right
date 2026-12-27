@@ -167,17 +167,23 @@ make api        # then open http://localhost:8000
 ```
 
 The app is a single page served by the API, with no build step:
-- **Brief:** budget, niches, format and risk
-- **Plan:** headline tiles, the 80% view range for each creator, spend by niche, and the full table
+- **Brief:** budget, niches, format and risk, written as one sentence; example briefs on the first screen
+- **Live trace:** while the planner works, the screen shows its real steps with a timer (the brief, the three agents' verdicts, futures simulated, posts bought so far, swaps, the second opinion on creators left out), then folds them into one line ("Planned in 2.2 s · 7 steps") that opens again. The budget curve, what-ifs, why-not, the live-campaign update and the co-pilot narrate their steps the same way
+- **Plan:** expected views with the 80% range, spend, cost per 1,000 views, creators and niches
+- **Creator map:** every creator by price and expected views per post; the plan in front (sized by posts bought), the rest behind; the legend chips filter, "Fit" zooms to the plan, hover snaps to the nearest creator, and a click asks "why (not)?". A dashed line marks the plan's typical ₹ per 1,000 views, with the comparison against creators left out underneath
+- **Agent council:** what each agent said, what the auditor held back, and how every disagreement was settled
 - **What if:** a budget curve with an 80% band, re-planning at another budget, and price sensitivity
-- **Why not:** pick any creator who is out of the plan and see why, or click a creator for details
-- **Agent conflicts and auditor notes**
-- **Mid-campaign update** from early view counts
+- **Why (not):** any creator, from the list, the map or suggested first questions
+- **Live campaign:** early view counts update the plan; budget moves only if the new plan wins most simulations
 - **Chat** with the co-pilot. Each answer shows the tool calls it made and a check that every number traces to a tool
 
-Everything except chat works without a Claude API key. The app supports light and dark mode.
+Everything except chat works without a language-model key. Chat uses Claude, with Gemini as an optional backup (`GEMINI_API_KEY`; such answers are labelled). The app supports light and dark mode and phones.
 
-![UI preview on synthetic test data](docs/images/ui_preview.png)
+Speed: a new brief takes about 2 s on a laptop and 10–20 s on the free host (0.15 CPU); the default brief, its budget curve and price check are computed at start-up, and a repeated brief is answered from a cache. The optimizer's speed-ups (branch-and-bound with an exact bound, shared scenarios) return the same plans as before; tests check this.
+
+![The plan for ₹10 lakh on the demo data: headline, creator map and agent council](docs/images/app_plan.jpg)
+
+![The live trace while a new brief is planned](docs/images/app_trace.jpg)
 
 ## Day 9: honest ranges, the report, the live prototype
 

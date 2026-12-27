@@ -310,7 +310,7 @@ def _optimize(c: pd.DataFrame, budget: float, cfg: dict, risk: float | None = No
     for rnd in range(o["swap_rounds"]):
         progress.report("swap", "Trying swaps",
                         f"round {rnd + 1}: drop one post, buy a better one with the money"
-                        + (f" · {swaps} swaps made" if swaps else ""))
+                        + (f" · {swaps} swap{'s' if swaps != 1 else ''} made" if swaps else ""))
         improved = False
         for j in idx[posts > 0]:
             if j in forced_idx:

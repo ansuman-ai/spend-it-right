@@ -245,7 +245,7 @@ th { color: var(--muted); font-weight: 500; } td.num, th.num { text-align: right
 .tr-l { font-weight: 550; line-height: 18px; }
 .tr-dt { color: var(--faint); font-weight: 400; font-size: 12px; margin-left: 6px; font-variant-numeric: tabular-nums; }
 .tr-d { color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.45; }
-.tr-steps li.active .tr-d { color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; }
+.tr-steps li.active .tr-d { color: var(--text); font-variant-numeric: tabular-nums; }
 .tr-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-top-color: var(--accent); animation: trspin .8s linear infinite; display: block; }
 .shimmer { background: linear-gradient(90deg, var(--text) 0%, var(--text) 40%, var(--faint) 50%, var(--text) 60%, var(--text) 100%);
@@ -301,3 +301,50 @@ th { color: var(--muted); font-weight: 500; } td.num, th.num { text-align: right
 .map-sum div:first-child b { color: var(--series-1); }
 .map-sum span { font-size: 12px; color: var(--muted); line-height: 1.35; }
 @media (max-width: 700px) { .map-sum { grid-template-columns: 1fr; } }
+
+/* ---------- audit fixes ---------- */
+/* numbers: one figure style (tabular sans), the serif stays for the headline */
+.num, .stat b, td.num, .lu-num, .ap-kpis b { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: -.2px; }
+.range-caption b.num { color: var(--text); white-space: nowrap; }
+.range-caption > span { white-space: nowrap; }
+@media (max-width: 700px) {
+  .range-caption { flex-wrap: wrap; row-gap: 4px; }
+  .range-caption .mid-cap { order: 3; width: 100%; text-align: center; }
+}
+/* panels in a row size to their own content */
+.row2 { align-items: start; }
+.lineup { -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); padding-bottom: 28px; }
+.agent-card details.more summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 4px; list-style: none; }
+.agent-card details.more summary::-webkit-details-marker { display: none; }
+.agent-card details.more summary::before { content: "▸ "; }
+.agent-card details.more[open] summary::before { content: "▾ "; }
+.agent-card .res { color: var(--good); font-weight: 600; }
+.fine { font-size: 11.5px; color: var(--muted); margin: 10px 2px 0; line-height: 1.45; }
+/* why-not empty state */
+.wn-empty { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.wn-empty[hidden] { display: none; }
+.wn-empty p { margin: 0 0 2px; font-size: 12.5px; }
+.wn-q { text-align: left; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; transition: border-color .15s, transform .15s; }
+.wn-q:hover { border-color: var(--accent); transform: translateY(-1px); }
+.wn-q b { font-size: 13.5px; font-weight: 600; }
+.wn-q span { font-size: 12px; color: var(--muted); }
+/* example briefs */
+.try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 18px; }
+.try span { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.try button { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.try button:hover { border-color: var(--accent); color: var(--accent); }
+.fab-i { display: none; }
+/* phones */
+@media (max-width: 700px) {
+  .agents { display: none; }
+  .fab { right: 16px; bottom: 16px; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; }
+  .fab .fab-t { display: none; } .fab .fab-i { display: inline; font-size: 20px; }
+  main { padding-bottom: 80px; }
+  .mid { grid-template-columns: 1fr; gap: 6px; }
+  .mid label { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .mid label input { width: 130px; flex: none; }
+  .map-sum b { font-size: 19px; }
+}
+#theme { margin-left: auto; } .agents + #theme { margin-left: 0; }
+@media (max-width: 700px) { .agents + #theme { margin-left: auto; } }
+.mono { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
