@@ -273,42 +273,122 @@ function countUp(el, to) {
 }
 
 // ---------- creator map (price vs views, log-log) ----------
+// ---------- creator map ----------
+// Background: every creator left out, as a quiet layer of small dots. Foreground: the
+// plan, larger and blue (size = posts bought). The legend chips are the filters; the
+// zone above the dashed line is where a rupee buys more views than the plan's average.
+state.mapShow = { plan: true, out: true, ex: false };
+state.mapZoom = "all";
+const vyOf = (c) => c.adj_views_p50 ?? c.views_p50;
+const kindOf = (c) => c.in_plan ? "plan" : c.status === "excluded" ? "ex" : "out";
+function mapControls(counts) {
+  const chip = (k, sw, label) => `<button type="button" class="mchip" data-k="${k}" aria-pressed="${state.mapShow[k]}"><i class="sw ${sw}"></i>${label}<b>${counts[k].toLocaleString("en-IN")}</b></button>`;
+  $("#map-ctl").innerHTML = `<div class="mchips" role="group" aria-label="show creators">${chip("plan", "sw-plan", "In the plan")}${chip("out", "sw-out", "Left out")}${chip("ex", "sw-ex", "Excluded by a rule")}</div>
+    <div class="seg" role="group" aria-label="zoom"><span>Fit</span><button type="button" data-z="all" aria-pressed="${state.mapZoom === "all"}">all creators</button><button type="button" data-z="plan" aria-pressed="${state.mapZoom === "plan"}">the plan</button></div>`;
+  $$("#map-ctl .mchip").forEach((btn) => btn.onclick = () => { state.mapShow[btn.dataset.k] = !state.mapShow[btn.dataset.k]; scatter(); });
+  $$("#map-ctl .seg button").forEach((btn) => btn.onclick = () => { state.mapZoom = btn.dataset.z; scatter(); });
+}
 function scatter() {
-  const p = state.plan, cs = state.cands.filter((c) => c.cost > 0 && (c.adj_views_p50 ?? c.views_p50) > 0);
-  const vy = (c) => c.adj_views_p50 ?? c.views_p50;
-  const W = 760, H = 420, L = 56, R = 18, T = 14, B = 40;
-  const xs = cs.map((c) => c.cost), ys = cs.map(vy);
-  const x0 = Math.log10(Math.min(...xs) * 0.8), x1 = Math.log10(Math.max(...xs) * 1.25);
-  const y0 = Math.log10(Math.min(...ys) * 0.8), y1 = Math.log10(Math.max(...ys) * 1.25);
+  const p = state.plan;
+  const all = state.cands.filter((c) => c.cost > 0 && vyOf(c) > 0);
+  const counts = { plan: 0, out: 0, ex: 0 }; all.forEach((c) => counts[kindOf(c)]++);
+  mapControls(counts);
+  const posts = Object.fromEntries(p.allocation.map((a) => [a.creator, a.posts]));
+  const fit = state.mapZoom === "plan" ? all.filter((c) => c.in_plan) : all;
+  const pad = state.mapZoom === "plan" ? 2.2 : 1.3;
+  const W = 760, H = 440, L = 58, R = 16, T = 12, B = 46;
+  const xs = fit.map((c) => c.cost), ys = fit.map(vyOf);
+  const x0 = Math.log10(Math.min(...xs) / pad), x1 = Math.log10(Math.max(...xs) * pad);
+  const y0 = Math.log10(Math.min(...ys) / pad), y1 = Math.log10(Math.max(...ys) * pad);
   const x = (v) => L + (W - L - R) * (Math.log10(v) - x0) / (x1 - x0);
   const y = (v) => T + (H - T - B) * (1 - (Math.log10(v) - y0) / (y1 - y0));
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="creator price versus expected views">`;
-  for (const t of logTicks(x0, x1)) s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}"/><text x="${x(t)}" y="${H - B + 16}" text-anchor="middle">${inr(t)}</text>`;
+  const inside = (c) => { const u = Math.log10(c.cost), w = Math.log10(vyOf(c)); return u >= x0 && u <= x1 && w >= y0 && w <= y1; };
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="creator price versus expected views; ${counts.plan} creators in the plan">
+    <defs><clipPath id="plot"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs>`;
+  for (const t of logTicks(x0, x1)) s += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}"/><text x="${x(t)}" y="${H - B + 17}" text-anchor="middle">${inr(t)}</text>`;
   for (const t of logTicks(y0, y1)) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${indian(t)}</text>`;
-  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">price per post →</text>`;
-  s += `<text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">expected views per post (P50) →</text>`;
-  // reference: the plan's average price of views. Dots above it buy views cheaper.
-  const cpm = p.cost_per_1000_views_p50, a = 10 ** x0, b = 10 ** x1;
-  const ya = a / cpm * 1000, yb = b / cpm * 1000;
-  s += `<line x1="${x(a)}" y1="${y(ya)}" x2="${x(b)}" y2="${y(yb)}" stroke="var(--text)" stroke-opacity=".35" stroke-dasharray="5 5"/>`;
-  s += `<line x1="${L + 10}" x2="${L + 34}" y1="${T + 8}" y2="${T + 8}" stroke="var(--text)" stroke-opacity=".5" stroke-dasharray="5 5"/>`;
-  s += `<text class="lbl" x="${L + 40}" y="${T + 12}">plan average ₹${cpm} per 1,000 views · dots above it buy views cheaper</text>`;
-  const order = [...cs].sort((u, v) => (u.in_plan - v.in_plan) || ((u.status === "excluded") - (v.status === "excluded")));
-  order.forEach((c, i) => {
-    const cx = x(c.cost), cy = y(vy(c));
-    if (c.in_plan) s += `<circle class="dot" data-i="${i}" cx="${cx}" cy="${cy}" r="6" fill="var(--series-1)" stroke="var(--panel)" stroke-width="2"/>`;
-    else if (c.status === "excluded") s += `<circle class="dot" data-i="${i}" cx="${cx}" cy="${cy}" r="5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`;
-    else s += `<circle class="dot" data-i="${i}" cx="${cx}" cy="${cy}" r="5" fill="var(--faint)" fill-opacity=".7" stroke="var(--panel)" stroke-width="1.5"/>`;
-  });
-  $("#scatter").innerHTML = s + "</svg>";
-  $("#scatter").querySelectorAll(".dot").forEach((d) => {
-    const c = order[+d.dataset.i];
-    const st = c.in_plan ? "in the plan" : c.status === "excluded" ? "excluded by a rule" : "left out";
-    d.onmousemove = (e) => showTip(e, `<b>${esc(c.creator)}</b> · ${esc(c.niche)} · ${esc(c.main_format)}<br>${st}<br>Price ${inr(c.cost)} per post<br>Views P50 <b>${indian(vy(c))}</b>` +
-      (c.adj_views_p10 != null ? ` (${indian(c.adj_views_p10)} – ${indian(c.adj_views_p90)})` : "") + `<br><i>click: why ${c.in_plan ? "" : "not "}this creator?</i>`);
-    d.onmouseleave = hideTip;
-    d.onclick = () => { $("#wn-pick").value = c.creator; explain(c.creator); };
-  });
+  s += `<text class="axt" x="${W - R}" y="${H - 6}" text-anchor="end">price per post (assumed rate card) →</text>`;
+  s += `<text class="axt" transform="translate(13 ${T}) rotate(-90)" text-anchor="end">expected views per post (P50) →</text>`;
+  // the value zone: above the plan's average price of views
+  // the line is the plan's typical creator, on the same per-creator P50 as the dots
+  // (the headline ₹/1,000 is total spend over the plan's total P50, a different measure)
+  const med = (arr) => { const v = [...arr].sort((u, w) => u - w); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  const per1k = (c) => 1000 * c.cost / vyOf(c);
+  const mp = med(all.filter((c) => c.in_plan).map(per1k)), mo = med(all.filter((c) => kindOf(c) === "out").map(per1k));
+  const cpm = Math.round(mp || p.cost_per_1000_views_p50), a = 10 ** x0, b = 10 ** x1, va = a / cpm * 1000, vb = b / cpm * 1000;
+  s += `<g clip-path="url(#plot)"><polygon class="zone" points="${x(a)},${y(va)} ${x(b)},${y(vb)} ${x(b)},${T - 400} ${x(a)},${T - 400}"/>
+    <line x1="${x(a)}" y1="${y(va)}" x2="${x(b)}" y2="${y(vb)}" class="cpm"/></g>`;
+  // label the zone where it is visible: near the left end of the line, inside the plot
+  s += `<text class="zone-l halo" x="${L + 12}" y="${T + 20}">↖ Cheaper than the plan's typical creator (₹${cpm} per 1,000 views)</text>`;
+  // the minimum fee makes a column of small creators at one price: say so
+  const minFee = state.meta?.rate_card?.min_fee_inr;
+  if (minFee && Math.log10(minFee) > x0 && Math.log10(minFee) < x1 && state.mapShow.out)
+    s += `<text class="note-l halo" x="${x(minFee) + 10}" y="${H - B - 8}">₹${(minFee / 1000).toFixed(0)}k minimum fee: small creators share one price</text>`;
+  // points: quiet background first, the plan on top
+  const pts = [];
+  const order = ["out", "ex", "plan"];
+  s += `<g clip-path="url(#plot)">`;
+  for (const k of order) {
+    if (!state.mapShow[k]) continue;
+    for (const c of all) {
+      if (kindOf(c) !== k || !inside(c)) continue;
+      const cx = x(c.cost), cy = y(vyOf(c));
+      const r = k === "plan" ? 4.5 + 1.6 * (posts[c.creator] || 1) : k === "ex" ? 3.2 : 2.4;
+      pts.push({ c, cx, cy, r, k });
+      s += k === "plan" ? `<circle class="pt-plan" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}"/>`
+        : k === "ex" ? `<circle class="pt-ex" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}"/>`
+        : `<circle class="pt-out" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}"/>`;
+    }
+  }
+  s += `</g>`;
+  // hover layer: crosshair, axis pills, focus ring; one hit area for the whole plot
+  s += `<g id="hov" visibility="hidden"><line id="hx" class="xh" y1="${T}" y2="${H - B}"/><line id="hy" class="xh" x1="${L}" x2="${W - R}"/>
+    <circle id="hring" r="9" class="ring"/>
+    <g id="hpx"><rect rx="4" height="18" y="${H - B + 4}"/><text y="${H - B + 17}" text-anchor="middle"></text></g>
+    <g id="hpy"><rect rx="4" height="18" x="2" width="${L - 6}"/><text x="${L - 8}" text-anchor="end"></text></g></g>
+    <circle id="lring" r="11" class="ring pulse" visibility="hidden"/>
+    <rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>`;
+  const el = $("#scatter"); el.innerHTML = s;
+  $("#map-sum").innerHTML = mp && mo ? `<div><b>₹${Math.round(mp)}</b><span>per 1,000 views, typical creator in the plan (dashed line)</span></div>
+    <div><b>₹${Math.round(mo)}</b><span>per 1,000 views, typical creator left out</span></div>
+    <div><b>${(mo / mp).toFixed(1)}×</b><span>more views per rupee for the plan's typical pick</span></div>` : "";
+  state.mapPts = pts;
+  const svg = el.querySelector("svg"), hit = el.querySelector("#hit"), hov = el.querySelector("#hov");
+  const near = (e) => {
+    const rc = svg.getBoundingClientRect(), k = W / rc.width;
+    const vx = (e.clientX - rc.left) * k, vy = (e.clientY - rc.top) * k;
+    let best = null, bd = (16 * k) ** 2;
+    for (const q of pts) {   // the plan wins ties: it is what the manager asks about
+      const d = (q.cx - vx) ** 2 + (q.cy - vy) ** 2 - (q.k === "plan" ? 30 : 0);
+      if (d < bd) { bd = d; best = q; }
+    }
+    return best;
+  };
+  hit.onmousemove = (e) => {
+    const q = near(e);
+    if (!q) { hov.setAttribute("visibility", "hidden"); hideTip(); hit.style.cursor = ""; return; }
+    hit.style.cursor = "pointer";
+    const c = q.c, set = (id, at) => Object.entries(at).forEach(([k2, v]) => el.querySelector(id).setAttribute(k2, v));
+    set("#hx", { x1: q.cx, x2: q.cx }); set("#hy", { y1: q.cy, y2: q.cy }); set("#hring", { cx: q.cx, cy: q.cy, r: q.r + 4 });
+    const px = el.querySelector("#hpx"), py = el.querySelector("#hpy"), tx = inr(c.cost), ty = indian(vyOf(c));
+    px.querySelector("text").textContent = tx; px.querySelector("text").setAttribute("x", q.cx);
+    px.querySelector("rect").setAttribute("width", tx.length * 7 + 12); px.querySelector("rect").setAttribute("x", q.cx - (tx.length * 7 + 12) / 2);
+    py.querySelector("text").textContent = ty; py.querySelector("text").setAttribute("y", q.cy + 4); py.querySelector("rect").setAttribute("y", q.cy - 9);
+    hov.setAttribute("visibility", "visible");
+    const st = c.in_plan ? `in the plan · ${posts[c.creator] || 1} post${(posts[c.creator] || 1) > 1 ? "s" : ""}` : c.status === "excluded" ? "excluded by a rule" : "left out";
+    const per1k = Math.round(1000 * c.cost / vyOf(c));
+    showTip(e, `<b>${esc(c.creator)}</b> · ${esc(c.niche.replace(/_/g, " "))} · ${esc(c.main_format)}<br>${st}<br>Price ${inr(c.cost)} per post · ₹${per1k} per 1,000 views<br>Views P50 <b>${indian(vyOf(c))}</b>` +
+      (c.adj_views_p10 != null ? ` (80%: ${indian(c.adj_views_p10)} – ${indian(c.adj_views_p90)})` : "") + `<br><i>click: why ${c.in_plan ? "" : "not "}this creator?</i>`);
+  };
+  hit.onmouseleave = () => { hov.setAttribute("visibility", "hidden"); hideTip(); };
+  hit.onclick = (e) => { const q = near(e); if (q) { $("#wn-pick").value = q.c.creator; explain(q.c.creator); } };
+}
+// the line-up points at its creator on the map
+function mapFocus(creator) {
+  const ring = $("#lring"); if (!ring) return;
+  const q = creator && (state.mapPts || []).find((z) => z.c.creator === creator);
+  if (!q) { ring.setAttribute("visibility", "hidden"); return; }
+  ring.setAttribute("cx", q.cx); ring.setAttribute("cy", q.cy); ring.setAttribute("r", q.r + 6); ring.setAttribute("visibility", "visible");
 }
 function logTicks(l0, l1) {
   const out = [];
@@ -423,7 +503,11 @@ function lineup(alloc) {
       <div class="meta">${esc(a.niche.replace(/_/g, " "))} · ${esc(a.main_format)} · ${a.posts} post${a.posts > 1 ? "s" : ""}</div>
       <div class="minibar" title="80% range of views from this creator's posts"><i style="left:${100 * a.views_p10 / max}%;width:${100 * (a.views_p90 - a.views_p10) / max}%"></i></div></div>
     <div class="lu-num"><b>${indian(a.views_p50)}</b> views${a.posts > 1 ? ` · ${a.posts} posts` : ""}<small>${inr(a.spend)}</small></div></div>`).join("");
-  $$("#lineup .lu").forEach((d) => { d.classList.add("fade-in"); d.onclick = () => { $("#wn-pick").value = d.dataset.c; explain(d.dataset.c); }; });
+  $$("#lineup .lu").forEach((d) => {
+    d.classList.add("fade-in");
+    d.onclick = () => { $("#wn-pick").value = d.dataset.c; explain(d.dataset.c); };
+    d.onmouseenter = () => mapFocus(d.dataset.c); d.onmouseleave = () => mapFocus(null);
+  });
 }
 const auditTag = (r) => r === "closer look advised" ? `<span class="tag bad">closer look</span>` : r === "minor note" ? `<span class="tag warn">minor note</span>` : "";
 
