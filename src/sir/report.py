@@ -369,19 +369,35 @@ def build_report(models_dir: Path, features_dir: Path) -> tuple[str, dict]:
                 low = b > a
                 worst = (min if low else max)(pf.get("by_window") or [{}],
                                               key=lambda w: w.get("real_total_vs_p50_median", 1))
+                ws = [w.get("real_total_vs_p50_median") for w in pf.get("by_window") or []]
+                ws = [w for w in ws if w is not None]
+                every = len(ws) >= 2 and (all(w < 0.8 for w in ws) if low else all(w > 1.25 for w in ws))
+                if every:
+                    why = (f"It happens in every start window ({len(ws)}), so this setting "
+                           f"{'over' if low else 'under'}states plan totals: a systematic bias, "
+                           "not one unlucky period.")
+                elif worst.get("start"):
+                    why = (f"Most of it is the window starting {worst['start']} (real total "
+                           f"{worst['real_total_vs_p50_median']}× the P50), so it reads as a "
+                           "period-wide shift the forecast did not see coming; more test "
+                           "windows will show whether it repeats.")
+                else:
+                    why = ""
                 md += ["", (f"Misses are one-sided: the real total fell {'below' if low else 'above'}"
                             f" the range {_pct(max(a, b))} of the time against "
-                            f"{_pct(min(a, b))} on the other side. "
-                            + (f"Most of it is the window starting {worst['start']} (real total "
-                               f"{worst['real_total_vs_p50_median']}× the P50), so it reads as a "
-                               "period-wide shift that the forecast did not see coming, not a "
-                               "range that is too narrow. Widening every range would not fix "
-                               "it; more test windows will show whether it repeats."
-                               if worst.get("start") else ""))]
-                md += ["", "Real total ÷ simulated P50 by start window (planner setting; 1.0 is "
-                       "on target): " + ", ".join(
-                           f"{w['start']} {w['real_total_vs_p50_median']}"
-                           for w in pf["by_window"]) + "."]
+                            f"{_pct(min(a, b))} on the other side. " + why)]
+            if pf.get("by_window"):
+                md += ["", "Real total ÷ simulated P50 by start window (1.0 is on target):", "",
+                       "| Window | " + " | ".join(pf["coverage_80"]) + " |",
+                       "|---|" + "---|" * len(pf["coverage_80"])]
+                for w in pf["by_window"]:
+                    bs = w.get("by_setting") or {}
+                    md.append(f"| {w['start']} | " + " | ".join(
+                        str(bs.get(k, w['real_total_vs_p50_median'] if i == 0 else '–'))
+                        for i, k in enumerate(pf["coverage_80"])) + " |")
+            rh = calib.get("chosen_post_noise", {}).get("rule_history")
+            if rh:
+                md += ["", f"_Rule change, disclosed: {rh}_"]
             first = next(iter(pf["coverage_80"]))
             md += ["", (f"Target is 80%. The planner's setting is "
                         f"{_coverage_words(pf['coverage_80'][first])}. The other rows show "

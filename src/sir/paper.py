@@ -162,7 +162,7 @@ from saved results (<code>make report && make paper</code>).</p></header>""")
         key.append(f"<li><b>Plan-total ranges</b>: the 80% range of a plan's total views held the "
                    f"real total in {pct(pcov[chosen])} of test portfolios "
                    f"({pct(g(pf, 'below_p10', chosen))} below, {pct(g(pf, 'above_p90', chosen))} "
-                   f"above); the setting was chosen on validation, not test.</li>")
+                   f"above); the setting was chosen on validation (one rule change, disclosed in 4.3).</li>")
     if plan:
         t = plan.get("total_views_p10_p50_p90", [None] * 3)
         key.append(f"<li><b>₹10 lakh example</b>: {plan.get('creators')} creators, "
@@ -292,10 +292,12 @@ creators and compared their real summed views with the simulated range. How to s
 <b>chosen on validation portfolios</b> ({", ".join(f"{e(k)} {pct(v)}" for k, v in vp.items()) or "–"};
 chosen: <b>{e(ch.get('setting', '–'))}</b>) and only then read on test:</p>
 {table(["Simulation (test portfolios)", "80% held", "Below P10", "Above P90", "Width / P50"], prow) if prow else NOT_RUN}
-<p class="note">Real posts do have rare huge hits (summed views ×{num(g(cal, 'post_noise', 'mean_multiplier_real'), 2)} on
-average against ×{num(g(cal, 'post_noise', 'mean_multiplier_if_normal'), 2)} for a normal curve), but adding them on top of the
-creator forecast double counts: its conformal range already carries them. Two earlier guesses about the
-cause were tested and dropped; the selection is now made like any model choice.</p>""")
+<p class="note">Rule: the narrowest setting whose validation portfolios reach 80%, so a
+range may be a little wide but never promises more certainty than it delivers. Real posts have rare huge
+hits (summed views ×{num(g(cal, 'post_noise', 'mean_multiplier_real'), 2)} on average against
+×{num(g(cal, 'post_noise', 'mean_multiplier_if_normal'), 2)} for a normal curve); sampling them on top of
+the creator forecast pushed simulated totals above what real plans got.
+{('<b>Disclosed:</b> ' + e(ch['rule_history'])) if ch.get('rule_history') else ''}</p>""")
 
     # 4.4 plan backtest
     brow = [[k.replace("budget_", "").replace("pct", "%"), str(v["campaigns"]),
@@ -361,7 +363,9 @@ flags and what the planner does with it, not by an accuracy figure.</p></div></d
     lim.append("<b>Bugs we found and fixed.</b> (1) Widening an uncertain creator's range raised "
                "its expected views (log-normal mean), so cold-start creators earned a ~35% bonus "
                "and the 10% audit haircut was undone; widening is now mean-preserving. (2) Plan "
-               "ranges missed low until the noise setting was chosen on validation.")
+               "ranges: picking the noise setting \u201cclosest to 80% on validation\u201d chose one "
+               "that missed low on test; the rule is now \u201cnever below 80% on validation\u201d, "
+               "changed after seeing the test result (4.3).")
     s.append(f'<section><h2>6 · Where it fails, and limits</h2><ul>{"".join(f"<li>{x}</li>" for x in lim)}</ul></section>')
 
     # ---- 7 reproduce

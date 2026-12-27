@@ -117,7 +117,7 @@ data-check:       ## are the models built on the data in the database now?
 
 TEXT ?= text-model
 rebuild:          ## after ingest grows: every feature and model again (GPU; TEXT=text-quick is fast)
-	$(MAKE) features embed topics $(TEXT) train train-creator evaluate trend audit realloc-backtest content plan plan-calibrate plan-backtest report paper export-demo
+	$(MAKE) features embed topics $(TEXT) train train-creator evaluate trend audit realloc-backtest content plan-calibrate plan plan-backtest report paper export-demo
 	$(PY) -m sir.cli data-check
 
 content-estimate: ## free: what LLM gold labels for the content classifier would cost
